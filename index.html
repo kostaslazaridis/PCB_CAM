@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PCB CAM</title>
-<meta name="claude:search" content="A browser tool that turns KiCad Gerber and Excellon drill files into G-code for milling printed circuit boards on a desktop CNC: Pocket NC, LinuxCNC, GRBL or Marlin machines, with autoleveling from a probed height map and multi-tool isolation: end mills clear wide areas and a V-bit finishes the copper edges. Drilling cycles like Fusion (dwell, peck, chip breaking) and helical hole milling. A Stock section places the board on a copper-clad blank, with the zero on the stock if wanted, and shows the tabs that hold it. A Board 3D tab shows the finished board from its Gerbers with solder mask, silkscreen, pad finish and holes, each layer switchable. A Simulate tab plays the toolpath in 3D like a CAM simulator: the cutter moves over the board with play, scrub and G-code line view. You load the copper, outline and drill files, set tool, depth and feed values, preview the isolation paths over the board and save the G-code files. It works like FlatCAM: isolation routing, drilling and board cutout, in Greek.">
+<meta name="claude:search" content="A browser tool that turns KiCad Gerber and Excellon drill files into G-code for milling printed circuit boards on a desktop CNC: Pocket NC, LinuxCNC, GRBL or Marlin machines, with autoleveling from a probed height map and multi-tool isolation: end mills clear wide areas and a V-bit finishes the copper edges. Drilling cycles like Fusion (dwell, peck, chip breaking) and helical hole milling. A Stock section places the board on a copper-clad blank, with the zero on the stock if wanted, and shows the tabs that hold it. A Panelize tab places several boards on one panel with mouse bites or V-cut and a frame, and sends it to Setup. Solder mask removal clears the pads after coating. A Board 3D tab shows the finished board from its Gerbers with solder mask, silkscreen, pad finish and holes, each layer switchable. A Simulate tab plays the toolpath in 3D like a CAM simulator: the cutter moves over the board with play, scrub and G-code line view. You load the copper, outline and drill files, set tool, depth and feed values, preview the isolation paths over the board and save the G-code files. It works like FlatCAM: isolation routing, drilling and board cutout, in Greek.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -28,16 +28,17 @@ header p{margin:0;max-width:60ch;font-size:15px;opacity:.95}
 </style>
 <header>
   <h1>PCB CAM</h1>
-  <p>KiCad Gerber and drill files → G-code for isolation routing with autoleveling, drilling and board cutout. For Pocket NC, LinuxCNC, GRBL and Marlin machines. Runs in your browser, nothing to install.</p>
+  <p>KiCad Gerber and drill files → G-code for isolation routing with autoleveling, drilling, solder mask removal, panels and board cutout. For Pocket NC, LinuxCNC, GRBL and Marlin machines. Runs in your browser, nothing to install.</p>
 </header>
 
 <style>
-.tabs{display:flex;gap:4px;background:#007a4e;padding:0 clamp(16px,3vw,32px)}
+.tabs{display:flex;gap:4px;background:#007a4e;padding:0 clamp(16px,3vw,32px);overflow-x:auto;scrollbar-width:none}
+.tabs button{white-space:nowrap;flex:none}
 .tabs button{border:0;background:transparent;color:#d9f5e8;font-weight:600;font-size:16px;min-height:46px;padding:0 20px;border-radius:8px 8px 0 0}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 [hidden]{display:none!important}
 </style>
-<nav class="tabs" role="tablist"><button type="button" role="tab" id="tabSetup" aria-selected="true">Setup</button><button type="button" role="tab" id="tabSim" aria-selected="false">Simulate</button><button type="button" role="tab" id="tabBoard" aria-selected="false">Board 3D</button></nav>
+<nav class="tabs" role="tablist"><button type="button" role="tab" id="tabSetup" aria-selected="true">Setup</button><button type="button" role="tab" id="tabSim" aria-selected="false">Simulate</button><button type="button" role="tab" id="tabBoard" aria-selected="false">Board 3D</button><button type="button" role="tab" id="tabPanel" aria-selected="false">Panelize</button></nav>
 
 <style>
 main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);min-height:calc(100vh - 100px)}
@@ -179,6 +180,23 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label class="chk full"><input id="helix" type="checkbox" checked>Mill holes in a helix (continuous spiral, no step-downs)</label>
       <label id="lPitch">Helix pitch (mm per turn)<input id="helixPitch" type="number" step="0.05" min="0.05" value="0.3"></label>
       <p class="note full" id="holeNote"></p>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Solder mask removal</summary>
+    <div class="grid">
+      <label class="chk full"><input id="maskOn" type="checkbox">Remove the solder mask from the pads</label>
+      <label class="full mk">Cutter<select id="maskType"><option value="flat">Flat end mill</option><option value="v">V-bit</option></select></label>
+      <label class="mk" id="lMaskTip">Diameter (mm)<input id="maskTip" type="number" step="0.05" value="0.3"></label>
+      <label class="mk" id="lMaskAng">V-bit angle (°)<input id="maskAngle" type="number" step="5" value="30"></label>
+      <label class="mk">Depth (mm)<input id="maskDepth" type="number" step="0.005" value="0.03"></label>
+      <label class="mk">Overlap (%)<input id="maskOverlap" type="number" step="5" value="50"></label>
+      <label class="mk">Spindle (RPM)<input id="maskRpm" type="number" step="1000" value="20000"></label>
+      <label class="mk">Feed (mm/min)<input id="maskFeed" type="number" step="10" value="150"></label>
+      <label class="mk">Plunge (mm/min)<input id="maskPlunge" type="number" step="5" value="30"></label>
+      <label class="mk">Tool number (T)<input id="maskToolNo" type="number" step="1" value="20"></label>
+      <p class="note full mk" id="maskNote"></p>
     </div>
   </details>
 
@@ -334,6 +352,69 @@ th{font-weight:600;color:var(--mut)}
 .lsw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
 #boardView .btnrow .btn{color:#e6edf1;border-color:#2c3d47;background:#131d23;font-size:14px;min-height:40px}
 </style>
+
+<style>
+#panelView{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);height:calc(100vh - 150px);min-height:600px}
+@media(max-width:900px){#panelView{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(360px,60vh) auto;height:auto}#panelView .pstage{order:1}#panelView .pside{order:2;border-right:0}}
+#panelView .pside{padding:14px clamp(14px,2vw,20px) 40px;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
+#panelView h3{font-size:17px;font-weight:800;margin:6px 0 0}
+#pnDrop{display:block;border:2px dashed var(--emd);background:var(--pink);border-radius:8px;padding:14px;text-align:center;cursor:pointer;font-size:14px}
+#pnDrop.over{background:var(--em);color:#fff}
+#pnDrop input{display:none}
+.pd{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+.pd .nm{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
+.pd .nm small{font-weight:400;color:var(--mut)}
+.pd button{min-height:44px;border:1px solid var(--line);background:transparent;border-radius:6px}
+.pd input,.pd select{height:44px}
+.pstage{position:relative;background:#04140d;min-width:0}
+#pnCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.pbar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pbar button{min-height:40px;border-radius:20px;border:0;background:rgba(4,20,13,.85);color:#e9f3ee;padding:0 14px;font-size:13px}
+.pbar button:disabled{opacity:.4}
+#pnSize{position:absolute;bottom:10px;left:10px;color:#e9f3ee;font-size:13px;background:rgba(4,20,13,.85);border-radius:20px;padding:6px 12px}
+#pnSend{min-height:52px;font-size:17px}
+#pnWarn{background:var(--pink);border-radius:8px;padding:10px 12px;font-size:14px}
+#pnWarn ul{margin:4px 0 0;padding-left:18px}
+</style>
+<section id="panelView" hidden>
+  <div class="pside">
+    <label id="pnDrop" for="pnFin"><strong>Drop the files of ONE board here</strong><br><span class="note">Gerbers and drill files together. Drop again for each other board.</span><input id="pnFin" type="file" multiple></label>
+    <button class="btn" id="pnFromSetup" type="button">Add the board that is in Setup</button>
+    <div id="pnList"></div>
+
+    <h3>Separation</h3>
+    <div class="grid" style="margin-top:0">
+      <label class="full">Method<select id="pnMode"><option value="bites">Mouse bites (gaps with perforated bridges)</option><option value="vcut">V-cut (boards edge to edge, scored)</option></select></label>
+      <label class="pb">Gap between boards (mm)<input id="pnGap" type="number" step="0.1" min="0" value="1"></label>
+      <label class="pb">Bridges per side<input id="pnBridges" type="number" step="1" min="1" value="2"></label>
+      <label class="pb">Bridge width (mm)<input id="pnBridgeW" type="number" step="0.5" min="0.5" value="2.5"></label>
+      <label class="pb">Hole Ø (mm)<input id="pnHoleD" type="number" step="0.05" min="0.2" value="0.5"></label>
+      <label class="pb">Hole pitch (mm)<input id="pnPitch" type="number" step="0.05" min="0.3" value="0.8"></label>
+      <label class="pv">Score depth (% of thickness)<input id="pnVDepth" type="number" step="1" min="5" max="50" value="33"></label>
+    </div>
+
+    <h3>Frame</h3>
+    <div class="grid" style="margin-top:0">
+      <label class="chk full"><input id="pnFrame" type="checkbox" checked>Rails around the boards</label>
+      <label class="pf">Width (mm)<input id="pnFrameW" type="number" step="0.5" min="1" value="5"></label>
+      <label class="pf">Sides<select id="pnSides"><option value="all">All four</option><option value="tb">Top and bottom</option><option value="lr">Left and right</option></select></label>
+    </div>
+
+    <h3>Layout</h3>
+    <div class="grid" style="margin-top:0">
+      <label>Max panel width (mm)<input id="pnMaxW" type="number" step="5" min="10" value="80"></label>
+      <div style="display:flex;align-items:end"><button class="btn" id="pnAuto" type="button" style="width:100%">Auto arrange</button></div>
+      <p class="note full">Drag boards in the preview to place them by hand (0.5 mm steps). Click a board and press Rotate, or R.</p>
+    </div>
+    <div id="pnWarn" hidden></div>
+    <button class="btn pri" id="pnSend" type="button">Send to Setup</button>
+  </div>
+  <div class="pstage">
+    <canvas id="pnCanvas" aria-label="Panel layout"></canvas>
+    <div class="pbar"><button type="button" id="pnRot" disabled>Rotate selected</button><button type="button" id="pnDel" disabled>Remove selected</button><button type="button" id="pnFit">Fit</button></div>
+    <div id="pnSize"></div>
+  </div>
+</section>
 <section id="boardView" hidden>
   <div class="side">
     <div class="btnrow" style="margin-top:0"><button class="btn" type="button" id="bvFab">As manufactured</button><button class="btn" type="button" id="bvMilled">As milled</button></div>
@@ -371,11 +452,11 @@ th{font-weight:600;color:var(--mut)}
     <label class="chk"><input id="svRest" type="checkbox" checked>Remaining path</label>
     <label class="chk"><input id="svDone" type="checkbox" checked>Finished path</label>
     <p class="note">Turn the paths off to see only the stock: what has been cut is gone, cuts all the way through are open.</p>
-    <p class="note">Drag to rotate, Shift+drag or right-drag to pan, wheel to zoom. Space plays, arrows step one move.</p>
+    <p class="note">Drag to rotate, Shift+drag or right-drag to pan, wheel to zoom, double-press the wheel for the 3D view. Space plays, arrows step one move.</p>
   </div>
   <div class="stage">
     <canvas id="svCanvas" aria-label="3D toolpath simulation"></canvas>
-    <div class="views"><button type="button" data-view="iso">3D</button><button type="button" data-view="top">Top</button><button type="button" data-view="front">Front</button><label>Z scale <input id="svZs" type="range" min="1" max="20" step="1" value="1"><span id="svZsV">1×</span></label></div>
+    <div class="views"><button type="button" data-view="iso" title="Or double-press the mouse wheel">3D</button><button type="button" data-view="top">Top</button><button type="button" data-view="front">Front</button><label>Z scale <input id="svZs" type="range" min="1" max="20" step="1" value="1"><span id="svZsV">1×</span></label></div>
     <div id="svMsg" style="display:none"></div>
     <div class="legend"><span><i style="background:#3aa0ff"></i>Cutting</span><span><i style="background:#35d07f"></i>Plunge</span><span><i style="background:#ffcc00"></i>Rapid</span><span><i style="background:#ff8a3d"></i>Probe</span><span><i style="background:#a89b62;height:8px"></i>Cut floor (fibreglass)</span><span><i style="background:#0d1418;height:8px;border:1px solid #8fa3ae"></i>Cut through</span></div>
   </div>
@@ -8558,7 +8639,8 @@ th{font-weight:600;color:var(--mut)}
 
     // ---- board outline
     let outline = null;
-    if (input.edge && input.edge.paths.length) {
+    if (input.edge && input.edge.panel) outline = panelOutline(input.edge.panel, o.cutTool);
+    else if (input.edge && input.edge.paths.length) {
       outline = outlineFromEdge(input.edge, o.cutTool);
       if (!outline.cuts.length) { warnings.push('No closed outline found in Edge.Cuts.'); outline = null; }
     }
@@ -8693,6 +8775,24 @@ th{font-weight:600;color:var(--mut)}
       if (iso.narrow.length) warnings.push(iso.narrow.length + (iso.narrow.length === 1 ? ' spot' : ' spots') + ' where gaps are narrower than the finishing cutter (' + w.toFixed(3) + ' mm): copper there will stay connected. Shown in red.');
     }
 
+    // ---- solder mask removal: clear the mask openings (pads) after the board has been coated
+    const maskOp = { tool: o.maskTool, loops: [], role: 'mask', small: 0 };
+    if (o.maskOn && o.maskTool && input.mask && input.mask.paths.length) {
+      const t = o.maskTool, w = t.width, r = w / 2;
+      let open = union(input.mask.paths);
+      if (outline) open = intersect(open, outline.boardRegion);
+      const ov = Math.min(0.9, Math.max(0, o.maskOverlap === undefined ? 0.5 : o.maskOverlap));
+      const step = Math.max(0.01, Math.min(w * (1 - ov), w * 0.5));
+      const centers = offset(open, -r, undefined, 0.005);
+      const raw = []; let cur = centers, guard = 0;
+      while (cur.length && guard++ < 400) { raw.push(...cur.filter(p => Math.abs(CL.Clipper.Area(p)) >= (0.005 * SCALE) * (0.005 * SCALE))); cur = offset(cur, -step, undefined, 0.005); }
+      maskOp.loops = raw.map(p => orient(tfPath(fromCl(p)), !CL.Clipper.Orientation(p)));
+      // openings the cutter does not fit in
+      const cov = offset(centers, r);
+      for (const isl of polyTree(open).Childs()) { const c = isl.Contour(); if (!cov.length || !intersect([c], cov).length) maskOp.small++; }
+      if (maskOp.small) warnings.push(maskOp.small + (maskOp.small === 1 ? ' mask opening is' : ' mask openings are') + ' smaller than the mask removal cutter (' + w.toFixed(3) + ' mm) and will stay covered. Use a finer tip.');
+    } else if (o.maskOn && !(input.mask && input.mask.paths.length)) warnings.push('Solder mask removal is on, but no ' + (o.mirror ? 'bottom' : 'top') + ' mask file is loaded. Set its role in the file list.');
+
     // ---- drills
     const bits = (o.drillBits || []).slice().sort((a, b) => a - b);
     const groups = {}; const milled = []; const mapping = {}; const mapInfo = {};
@@ -8768,8 +8868,9 @@ th{font-weight:600;color:var(--mut)}
       bbox: { w: bb.maxX - bb.minX, h: bb.maxY - bb.minY },
       stock: st ? { x0: stockLL[0] - ox, y0: stockLL[1] - oy, w: st.w, h: st.h } : null,
       boardPos: { x0: bb.minX - ox, y0: bb.minY - oy, w: bw, h: bh }, tabs,
+      vscores: input.edge && input.edge.panel ? input.edge.panel.vscores.map(l => { const ext = 1 + o.cutTool / 2, dx = l[2] - l[0], dy = l[3] - l[1], L = Math.hypot(dx, dy) || 1; return [tf([l[0] - dx / L * ext, l[1] - dy / L * ext]), tf([l[2] + dx / L * ext, l[3] + dy / L * ext])]; }) : [],
       copper: copperT, board: boardPaths,
-      iso, drillGroups, millCircles, cutLoops, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
+      iso, maskOp, drillGroups, millCircles, cutLoops, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
     };
   }
 
@@ -8918,8 +9019,8 @@ th{font-weight:600;color:var(--mut)}
     const op = opIndex === undefined ? null : job.iso.ops[opIndex];
     const t = op ? op.tool : null;
     const o = t ? Object.assign({}, o0, { isoDepth: t.depth, isoFeed: t.feed || o0.isoFeed, isoPlunge: t.plunge || o0.isoPlunge, isoRpm: t.rpm || o0.isoRpm, isoToolNo: t.toolNo || o0.isoToolNo, isoToolDesc: t.desc || o0.isoToolDesc }) : o0;
-    const role = op ? (op.role === 'rough' ? ' - clearing' : ' - finishing') : '';
-    const L = header('Isolation routing' + role + (level ? (level.inline ? ' - autoleveled on the machine' : ' - autoleveled') : ''), o.isoToolNo, o.isoToolDesc, o.isoRpm, o, !!level);
+    const role = op ? (op.role === 'rough' ? ' - clearing' : op.role === 'mask' ? ' - run after the mask is applied and cured' : ' - finishing') : '';
+    const L = header((op && op.role === 'mask' ? 'Solder mask removal' : 'Isolation routing') + role + (level ? (level.inline ? ' - autoleveled on the machine' : ' - autoleveled') : ''), o.isoToolNo, o.isoToolDesc, o.isoRpm, o, !!level);
     if (level && level.inline) {
       L.push(cm(o, 'Probing ' + level.grid.pts.length + ' points first. Spindle OFF, probe clip on the copper.'));
       L.push(...probeSequence(level.grid, o, true));
@@ -9126,7 +9227,8 @@ th{font-weight:600;color:var(--mut)}
     const all = [];
     ['topCu', 'botCu', 'topMask', 'botMask', 'topSilk', 'botSilk'].forEach(k => { if (L[k]) all.push(...L[k].paths); });
     let boardReg = null;
-    if (L.edge && L.edge.paths.length) { const ol = outlineFromEdge(L.edge, 0); if (ol.cuts.length) boardReg = ol.boardRegion; }
+    if (L.edge && L.edge.panel) boardReg = L.edge.panel.keep;
+    else if (L.edge && L.edge.paths.length) { const ol = outlineFromEdge(L.edge, 0); if (ol.cuts.length) boardReg = ol.boardRegion; }
     if (!boardReg) {
       const b = bboxOfPaths(all.length ? all : []) || { minX: 0, minY: 0, maxX: 20, maxY: 20 };
       boardReg = [positive(toCl(rectPts(b.maxX - b.minX + 2, b.maxY - b.minY + 2, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2)))];
@@ -9167,7 +9269,200 @@ th{font-weight:600;color:var(--mut)}
     return { board: mm(board), boardSolid: mm(boardSolid), holes, walls, top: conv(top), bottom: conv(bot), bbox: bb };
   }
 
-  return { boardModel, parseGerber, parseExcellon, computeJob, gcodeIso, gcodeDrill, gcodeCut, probeGrid, gcodeProbe, parseProbeResults, heightAt, SCALE, fromCl, _union: union };
+  // ------------------------------------------------------------ panelization
+  // A design is the parsed layers of one board: { topCu, botCu, topMask, botMask, topSilk, botSilk, edge, drills: [] }
+  function designRegion(L) {
+    let reg = null;
+    if (L.edge && L.edge.panel) reg = L.edge.panel.keep;
+    else if (L.edge && L.edge.paths.length) { const ol = outlineFromEdge(L.edge, 0); if (ol.cuts.length) reg = ol.boardRegion; }
+    let rect = false;
+    if (!reg) {
+      const all = [];
+      ['topCu', 'botCu'].forEach(k => { if (L[k]) all.push(...L[k].paths); });
+      const b = bboxOfPaths(all);
+      if (!b) return null;
+      reg = [positive(toCl(rectPts(b.maxX - b.minX + 2, b.maxY - b.minY + 2, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2)))];
+      rect = true;
+    }
+    const bb = bboxOfPaths(reg);
+    let area = 0; for (const p of reg) area += CL.Clipper.Area(p);
+    const fill = area / ((bb.maxX - bb.minX) * (bb.maxY - bb.minY) * SCALE * SCALE);
+    return { region: reg, bbox: bb, w: bb.maxX - bb.minX, h: bb.maxY - bb.minY, rect: rect || fill > 0.985, fill };
+  }
+  // transform for one placed copy: move the design's bbox corner to 0, rotate by 0/90/180/270, place its corner at (x, y)
+  function placement(bb, inst) {
+    const w = bb.maxX - bb.minX, h = bb.maxY - bb.minY, r = ((Math.round((inst.rot || 0) / 90) % 4) + 4) % 4;
+    const fx = (x, y) => {
+      let u = x - bb.minX, v = y - bb.minY, a, b;
+      if (r === 0) { a = u; b = v; } else if (r === 1) { a = h - v; b = u; } else if (r === 2) { a = w - u; b = h - v; } else { a = v; b = w - u; }
+      return [a + inst.x, b + inst.y];
+    };
+    const clp = (paths) => paths.map(p => toCl(fromCl(p).map(q => fx(q[0], q[1]))));
+    const W = r % 2 ? h : w, H = r % 2 ? w : h;
+    return { fx, clp, w: W, h: H };
+  }
+  function rectCl(x0, y0, x1, y1) { return positive(toCl([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])); }
+
+  // designs: [{ L, info: designRegion(L) }], instances: [{ d, x, y, rot }]
+  function buildPanel(designs, instances, p, opt) {
+    const withLayers = !opt || opt.layers !== false;
+    const warnings = [];
+    const mode = p.mode === 'vcut' ? 'vcut' : 'bites';
+    const gap = mode === 'vcut' ? 0 : Math.max(0, p.gap);
+    const boards = [], boardCl = [];
+    for (const inst of instances) {
+      const d = designs[inst.d]; if (!d || !d.info) continue;
+      const pl = placement(d.info.bbox, inst);
+      const reg = union(pl.clp(d.info.region));
+      boards.push({ inst, pl, reg, x0: inst.x, y0: inst.y, x1: inst.x + pl.w, y1: inst.y + pl.h, rect: d.info.rect });
+      boardCl.push(...reg);
+    }
+    if (!boards.length) return { error: 'Add at least one board.' };
+    // overlaps (with the gap they need)
+    for (let i = 0; i < boards.length; i++) for (let j = i + 1; j < boards.length; j++) {
+      const a = boards[i], b = boards[j], g = gap - 1e-3;
+      if (a.x0 < b.x1 + g && b.x0 < a.x1 + g && a.y0 < b.y1 + g && b.y0 < a.y1 + g) {
+        const ov = intersect(offset(a.reg, Math.max(gap / 2 - 0.001, 0.0005)), offset(b.reg, Math.max(gap / 2 - 0.001, 0.0005)));
+        if (ov.some(q => Math.abs(CL.Clipper.Area(q)) > SCALE * SCALE * 0.001)) { a.bad = b.bad = true; }
+      }
+    }
+    if (boards.some(b => b.bad)) warnings.push('Some boards overlap or are closer than the ' + (mode === 'vcut' ? 'layout allows' : gap + ' mm gap') + ' (shown in red). Use Auto arrange or move them.');
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    boards.forEach(b => { bx0 = Math.min(bx0, b.x0); by0 = Math.min(by0, b.y0); bx1 = Math.max(bx1, b.x1); by1 = Math.max(by1, b.y1); });
+    // frame (rails)
+    const frame = [];
+    const fw = p.frame ? Math.max(0.5, p.frameW) : 0, fg = mode === 'vcut' ? 0 : gap;
+    if (fw) {
+      const sides = p.frameSides || 'all';
+      const ix0 = bx0 - fg, iy0 = by0 - fg, ix1 = bx1 + fg, iy1 = by1 + fg;
+      if (sides === 'all') frame.push(...difference([rectCl(ix0 - fw, iy0 - fw, ix1 + fw, iy1 + fw)], [rectCl(ix0, iy0, ix1, iy1)]));
+      if (sides === 'tb') frame.push(rectCl(bx0, iy1, bx1, iy1 + fw), rectCl(bx0, iy0 - fw, bx1, iy0));
+      if (sides === 'lr') frame.push(rectCl(ix1, by0, ix1 + fw, by1), rectCl(ix0 - fw, by0, ix0, by1));
+    }
+    const base = union(boardCl.concat(frame));
+    const inBase = (x, y) => { const pt = { X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }; let w = 0; for (const q of base) if (CL.Clipper.PointInPolygon(pt, q) === 1) w += CL.Clipper.Orientation(q) ? 1 : -1; return w > 0; };
+    const bridges = [], holes = [], vscores = [];
+    if (mode === 'bites') {
+      // bridges across the gap, a few per side, only where something is on the other side
+      const bw = Math.max(0.5, p.bridgeW), per = Math.max(1, Math.round(p.bridges || 2)), reach = gap + 0.4;
+      const seen = [];
+      const addBridge = (cx, cy, horiz, b) => {
+        // horiz: the bridge runs along X (crosses a vertical gap)
+        // skip if a bridge across the same gap already sits here (from the board on the other side)
+        if (seen.some(q => q.h === horiz && (horiz ? Math.abs(q.x - cx) < 0.05 && Math.abs(q.y - cy) < bw * 1.5 : Math.abs(q.y - cy) < 0.05 && Math.abs(q.x - cx) < bw * 1.5))) return;
+        seen.push({ x: cx, y: cy, h: horiz });
+        const r = horiz ? rectCl(cx - gap / 2 - 0.6, cy - bw / 2, cx + gap / 2 + 0.6, cy + bw / 2) : rectCl(cx - bw / 2, cy - gap / 2 - 0.6, cx + bw / 2, cy + gap / 2 + 0.6);
+        bridges.push(r);
+        // mouse bites: a row of small holes on each board edge the bridge touches
+        const d = Math.max(0.2, p.holeD), pitch = Math.max(d + 0.1, p.holePitch), n = Math.max(1, Math.floor((bw - d) / pitch) + 1), span = (n - 1) * pitch;
+        const ends = [-gap / 2 - (p.holeOff || 0), gap / 2 + (p.holeOff || 0)];
+        for (const e of ends) {
+          const ex = horiz ? cx + e : cx, ey = horiz ? cy : cy + e;
+          // only on board edges, not on the frame (the frame is thrown away)
+          const probe = horiz ? [cx + Math.sign(e) * (gap / 2 + 0.3), cy] : [cx, cy + Math.sign(e) * (gap / 2 + 0.3)];
+          const onBoard = boards.some(bb => { const pt = { X: Math.round(probe[0] * SCALE), Y: Math.round(probe[1] * SCALE) }; return bb.reg.some(q => CL.Clipper.Orientation(q) && CL.Clipper.PointInPolygon(pt, q) === 1); });
+          if (!onBoard) continue;
+          for (let k = 0; k < n; k++) { const t = -span / 2 + k * pitch; holes.push(horiz ? { x: ex, y: cy + t, d } : { x: cx + t, y: ey, d }); }
+        }
+      };
+      for (const b of boards) {
+        const W = b.x1 - b.x0, H = b.y1 - b.y0;
+        const nx = Math.max(1, Math.min(per, Math.floor(W / (bw * 2)))), ny = Math.max(1, Math.min(per, Math.floor(H / (bw * 2))));
+        for (let k = 0; k < ny; k++) {
+          const y = b.y0 + H * (k + 0.5) / ny;
+          if (inBase(b.x1 + reach, y)) addBridge(b.x1 + gap / 2, y, true, b);
+          if (inBase(b.x0 - reach, y)) addBridge(b.x0 - gap / 2, y, true, b);
+        }
+        for (let k = 0; k < nx; k++) {
+          const x = b.x0 + W * (k + 0.5) / nx;
+          if (inBase(x, b.y1 + reach)) addBridge(x, b.y1 + gap / 2, false, b);
+          if (inBase(x, b.y0 - reach)) addBridge(x, b.y0 - gap / 2, false, b);
+        }
+      }
+      if (gap < (p.cutTool || 1) - 1e-3) warnings.push('The gap (' + gap + ' mm) is smaller than the cutout end mill (Ø' + (p.cutTool || 1) + ' mm), so the cutter would eat into the boards. Make the gap at least ' + (p.cutTool || 1) + ' mm.');
+      if (boards.length > 1 || fw) {
+        const loose = boards.filter(b => !bridges.some(r => intersect([r], offset(b.reg, 0.05)).length));
+        if (loose.length) warnings.push(loose.length + (loose.length === 1 ? ' board is' : ' boards are') + ' not held by any bridge and would fall out. Add a frame or move it next to another board.');
+      }
+    } else {
+      // V-cut: score lines on every board edge inside the panel, right across the panel
+      const xs = new Set(), ys = new Set();
+      boards.forEach(b => { xs.add(+b.x0.toFixed(3)); xs.add(+b.x1.toFixed(3)); ys.add(+b.y0.toFixed(3)); ys.add(+b.y1.toFixed(3)); });
+      const px0 = bx0 - (fw && p.frameSides !== 'tb' ? fw : 0), px1 = bx1 + (fw && p.frameSides !== 'tb' ? fw : 0);
+      const py0 = by0 - (fw && p.frameSides !== 'lr' ? fw : 0), py1 = by1 + (fw && p.frameSides !== 'lr' ? fw : 0);
+      for (const x of xs) if (x > px0 + 1e-3 && x < px1 - 1e-3) vscores.push([x, py0, x, py1]);
+      for (const y of ys) if (y > py0 + 1e-3 && y < py1 - 1e-3) vscores.push([px0, y, px1, y]);
+      // a score line that runs through the inside of a board would cut it
+      const crossed = new Set();
+      for (const l of vscores) for (const b of boards) {
+        if (l[0] === l[2]) { if (l[0] > b.x0 + 1e-3 && l[0] < b.x1 - 1e-3) crossed.add(b); }
+        else if (l[1] > b.y0 + 1e-3 && l[1] < b.y1 - 1e-3) crossed.add(b);
+      }
+      crossed.forEach(b => { b.bad = true; });
+      if (crossed.size) warnings.push('A V-score line runs through ' + crossed.size + (crossed.size === 1 ? ' board' : ' boards') + ' (shown in red). For V-cut, line the boards up in a grid with equal sizes per row and column.');
+      if (boards.some(b => !b.rect)) warnings.push('V-cut needs rectangular boards. Use mouse bites for boards with curved or notched outlines.');
+      const gapsLeft = difference([rectCl(bx0, by0, bx1, by1)], union(boardCl));
+      if (gapsLeft.some(q => Math.abs(CL.Clipper.Area(q)) > SCALE * SCALE * 2)) warnings.push('There are gaps between the boards. With V-cut the boards must touch edge to edge.');
+    }
+    const keep = union(base.concat(bridges));
+    // merged layers (skipped while you drag boards around; only needed when the panel is sent)
+    const layer = (k, name) => {
+      if (!withLayers) return null;
+      const paths = [];
+      for (const b of boards) { const L = designs[b.inst.d].L; if (L[k]) paths.push(...b.pl.clp(L[k].paths)); }
+      return paths.length ? { name, paths: union(paths), centerlines: [], strokeWidths: [], warnings: [] } : null;
+    };
+    const pth = { name: 'panel-PTH.drl', plated: true, tools: {}, warnings: [], holes: [], slots: [] }, npth = { name: 'panel-NPTH.drl', plated: false, tools: {}, warnings: [], holes: [], slots: [] };
+    if (withLayers) for (const b of boards) for (const dr of (designs[b.inst.d].L.drills || [])) {
+      const t = dr.plated === false ? npth : pth;
+      t.holes.push(...dr.holes.map(h => { const q = b.pl.fx(h.x, h.y); return { x: q[0], y: q[1], d: h.d }; }));
+      t.slots.push(...dr.slots.map(sl => { const a = b.pl.fx(sl.x1, sl.y1), c = b.pl.fx(sl.x2, sl.y2); return { x1: a[0], y1: a[1], x2: c[0], y2: c[1], d: sl.d }; }));
+    }
+    const drills = [pth, npth].filter(d => d.holes.length || d.slots.length);
+    if (holes.length) drills.push({ name: 'panel-mouse-bites.drl', plated: false, tools: {}, warnings: [], holes, slots: [] });
+    const kb = bboxOfPaths(keep);
+    return {
+      warnings,
+      layers: { topCu: layer('topCu', 'panel-F_Cu'), botCu: layer('botCu', 'panel-B_Cu'), topMask: layer('topMask', 'panel-F_Mask'), botMask: layer('botMask', 'panel-B_Mask'), topSilk: layer('topSilk', 'panel-F_Silkscreen'), botSilk: layer('botSilk', 'panel-B_Silkscreen'),
+        edge: { name: 'panel-Edge_Cuts', paths: [], centerlines: [], strokeWidths: [], warnings: [], panel: { keep, vscores, mode, vfrac: p.vfrac || 0.33 } }, drills },
+      preview: { boards: boards.map(b => ({ reg: b.reg.map(fromCl), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, bad: !!b.bad, inst: b.inst })), frame: frame.map(fromCl), bridges: bridges.map(fromCl), holes, vscores, keep: keep.map(fromCl) },
+      size: { w: kb.maxX - kb.minX, h: kb.maxY - kb.minY },
+    };
+  }
+  // auto arrange: rows left to right, wrap at maxW
+  function autoArrange(designs, list, gap, maxW) {
+    const items = list.map((it, i) => { const info = designs[it.d].info, r = ((Math.round((it.rot || 0) / 90) % 4) + 4) % 4; return { i, w: r % 2 ? info.h : info.w, h: r % 2 ? info.w : info.h }; });
+    items.sort((a, b) => b.h - a.h || b.w - a.w);
+    let x = 0, y = 0, rowH = 0;
+    for (const it of items) {
+      if (x > 0 && x + it.w > maxW + 1e-6) { x = 0; y += rowH + gap; rowH = 0; }
+      list[it.i].x = x; list[it.i].y = y; x += it.w + gap; rowH = Math.max(rowH, it.h);
+    }
+    return list;
+  }
+  // panel outline for the CAM: keep = boards + frame + bridges; the cutter runs around it at its radius
+  function panelOutline(panel, toolDia) {
+    const cuts = [];
+    for (const q of offset(panel.keep, Math.max(0.01, toolDia / 2 - 0.01))) cuts.push({ pts: fromCl(q), keepInside: CL.Clipper.Orientation(q) });
+    return { boardRegion: panel.keep, cuts, lineWidth: 0 };
+  }
+  function gcodeVScore(job, o, t) {
+    const depth = o.vscoreDepth;
+    const L = header('V-score lines', t.toolNo, (t.desc || 'V-bit') + ', depth ' + f4(depth) + ' mm', t.rpm || o.isoRpm, o);
+    let cx = 0, cy = 0, len = 0;
+    const lines = job.vscores.slice();
+    while (lines.length) {
+      let bi = 0, bd = Infinity, flip = false;
+      lines.forEach((l, i) => { const d1 = Math.hypot(l[0][0] - cx, l[0][1] - cy), d2 = Math.hypot(l[1][0] - cx, l[1][1] - cy); if (d1 < bd) { bd = d1; bi = i; flip = false; } if (d2 < bd) { bd = d2; bi = i; flip = true; } });
+      let [a, b] = lines.splice(bi, 1)[0]; if (flip) [a, b] = [b, a];
+      L.push(G0z(o, o.travelZ), G0xy(o, a[0], a[1]), 'G1 Z' + f4(-depth) + ' F' + f4(t.plunge || o.isoPlunge), 'G1 X' + f4(b[0]) + ' Y' + f4(b[1]) + ' F' + f4(t.feed || o.isoFeed));
+      len += Math.hypot(b[0] - a[0], b[1] - a[1]); cx = b[0]; cy = b[1];
+    }
+    L.push(...footer(o));
+    return { text: L.join('\n') + '\n', time: len / (t.feed || o.isoFeed) + job.vscores.length * 0.05, count: job.vscores.length };
+  }
+
+  return { buildPanel, autoArrange, designRegion, gcodeVScore, boardModel, parseGerber, parseExcellon, computeJob, gcodeIso, gcodeDrill, gcodeCut, probeGrid, gcodeProbe, parseProbeResults, heightAt, SCALE, fromCl, _union: union };
 });
 
 </script>
@@ -9312,7 +9607,7 @@ th{font-weight:600;color:var(--mut)}
       return job.board;
     }
     function baseLayers() {
-      for (const k in LY) { LY[k].c.width = W * dpr; LY[k].c.height = H * dpr; }
+      for (const k in LY) clearCanvas(LY[k]);
       const th = thickMM() * zs, slab = slabPoly();
       if (job && slab.length) {
         const g = LY.bot.g;
@@ -9353,6 +9648,12 @@ th{font-weight:600;color:var(--mut)}
     // ---------- depth levels: every cut goes into the level of its depth, drawn at that height,
     // and is erased from the shallower levels and the top face. Cuts all the way through open the bottom too.
     let LV = [];
+    // reuse canvases: only reallocate when the view size changes, otherwise just clear them
+    function clearCanvas(l) {
+      const w = Math.round(W * dpr), h = Math.round(H * dpr);
+      if (l.c.width !== w || l.c.height !== h) { l.c.width = w; l.c.height = h; }
+      else { l.g.setTransform(1, 0, 0, 1, 0, 0); l.g.globalCompositeOperation = 'source-over'; l.g.clearRect(0, 0, w, h); }
+    }
     function levelDepths() {
       const t = thickMM(), d = [0.02, 0.05, 0.09, 0.14];
       for (let f = 0.12; f < 0.97; f += 0.07) d.push(t * f);
@@ -9362,7 +9663,7 @@ th{font-weight:600;color:var(--mut)}
       const ds = levelDepths();
       while (LV.length < ds.length) { const c = document.createElement('canvas'); LV.push({ c, g: c.getContext('2d') }); }
       LV.length = ds.length;
-      LV.forEach((l, i) => { l.d = ds[i]; l.c.width = W * dpr; l.c.height = H * dpr; l.col = shadeCss(l.d / thickMM()); l.deeper = new Path2D(); l.touched = false; });
+      LV.forEach((l, i) => { l.d = ds[i]; clearCanvas(l); l.used = false; l.col = shadeCss(l.d / thickMM()); l.deeper = new Path2D(); l.deeperList = []; l.touched = false; });
     }
     function shadeCss(f) { const c = shade(f); return 'rgb(' + c.join(',') + ')'; }
     function levelOf(d) { let m = 0; for (let i = 0; i < LV.length; i++) if (LV[i].d <= d + 1e-6) m = i; return m; }
@@ -9397,7 +9698,7 @@ th{font-weight:600;color:var(--mut)}
         } else {
           const k = levelOf(d);
           for (let j = 0; j < k; j++) { erase(LV[j].g, -LV[j].d * zs, m, w); addCaps(LV[j].deeper, m, w); }
-          const g = LV[k].g; planeTf(g, -LV[k].d * zs); g.fillStyle = g.strokeStyle = LV[k].col; mark(g, m, w);
+          const g = LV[k].g; planeTf(g, -LV[k].d * zs); g.fillStyle = g.strokeStyle = LV[k].col; mark(g, m, w); LV[k].used = true;
           LV[k].touched = true;
         }
       }
@@ -9405,14 +9706,119 @@ th{font-weight:600;color:var(--mut)}
       for (const l of LV) {
         if (!l.touched) continue;
         l.touched = false;
-        const g = l.g; planeTf(g, -l.d * zs); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(l.deeper, 'nonzero'); g.globalCompositeOperation = 'source-over';
+        const g = l.g; planeTf(g, -l.d * zs); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(l.deeper, 'nonzero'); for (const p of l.deeperList) g.fill(p, 'nonzero'); g.globalCompositeOperation = 'source-over';
       }
+    }
+    // ---------- background preparation: the removed material of each file is worked out a little at a time
+    // (unions of the cuts per depth level) and kept as snapshots along the file, so redrawing after a
+    // camera move or a jump on the timeline only fills a few ready shapes instead of replaying every cut.
+    const PREP = new Map();
+    let prepTimer = null;
+    const CLB = window.ClipperLib, SC = (window.PCBCAM && PCBCAM.SCALE) || 10000;
+    function clUnion(paths) { if (!paths.length) return []; const c = new CLB.Clipper(); c.AddPaths(paths, CLB.PolyType.ptSubject, true); const out = new CLB.Paths(); c.Execute(CLB.ClipType.ctUnion, out, CLB.PolyFillType.pftNonZero, CLB.PolyFillType.pftNonZero); return out; }
+    function capsCl(m, w) {
+      const r = w / 2, n = Math.max(6, Math.min(40, Math.ceil(r * Math.PI / 0.02))), pts = [];
+      const dx = m.x - m.x0, dy = m.y - m.y0, L = Math.hypot(dx, dy);
+      if (m.type === 'plunge' || L < 1e-6) { for (let i = 0; i < 2 * n; i++) { const a = Math.PI * i / n; pts.push({ X: Math.round((m.x + r * Math.cos(a)) * SC), Y: Math.round((m.y + r * Math.sin(a)) * SC) }); } }
+      else {
+        const a0 = Math.atan2(dy, dx);
+        for (let i = 0; i <= n; i++) { const a = a0 + Math.PI / 2 + Math.PI * i / n; pts.push({ X: Math.round((m.x0 + r * Math.cos(a)) * SC), Y: Math.round((m.y0 + r * Math.sin(a)) * SC) }); }
+        for (let i = 0; i <= n; i++) { const a = a0 - Math.PI / 2 + Math.PI * i / n; pts.push({ X: Math.round((m.x + r * Math.cos(a)) * SC), Y: Math.round((m.y + r * Math.sin(a)) * SC) }); }
+      }
+      return CLB.Clipper.Orientation(pts) ? pts : pts.reverse();
+    }
+    function toPath2D(paths) { const p = new Path2D(); for (const q of paths) { if (q.length < 3) continue; p.moveTo(q[0].X / SC, q[0].Y / SC); for (let i = 1; i < q.length; i++) p.lineTo(q[i].X / SC, q[i].Y / SC); p.closePath(); } return p; }
+    function prepState(i) {
+      const o = outputs[i]; if (!o || !CLB) return null;
+      const sp = toolSpec(i), key2 = thickMM() + '|' + JSON.stringify(sp);
+      let st = PREP.get(o.text);
+      if (!st || st.key2 !== key2) {
+        const D = parsed(i), depths = levelDepths(), n = D ? D.moves.length : 0;
+        st = { key2, D, spec: sp, depths, thick: thickMM(), i: 0, S: depths.map(() => []).concat([[]]), buf: depths.map(() => []).concat([[]]), cps: [], every: Math.max(150, Math.ceil(n / 24)), done: !n };
+        st.nextCp = st.every;
+        PREP.set(o.text, st);
+      }
+      return st;
+    }
+    function prepSnapshot(st) {
+      // union what came in since the last snapshot, then keep "cut at least this deep" shapes for every level
+      const K = st.depths.length;
+      for (let b = 0; b <= K; b++) if (st.buf[b].length) { st.S[b] = clUnion(st.S[b].concat(st.buf[b])); st.buf[b] = []; }
+      const P = st.S.map(toPath2D), A = [], has = [];
+      for (let k = 0; k < K; k++) {
+        let any = false; for (let m = k; m <= K; m++) if (st.S[m].length) any = true;
+        has.push(any);
+        if (!any) { A.push(null); continue; }
+        const a = new Path2D(); for (let m = k; m <= K; m++) if (st.S[m].length) a.addPath(P[m]); A.push(a);
+      }
+      st.cps.push({ idx: st.i, A, T: st.S[K].length ? P[K] : null });
+    }
+    function prepWork(st, budget) {
+      const t0 = performance.now(), D = st.D, K = st.depths.length;
+      while (st.i < D.moves.length && performance.now() - t0 < budget) {
+        const m = D.moves[st.i++];
+        if (!(m.type === 'rapid' || m.type === 'probe' || !m.sp)) {
+          const d = -Math.min(m.z, m.z0);
+          if (d > 0) {
+            let b = K;
+            if (d < st.thick - 1e-3) { b = 0; for (let k = 0; k < K; k++) if (st.depths[k] <= d + 1e-6) b = k; }
+            st.buf[b].push(capsCl(m, widthAt(d, st.spec)));
+          }
+        }
+        if (st.i >= st.nextCp || st.i === D.moves.length) { prepSnapshot(st); st.nextCp += st.every; }
+      }
+      if (st.i >= D.moves.length) { st.done = true; st.D = null; st.buf = null; }
+    }
+    function prepTick() {
+      prepTimer = null;
+      if (root.hidden || !outputs.length || !CLB) return;
+      const order = [cur]; for (let k = 0; k < outputs.length; k++) if (k !== cur) order.push(k);
+      let total = 0, doneMoves = 0;
+      for (const i of order) { const st = prepState(i); if (!st) continue; const n = st.done ? 1 : (st.D ? st.D.moves.length : 1); total += st.done ? 1 : n; doneMoves += st.done ? 1 : st.i; }
+      for (const i of order) {
+        const st = prepState(i); if (!st || st.done) continue;
+        prepWork(st, 14);
+        const pct = Math.round(100 * Math.min(1, (doneMoves + 1) / Math.max(1, total)));
+        prepBadge('Preparing the simulation… ' + pct + '%');
+        prepTimer = setTimeout(prepTick, 0);
+        return;
+      }
+      prepBadge('');
+    }
+    function prepStart() { if (!prepTimer) prepTimer = setTimeout(prepTick, 30); }
+    let badge = null;
+    function prepBadge(t) {
+      if (!badge) { badge = document.createElement('div'); badge.style.cssText = 'position:absolute;top:56px;right:10px;background:rgba(13,20,24,.85);color:#e6edf1;font-size:12px;padding:6px 10px;border-radius:6px;pointer-events:none'; cv.parentElement.appendChild(badge); }
+      badge.textContent = t; badge.style.display = t ? 'block' : 'none';
+    }
+    function drawSnaps(snaps) {
+      if (!snaps.length) return;
+      const thick = thickMM(), tg = LY.top.g, bg = LY.bot.g;
+      tg.globalCompositeOperation = bg.globalCompositeOperation = 'destination-out'; tg.fillStyle = bg.fillStyle = '#000';
+      planeTf(tg, 0); for (const s of snaps) if (s.A[0]) tg.fill(s.A[0], 'nonzero');
+      planeTf(bg, -thick * zs); for (const s of snaps) if (s.T) bg.fill(s.T, 'nonzero');
+      tg.globalCompositeOperation = bg.globalCompositeOperation = 'source-over';
+      LV.forEach((l, k) => {
+        if (!snaps.some(s => s.A[k])) return; // nothing this deep: leave the level empty
+        const g = l.g; planeTf(g, -l.d * zs);
+        l.used = true; g.fillStyle = l.col; for (const s of snaps) if (s.A[k]) g.fill(s.A[k], 'nonzero');
+        g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+        for (const s of snaps) { const deeper = k + 1 < s.A.length ? s.A[k + 1] : s.T; if (deeper) { g.fill(deeper, 'nonzero'); l.deeperList.push(deeper); } }
+        g.globalCompositeOperation = 'source-over';
+      });
     }
     function rebuild(idx) {
       baseLayers(); levelsInit();
-      for (let k = 0; k < cur; k++) { const D = parsed(k); if (D) applyRemoval(D, 0, D.moves.length, toolSpec(k)); }
+      const snaps = [], slow = [];
+      for (let k = 0; k < cur; k++) { const st = prepState(k); if (st && st.done && st.cps.length) snaps.push(st.cps[st.cps.length - 1]); else slow.push(k); }
+      let from = 0;
+      const st = prepState(cur);
+      if (st && st.cps.length) { let best = null; for (const c of st.cps) if (c.idx <= idx) best = c; if (best) { snaps.push(best); from = best.idx; } }
+      drawSnaps(snaps);
+      for (const k of slow) { const D = parsed(k); if (D) applyRemoval(D, 0, D.moves.length, toolSpec(k)); }
       removedIdx = 0;
-      if (data) { applyRemoval(data, 0, idx, toolSpec()); drawMoves(LY.done.g, 0, idx, false); removedIdx = idx; }
+      if (data) { applyRemoval(data, from, idx, toolSpec()); if (show.done) drawMoves(LY.done.g, 0, idx, false); removedIdx = idx; }
+      prepStart();
     }
     function drawStatic() { rebuild(data ? Math.min(idxAt(T), data.moves.length) : 0); staticDirty = false; }
     function drawMoves(g, from, to, dim) {
@@ -9492,7 +9898,7 @@ th{font-weight:600;color:var(--mut)}
       ctx.fillStyle = bgr; ctx.fillRect(0, 0, W * dpr, H * dpr);
       if (data && data.moves.length) catchUp(Math.min(idxAt(T), data.moves.length));
       ctx.drawImage(LY.bot.c, 0, 0);
-      for (let k = LV.length - 1; k >= 0; k--) ctx.drawImage(LV[k].c, 0, 0); // deepest first
+      for (let k = LV.length - 1; k >= 0; k--) if (LV[k].used) ctx.drawImage(LV[k].c, 0, 0); // deepest first
       ctx.drawImage(LY.walls.c, 0, 0);
       ctx.drawImage(LY.top.c, 0, 0);
       ctx.drawImage(LY.rest.c, 0, 0);
@@ -9537,6 +9943,7 @@ th{font-weight:600;color:var(--mut)}
       for (let k = from; k < to; k++) h += '<div data-l="' + k + '"' + (k === line ? ' class="on"' : '') + '><i>' + (k + 1) + '</i>' + esc(data.lines[k]) + '</div>';
       $('svCode').innerHTML = h;
     }
+    let lastSig = '';
     function loop(ts) {
       if (playing) {
         const dt = last ? (ts - last) / 1000 : 0; last = ts;
@@ -9546,7 +9953,11 @@ th{font-weight:600;color:var(--mut)}
           else { playing = false; setPlayIcon(); }
         }
       } else last = 0;
-      frame();
+      // draw only when the tab is visible and something on screen changed
+      if (!root.hidden && W) {
+        const sig = [T, cur, cam.yaw, cam.pitch, cam.k, cam.px, cam.py, zs, W, H, show.rapid, show.rest, show.done, staticDirty, outputs.length].join(',');
+        if (sig !== lastSig || playing) { lastSig = sig; frame(); }
+      }
       requestAnimationFrame(loop);
     }
     function setPlayIcon() { $('svPlay').innerHTML = playing ? '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>'; $('svPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
@@ -9567,6 +9978,17 @@ th{font-weight:600;color:var(--mut)}
 
     // ---------- interaction
     let drag = null, scrubbing = false;
+    // double press of the mouse wheel (middle button) jumps back to the 3D view, like Fusion
+    function view3d() { cam.yaw = -0.55; cam.pitch = 0.95; fit(); staticDirty = true; }
+    let midLast = 0, midX = 0, midY = 0;
+    cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+    cv.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+    cv.addEventListener('pointerdown', e => {
+      if (e.button !== 1) return;
+      const now = performance.now();
+      if (now - midLast < 400 && Math.abs(e.clientX - midX) < 8 && Math.abs(e.clientY - midY) < 8) { midLast = 0; view3d(); drag = null; e.stopImmediatePropagation(); return; }
+      midLast = now; midX = e.clientX; midY = e.clientY;
+    });
     cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, px: cam.px, py: cam.py, pan: e.button === 2 || e.shiftKey || e.button === 1 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => {
       if (!drag) return;
@@ -9585,7 +10007,7 @@ th{font-weight:600;color:var(--mut)}
     root.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
       const v = b.dataset.view;
       if (v === 'top') { cam.yaw = 0; cam.pitch = 0; } else if (v === 'front') { cam.yaw = 0; cam.pitch = Math.PI / 2 - 0.0001; } else { cam.yaw = -0.55; cam.pitch = 0.95; }
-      fit();
+      fit(); staticDirty = true;
     }));
     $('svZs').addEventListener('input', e => { zs = parseFloat(e.target.value) || 1; $('svZsV').textContent = zs + '×'; staticDirty = true; });
     $('svSpeed').addEventListener('change', e => { speed = parseFloat(e.target.value) || 1; });
@@ -9633,12 +10055,13 @@ th{font-weight:600;color:var(--mut)}
     return {
       setData(outs, j, o) {
         const prevTitle = outputs[cur] && outputs[cur].title;
-        outputs = outs; job = j; gopt = o || {}; cache.clear(); staticDirty = true;
+        outputs = outs; job = j; gopt = o || {}; cache.clear(); staticDirty = true; lastSig = '';
+        const keep = new Set(outs.map(x => x.text)); for (const k of PREP.keys()) if (!keep.has(k)) PREP.delete(k);
         let i = outs.findIndex(x => x.title === prevTitle); if (i < 0) i = outs.findIndex(x => !/^Probe/.test(x.title)); if (i < 0) i = 0;
         open(outs.length ? i : -1); renderOps();
         if (W) fit();
       },
-      show(i) { if (i !== undefined && outputs[i]) open(i); resize(); fit(); },
+      show(i) { if (i !== undefined && outputs[i]) open(i); resize(); fit(); lastSig = ''; prepStart(); },
       parse,
     };
   }
@@ -9804,9 +10227,9 @@ const MACHINES = {
   grbl: { dialect: 'grbl', ext: '.nc', note: 'One tool per file, no M6. GRBL scales S to its max spindle setting ($30).', p: { isoRpm: 10000, isoFeed: 120, isoPlunge: 30, drillRpm: 10000, drillPlunge: 40, cutRpm: 10000, cutFeed: 100, cutPlunge: 30, cutStep: 0.3 } },
   marlin: { dialect: 'marlin', ext: '.gcode', note: 'Autoleveling needs firmware built with G38_PROBE_TARGET; M3 needs the spindle/laser feature. Comments use ; and there is no M30.', p: { isoRpm: 10000, isoFeed: 120, isoPlunge: 30, drillRpm: 10000, drillPlunge: 40, cutRpm: 10000, cutFeed: 100, cutPlunge: 30, cutStep: 0.3, rapidFeed: 1000 } },
 };
-const NUM = ['stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
-const CHK = ['stockOn','cutHelix','drillTip','drillCanned','helix','alOn','toolChange','zeroAB','doIso','millLarge','doCutout'];
-const SEL = ['clearFinish','drillCycle','holeMode','machine','alMode','origin','clearMode','climb','drillBits'];
+const NUM = ['maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
+const CHK = ['maskOn','stockOn','cutHelix','drillTip','drillCanned','helix','alOn','toolChange','zeroAB','doIso','millLarge','doCutout'];
+const SEL = ['maskType','clearFinish','drillCycle','holeMode','machine','alMode','origin','clearMode','climb','drillBits'];
 const KEY = 'pcbcam-settings-v1';
 const defaults = {};
 NUM.concat(SEL).forEach(k => defaults[k] = $(k).value);
@@ -9817,7 +10240,7 @@ let side = 'top';
 let files = []; // {name, text, role, parsed}
 let job = null, outputs = [], paths2d = null;
 const view = { s: 1, tx: 0, ty: 0, fitted: false };
-const layerDefs = [['copper','Copper','#d98a35',true],['iso','Isolation','#38c8f0',true],['drill','Holes','#ffffff',true],['cut','Cutout','#ff5ce1',true],['probe','Probe points','#ffd34d',true]];
+const layerDefs = [['copper','Copper','#d98a35',true],['iso','Isolation','#38c8f0',true],['drill','Holes','#ffffff',true],['cut','Cutout','#ff5ce1',true],['probe','Probe points','#ffd34d',true],['mask','Mask removal','#7bed9f',true]];
 const show = {};
 
 // ---------- isolation tools
@@ -9898,6 +10321,9 @@ function opts() {
     drillBits: $('drillBits').value.split(/[,;\s]+/).map(parseFloat).filter(v => v > 0), millLarge: $('millLarge').checked || $('holeMode').value === 'millAll', holeMode: $('holeMode').value, drillCycle: $('drillCycle').value, drillRetract: n('drillRetract'), drillDwell: n('drillDwell'), drillPeck: n('drillPeck') || 0.5, drillChip: n('drillChip') || 0.2, drillTip: $('drillTip').checked, drillCanned: $('drillCanned').checked, helix: $('helix').checked, helixPitch: n('helixPitch') || 0.3,
     safeZ: n('safeZ'), travelZ: n('travelZ'), dwell: n('dwell'),
     isoDepth: dep, isoFeed: fine.feed, isoPlunge: fine.plunge, isoRpm: fine.rpm, isoToolNo: fine.toolNo, isoToolDesc: fine.desc,
+    maskOn: $('maskOn').checked, maskOverlap: n('maskOverlap') / 100,
+    maskTool: (() => { const ty = $('maskType').value, tp = n('maskTip') || 0.3, an = n('maskAngle') || 30, dp = n('maskDepth') || 0.03, w = ty === 'v' ? tp + 2 * dp * Math.tan(an / 2 * Math.PI / 180) : tp;
+      return { type: ty, tip: tp, angle: an, depth: dp, width: w, rpm: n('maskRpm'), feed: n('maskFeed') || 100, plunge: n('maskPlunge') || 30, toolNo: Math.round(n('maskToolNo')), desc: (ty === 'v' ? 'V-bit ' + an + ' deg, tip ' + tp + ' mm' : 'end mill ' + tp + ' mm') + ', width ' + w.toFixed(3) + ' mm' }; })(),
     drillMap, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
     isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
     drillDepth: n('drillDepth'), drillPlunge: n('drillPlunge') || 30, drillRpm: n('drillRpm'), drillToolNo: Math.round(n('drillToolNo')),
@@ -9926,6 +10352,9 @@ function updateCalc() {
   const o = opts();
   const cleared = o.isoWidth + (o.isoPasses - 1) * o.isoWidth * (1 - o.isoOverlap);
   $('lPitch').style.display = $('helix').checked ? '' : 'none';
+  document.querySelectorAll('.mk').forEach(e => e.style.display = $('maskOn').checked ? '' : 'none');
+  if ($('maskOn').checked) { $('lMaskAng').style.display = $('maskType').value === 'v' ? '' : 'none'; $('lMaskTip').firstChild.textContent = $('maskType').value === 'v' ? 'Tip width (mm)' : 'Diameter (mm)'; }
+  $('maskNote').textContent = 'Clears the openings of the ' + (side === 'bottom' ? 'bottom' : 'top') + ' mask file. Run it after the mask is applied and cured, without moving the board or the zero, so the pads line up. Go just through the mask, not into the copper (about 0.02–0.04 mm). Cut width ' + o.maskTool.width.toFixed(3) + ' mm.';
   const sOn = $('stockOn').checked;
   document.querySelectorAll('.stk').forEach(e => e.style.display = sOn ? '' : 'none');
   ['stock', 'stockCenter'].forEach(v => { const op = $('origin').querySelector('option[value=' + v + ']'); op.disabled = !sOn; });
@@ -9988,8 +10417,8 @@ function addFiles(list, sample) {
   renderFiles(); recompute(true);
 }
 function renderFiles() {
-  $('files').innerHTML = (files.length && files.every(f => f.sample) ? '<li class="note">Example board loaded. Your own files replace it.</li>' : '') + files.map((f, i) => '<li><span>' + esc(f.name) + '</span><select data-i="' + i + '" aria-label="File role">' +
-    Object.keys(ROLES).map(r => '<option value="' + r + '"' + (r === f.role ? ' selected' : '') + '>' + ROLES[r] + '</option>').join('') + '</select></li>').join('');
+  $('files').innerHTML = (files.length && files.every(f => f.sample) ? '<li class="note">Example board loaded. Your own files replace it.</li>' : '') + (files.some(f => f.panel) ? '<li class="note">Panel from the Panelize tab. Change it there and send it again.</li>' : '') + files.map((f, i) => '<li><span>' + esc(f.name) + '</span>' + (f.panel ? '<span class="note" style="margin:0">' + ROLES[f.role] + '</span>' : '<select data-i="' + i + '" aria-label="File role">' +
+    Object.keys(ROLES).map(r => '<option value="' + r + '"' + (r === f.role ? ' selected' : '') + '>' + ROLES[r] + '</option>').join('') + '</select>') + '</li>').join('');
 }
 $('files').addEventListener('change', e => {
   const i = +e.target.dataset.i; if (isNaN(i)) return;
@@ -10067,10 +10496,11 @@ function run(refit) {
   const copper = pick(side === 'bottom' ? 'bottom' : 'top');
   const edge = pick('edge');
   const drills = files.filter(f => f.role === 'drill').map(parsedOf).filter(p => { if (p.error) { errs.push(p.error); return false; } return true; });
+  const mask = o.maskOn ? pick(side === 'bottom' ? 'botMask' : 'topMask') : null;
   $('empty').style.display = files.length ? 'none' : 'flex';
   if (files.length && !copper && !drills.length && !edge) errs.push('No copper layer for the ' + (side === 'bottom' ? 'bottom' : 'top') + ' side. Set the file role.');
   if (copper || edge || drills.length) {
-    try { job = PCBCAM.computeJob({ copper, edge, drills }, o); } catch (err) { errs.push('Computation error: ' + err.message); }
+    try { job = PCBCAM.computeJob({ copper, edge, drills, mask }, o); } catch (err) { errs.push('Computation error: ' + err.message); }
     if (job && job.error) { errs.push(job.error); job = null; }
   }
   const base = ((files.find(f => f.role === 'top' || f.role === 'bottom' || f.role === 'edge') || files[0] || { name: 'pcb' }).name)
@@ -10103,6 +10533,16 @@ function run(refit) {
         tool: (o.dialect === 'linuxcnc' ? 'T' + op.tool.toolNo + ' · ' : '') + op.tool.desc.replace(' deg', '°') + ' · depth ' + op.tool.depth + ' mm', time: g.time, text: g.text, toolSpec: specOf(op.tool) });
     });
     job.drillGroups.forEach((grp, i) => { const g = PCBCAM.gcodeDrill(grp, o, o.drillToolNo + i); outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + (o.drillToolNo + i) + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[o.drillCycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
+    if (o.maskOn && job.maskOp && job.maskOp.loops.length) {
+      const mt = o.maskTool, g = PCBCAM.gcodeIso({ iso: { ops: [job.maskOp], loops: job.maskOp.loops } }, o, level, 0);
+      outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_mask_removal' + ext, title: 'Solder mask removal (after coating)', tool: (o.dialect === 'linuxcnc' ? 'T' + mt.toolNo + ' · ' : '') + mt.desc.replace(' deg', '°') + ' · depth ' + mt.depth + ' mm', time: g.time, text: g.text, toolSpec: specOf(mt) });
+    }
+    if (job.vscores && job.vscores.length) {
+      const vt = job.iso.ops.length ? job.iso.ops[job.iso.ops.length - 1].tool : o.isoTools[0];
+      const vo = Object.assign({}, o, { vscoreDepth: +(((edge && edge.panel && edge.panel.vfrac) || 0.33) * o.boardThick).toFixed(3) });
+      const g = PCBCAM.gcodeVScore(job, vo, vt);
+      outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_vscore' + ext, title: 'V-score lines', tool: (o.dialect === 'linuxcnc' ? 'T' + vt.toolNo + ' · ' : '') + vt.desc.replace(' deg', '°') + ' · ' + g.count + ' lines, ' + vo.vscoreDepth + ' mm deep' + (vt.type !== 'v' ? ' (use a V-bit for clean scores)' : ''), time: g.time, text: g.text, toolSpec: specOf(vt) });
+    }
     if (o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = PCBCAM.gcodeCut(job, o); outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + ' laps' : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
     build2d(o);
     if (refit || !view.fitted) fit();
@@ -10202,7 +10642,7 @@ function build2d(o) {
   }
   paths2d = {
     board: mkPath(job.board, true), copper: mkPath(job.copper, true), iso: mkPath(job.iso.loops, true), narrow: mkPath(job.iso.narrow, true), residual: mkPath(job.iso.residual || [], true), leftover: mkPath(job.iso.leftover || [], true),
-    stock: job.stock, boardPos: job.boardPos, tabs: job.tabs || [],
+    stock: job.stock, boardPos: job.boardPos, tabs: job.tabs || [], maskP: job.maskOp && job.maskOp.loops.length ? mkPath(job.maskOp.loops, true) : null, maskW: o.maskTool ? o.maskTool.width : 0.3, vs: job.vscores || [],
     ops: job.iso.ops.map(op => ({ path: mkPath(op.loops, true), w: op.tool.width, color: toolColor(op.tool.idx === undefined ? 0 : op.tool.idx) })),
     drill, cut: mkPath(job.cutLoops.map(c => c.pts).concat(job.millCircles.map(c => c.pts)), true), isoW: o.isoWidth, cutW: o.cutTool,
     bounds: (() => { let a = [Infinity, Infinity, -Infinity, -Infinity]; const add = (L) => L.forEach(p => p.forEach(q => { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); })); add(job.board); add(job.copper); add(job.cutLoops.map(c => c.pts)); if (job.stock) { const s = job.stock; add([[[s.x0, s.y0], [s.x0 + s.w, s.y0 + s.h]]]); } if (a[0] === Infinity) a = [0, 0, 10, 10]; return a; })(),
@@ -10252,6 +10692,8 @@ function draw() {
     ctx.fillStyle = 'rgba(255,214,0,0.55)'; ctx.fill(paths2d.leftover);
     ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2.5 * px; ctx.stroke(paths2d.narrow);
   }
+  if (show.mask && paths2d.maskP) { ctx.strokeStyle = 'rgba(123,237,159,0.45)'; ctx.lineWidth = paths2d.maskW; ctx.stroke(paths2d.maskP); ctx.strokeStyle = '#7bed9f'; ctx.lineWidth = 1 * px; ctx.stroke(paths2d.maskP); }
+  if (paths2d.vs.length) { ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#ff5c5c'; ctx.lineWidth = 2 * px; ctx.beginPath(); for (const l of paths2d.vs) { ctx.moveTo(l[0][0], l[0][1]); ctx.lineTo(l[1][0], l[1][1]); } ctx.stroke(); ctx.restore(); }
   if (show.drill) { ctx.fillStyle = 'rgba(4,20,13,0.85)'; ctx.fill(paths2d.drill); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 * px; ctx.stroke(paths2d.drill); }
   if (show.cut) {
     ctx.strokeStyle = 'rgba(255,92,225,0.25)'; ctx.lineWidth = paths2d.cutW; ctx.stroke(paths2d.cut); ctx.strokeStyle = '#ff5ce1'; ctx.lineWidth = 1.5 * px; ctx.stroke(paths2d.cut);
@@ -10311,6 +10753,182 @@ cv.addEventListener('dblclick', () => { fit(); draw(); });
 $('fit').addEventListener('click', () => { fit(); draw(); });
 new ResizeObserver(() => { if (!view.fitted) fit(); draw(); }).observe(cv);
 
+
+// ---------- panelize
+const pn = { designs: [], inst: [], sel: -1, res: null };
+const PN_KEY = { top: 'topCu', bottom: 'botCu', edge: 'edge', topMask: 'topMask', botMask: 'botMask', topSilk: 'topSilk', botSilk: 'botSilk' };
+const pnView = { s: 5, tx: 0, ty: 0, fitted: false };
+const pcv = $('pnCanvas'), pctx = pcv.getContext('2d');
+function pnOpts() {
+  const n = (k) => parseFloat($(k).value) || 0;
+  return { mode: $('pnMode').value, gap: n('pnGap'), frame: $('pnFrame').checked, frameW: n('pnFrameW') || 5, frameSides: $('pnSides').value, bridges: n('pnBridges') || 2, bridgeW: n('pnBridgeW') || 2.5,
+    holeD: n('pnHoleD') || 0.5, holePitch: n('pnPitch') || 0.8, holeOff: 0, vfrac: Math.min(0.5, Math.max(0.05, n('pnVDepth') / 100)), cutTool: parseFloat($('cutTool').value) || 1 };
+}
+function designName(names) {
+  if (!names.length) return 'board';
+  let p = names[0]; for (const s of names) { let i = 0; while (i < p.length && i < s.length && p[i] === s[i]) i++; p = p.slice(0, i); }
+  p = p.replace(/[-_.\s]+$/, ''); return p || names[0].replace(/\.[^.]+$/, '');
+}
+function makeDesign(name, recs) {
+  const L = { drills: [] }; const errs = [];
+  for (const r of recs) {
+    if (r.role === 'ignore') continue;
+    let p = r.parsed;
+    try { if (!p) p = r.role === 'drill' ? PCBCAM.parseExcellon(r.text, r.name) : PCBCAM.parseGerber(r.text, r.name); } catch (e) { errs.push(r.name + ': ' + e.message); continue; }
+    if (r.role === 'drill') L.drills.push(Object.assign({}, p, { plated: p.plated !== undefined ? p.plated : !/NPTH|non.?plated/i.test(r.name) }));
+    else if (PN_KEY[r.role] && !L[PN_KEY[r.role]]) L[PN_KEY[r.role]] = p;
+  }
+  const info = PCBCAM.designRegion(L);
+  if (!info) return { error: 'No copper or outline found in ' + name + '.' };
+  // copper drawn in the preview from a ready shape, moved and turned by the canvas, so dragging stays light
+  const cuP = new Path2D(), b0 = info.bbox;
+  if (L.topCu) for (const q of L.topCu.paths) { if (q.length < 3) continue; cuP.moveTo(q[0].X / PCBCAM.SCALE - b0.minX, q[0].Y / PCBCAM.SCALE - b0.minY); for (let i = 1; i < q.length; i++) cuP.lineTo(q[i].X / PCBCAM.SCALE - b0.minX, q[i].Y / PCBCAM.SCALE - b0.minY); cuP.closePath(); }
+  return { name, L, info, qty: 1, rot: 0, errs, cuP };
+}
+function pnRebuildInstances() {
+  pn.inst = []; pn.designs.forEach((d, i) => { for (let k = 0; k < Math.max(0, Math.round(d.qty)); k++) pn.inst.push({ d: i, x: 0, y: 0, rot: d.rot }); });
+  pn.sel = -1; pnArrange();
+}
+function pnArrange() {
+  const o = pnOpts();
+  PCBCAM.autoArrange(pn.designs, pn.inst, o.mode === 'vcut' ? 0 : o.gap, parseFloat($('pnMaxW').value) || 80);
+  pnBuild(); pnFitView(); pnDraw();
+}
+function pnBuild() {
+  pn.res = pn.inst.length ? PCBCAM.buildPanel(pn.designs, pn.inst, pnOpts(), { layers: false }) : null;
+  const w = pn.res && !pn.res.error ? pn.res.warnings : [];
+  $('pnWarn').hidden = !w.length; $('pnWarn').innerHTML = w.length ? '<strong>Check</strong><ul>' + w.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+  $('pnSize').textContent = pn.res && pn.res.size ? 'Panel ' + pn.res.size.w.toFixed(1) + ' × ' + pn.res.size.h.toFixed(1) + ' mm · ' + pn.inst.length + (pn.inst.length === 1 ? ' board' : ' boards') : 'Add boards to start';
+  $('pnSend').disabled = !(pn.res && !pn.res.error);
+  $('pnRot').disabled = $('pnDel').disabled = pn.sel < 0;
+}
+function pnRenderList() {
+  $('pnList').innerHTML = pn.designs.map((d, i) => '<div class="pd"><div class="nm"><span>' + esc(d.name) + ' <small>' + d.info.w.toFixed(1) + ' × ' + d.info.h.toFixed(1) + ' mm' + (d.info.rect ? '' : ', not rectangular') + '</small></span></div>' +
+    '<label>Copies<input type="number" min="0" step="1" value="' + d.qty + '" data-q="' + i + '"></label>' +
+    '<label>Rotation<select data-r="' + i + '">' + [0, 90, 180, 270].map(a => '<option value="' + a + '"' + (a === d.rot ? ' selected' : '') + '>' + a + '°</option>').join('') + '</select></label>' +
+    '<button type="button" data-x="' + i + '" aria-label="Remove ' + esc(d.name) + '">✕</button></div>').join('') || '<p class="note">No boards yet.</p>';
+}
+$('pnList').addEventListener('change', e => {
+  const t = e.target;
+  // only rebuild when the value really changed (leaving the field also fires 'change')
+  if (t.dataset.q !== undefined) { const v = Math.max(0, Math.round(+t.value || 0)), d = pn.designs[+t.dataset.q]; if (v === d.qty) return; d.qty = v; }
+  else if (t.dataset.r !== undefined) { const d = pn.designs[+t.dataset.r]; if (+t.value === d.rot) return; d.rot = +t.value; }
+  else return;
+  pnRebuildInstances();
+});
+$('pnList').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; pn.designs.splice(+b.dataset.x, 1); pnRenderList(); pnRebuildInstances(); });
+function pnAddRecs(name, recs) {
+  const d = makeDesign(name, recs);
+  if (d.error) { $('pnWarn').hidden = false; $('pnWarn').textContent = d.error; return; }
+  pn.designs.push(d); pnRenderList(); pnRebuildInstances();
+}
+function pnReadFiles(fl) {
+  Promise.all([...fl].map(f => f.text().then(text => ({ name: f.name, text, role: guessRole(f.name, text) })))).then(recs => { if (recs.length) pnAddRecs(designName(recs.map(r => r.name)), recs); });
+}
+$('pnFin').addEventListener('change', e => { pnReadFiles(e.target.files); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => $('pnDrop').addEventListener(t, e => { e.preventDefault(); $('pnDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => $('pnDrop').addEventListener(t, e => { e.preventDefault(); $('pnDrop').classList.remove('over'); }));
+$('pnDrop').addEventListener('drop', e => pnReadFiles(e.dataTransfer.files));
+$('pnFromSetup').addEventListener('click', () => {
+  const recs = files.filter(f => !f.panel).map(f => ({ name: f.name, text: f.text, role: f.role, parsed: f.parsed && !f.parsed.error ? f.parsed : null }));
+  if (!recs.length) { $('pnWarn').hidden = false; $('pnWarn').textContent = 'There is no board in Setup (a panel that was sent there cannot be added again).'; return; }
+  pnAddRecs(designName(recs.map(r => r.name)), recs);
+});
+$('pnAuto').addEventListener('click', pnArrange);
+['pnMode', 'pnGap', 'pnFrame', 'pnFrameW', 'pnSides', 'pnBridges', 'pnBridgeW', 'pnHoleD', 'pnPitch', 'pnVDepth', 'pnMaxW'].forEach(id => $(id).addEventListener('change', () => {
+  const v = $('pnMode').value === 'vcut';
+  document.querySelectorAll('#panelView .pb').forEach(e => e.style.display = v ? 'none' : '');
+  document.querySelectorAll('#panelView .pv').forEach(e => e.style.display = v ? '' : 'none');
+  document.querySelectorAll('#panelView .pf').forEach(e => e.style.display = $('pnFrame').checked ? '' : 'none');
+  if (['pnMode', 'pnGap', 'pnMaxW'].includes(id)) pnArrange(); else { pnBuild(); pnDraw(); }
+}));
+document.querySelectorAll('#panelView .pv').forEach(e => e.style.display = 'none');
+function pnRotate() { if (pn.sel < 0) return; const it = pn.inst[pn.sel]; it.rot = ((it.rot || 0) + 90) % 360; pnBuild(); pnDraw(); }
+$('pnRot').addEventListener('click', pnRotate);
+$('pnDel').addEventListener('click', () => { if (pn.sel < 0) return; const it = pn.inst[pn.sel]; pn.designs[it.d].qty = Math.max(0, pn.designs[it.d].qty - 1); pn.inst.splice(pn.sel, 1); pn.sel = -1; pnRenderList(); pnBuild(); pnDraw(); });
+document.addEventListener('keydown', e => { if (curTab === 'panel' && (e.key === 'r' || e.key === 'R') && !e.target.closest('input,select,textarea')) pnRotate(); });
+$('pnFit').addEventListener('click', () => { pnFitView(); pnDraw(); });
+function pnResize() { const r = pcv.getBoundingClientRect(), d = window.devicePixelRatio || 1; pcv.width = Math.round(r.width * d); pcv.height = Math.round(r.height * d); }
+function pnBounds() {
+  let b = [Infinity, Infinity, -Infinity, -Infinity];
+  if (pn.res && pn.res.preview) pn.res.preview.keep.forEach(p => p.forEach(q => { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }));
+  return b[0] === Infinity ? [0, 0, 50, 40] : b;
+}
+function pnFitView() {
+  const r = pcv.getBoundingClientRect(); if (!r.width) return;
+  const b = pnBounds(), pad = 60;
+  pnView.s = Math.min((r.width - 2 * pad) / (b[2] - b[0] || 1), (r.height - 2 * pad) / (b[3] - b[1] || 1));
+  pnView.tx = r.width / 2 - pnView.s * (b[0] + b[2]) / 2; pnView.ty = r.height / 2 + pnView.s * (b[1] + b[3]) / 2; pnView.fitted = true;
+}
+function pnPoly(list) { const p = new Path2D(); for (const q of list) { if (!q.length) continue; p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); } return p; }
+function pnDraw() {
+  const d = window.devicePixelRatio || 1;
+  pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = '#04140d'; pctx.fillRect(0, 0, pcv.width, pcv.height);
+  if (!pn.res || pn.res.error) { pctx.setTransform(d, 0, 0, d, 0, 0); pctx.fillStyle = '#9fb5aa'; pctx.font = '15px "Schibsted Grotesk",sans-serif'; pctx.textAlign = 'center'; pctx.fillText('Drop the files of a board on the left, or add the board from Setup.', pcv.width / d / 2, pcv.height / d / 2); pctx.textAlign = 'start'; return; }
+  const s = pnView.s, px = 1 / s, pv = pn.res.preview;
+  pctx.setTransform(d * s, 0, 0, -d * s, d * pnView.tx, d * pnView.ty);
+  pctx.fillStyle = '#123a27'; pctx.fill(pnPoly(pv.frame));
+  // boards with their copper
+  pv.boards.forEach((b, i) => {
+    pctx.fillStyle = b.bad ? '#5a1d1d' : '#0b2a1c'; pctx.fill(pnPoly(b.reg));
+  });
+  pctx.fillStyle = '#d98a35';
+  for (const b of pv.boards) {
+    const it = b.inst, dz = pn.designs[it.d], w = dz.info.w, hh = dz.info.h, r = ((Math.round((it.rot || 0) / 90) % 4) + 4) % 4;
+    const m = [[1, 0, 0, 1, it.x, it.y], [0, 1, -1, 0, hh + it.x, it.y], [-1, 0, 0, -1, w + it.x, hh + it.y], [0, -1, 1, 0, it.x, w + it.y]][r];
+    pctx.save(); pctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); pctx.fill(dz.cuP, 'nonzero'); pctx.restore();
+  }
+  pctx.fillStyle = 'rgba(255,211,77,0.85)'; pctx.fill(pnPoly(pv.bridges));
+  pctx.fillStyle = '#04140d'; for (const hl of pv.holes) { pctx.beginPath(); pctx.arc(hl.x, hl.y, hl.d / 2, 0, 2 * Math.PI); pctx.fill(); }
+  pctx.strokeStyle = '#ff5c5c'; pctx.lineWidth = 2 * px; pctx.setLineDash([6 * px, 4 * px]); pctx.beginPath(); for (const l of pv.vscores) { pctx.moveTo(l[0], l[1]); pctx.lineTo(l[2], l[3]); } pctx.stroke(); pctx.setLineDash([]);
+  pv.boards.forEach((b, i) => {
+    pctx.strokeStyle = b.bad ? '#ff3b3b' : i === pn.sel ? '#00d18a' : 'rgba(233,243,238,0.35)'; pctx.lineWidth = (i === pn.sel || b.bad ? 2.5 : 1) * px;
+    pctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  });
+  // names
+  pctx.setTransform(d, 0, 0, d, 0, 0); pctx.font = '600 12px "Schibsted Grotesk",sans-serif'; pctx.fillStyle = '#e9f3ee';
+  pv.boards.forEach(b => { const nm = pn.designs[b.inst.d].name, x = pnView.tx + b.x0 * s + 4, y = pnView.ty - b.y1 * s + 15; pctx.fillText(nm + (b.inst.rot ? ' ' + b.inst.rot + '°' : ''), x, y); });
+}
+let pnDrag = null;
+pcv.addEventListener('pointerdown', e => {
+  pcv.setPointerCapture(e.pointerId);
+  const r = pcv.getBoundingClientRect(), mx = (e.clientX - r.left - pnView.tx) / pnView.s, my = -(e.clientY - r.top - pnView.ty) / pnView.s;
+  const pv = pn.res && pn.res.preview;
+  const hit = pv ? pv.boards.findIndex(b => mx >= b.x0 && mx <= b.x1 && my >= b.y0 && my <= b.y1) : -1;
+  if (hit >= 0) { const idx = pn.inst.indexOf(pv.boards[hit].inst); pn.sel = idx; pnDrag = { mode: 'move', x: e.clientX, y: e.clientY, ox: pn.inst[idx].x, oy: pn.inst[idx].y }; }
+  else { pn.sel = -1; pnDrag = { mode: 'pan', x: e.clientX, y: e.clientY, tx: pnView.tx, ty: pnView.ty }; }
+  $('pnRot').disabled = $('pnDel').disabled = pn.sel < 0; pnDraw();
+});
+pcv.addEventListener('pointermove', e => {
+  if (!pnDrag) return;
+  if (pnDrag.mode === 'pan') { pnView.tx = pnDrag.tx + e.clientX - pnDrag.x; pnView.ty = pnDrag.ty + e.clientY - pnDrag.y; pnDraw(); return; }
+  const snap = (v) => Math.round(v * 2) / 2, it = pn.inst[pn.sel];
+  if (!it) { pnDrag = null; return; }
+  it.x = snap(pnDrag.ox + (e.clientX - pnDrag.x) / pnView.s); it.y = snap(pnDrag.oy - (e.clientY - pnDrag.y) / pnView.s);
+  pnDrag.moved = true; pnBuild(); pnDraw();
+});
+pcv.addEventListener('pointerup', () => { pnDrag = null; });
+pcv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = pcv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
+  pnView.tx = mx - (mx - pnView.tx) * k; pnView.ty = my - (my - pnView.ty) * k; pnView.s *= k; pnDraw();
+}, { passive: false });
+new ResizeObserver(() => { if (curTab !== 'panel') return; pnResize(); if (!pnView.fitted) pnFitView(); pnDraw(); }).observe(pcv);
+$('pnSend').addEventListener('click', () => {
+  if (!pn.res || pn.res.error) return;
+  const full = PCBCAM.buildPanel(pn.designs, pn.inst, pnOpts());
+  if (!full || full.error) return;
+  const L = full.layers, stamp = Date.now(), n = pn.inst.length;
+  const recs = [];
+  const add = (role, obj) => { if (obj) recs.push({ name: obj.name, text: '', role, parsed: obj, panel: true, stamp }); };
+  add('top', L.topCu); add('bottom', L.botCu); add('edge', L.edge); add('topMask', L.topMask); add('botMask', L.botMask); add('topSilk', L.topSilk); add('botSilk', L.botSilk);
+  L.drills.forEach(dr => recs.push({ name: dr.name, text: '', role: 'drill', parsed: dr, panel: true, stamp }));
+  files = recs; drillMap = drillMap || {};
+  if (!L.topCu && L.botCu) setSide('bottom', true); else setSide('top', true);
+  renderFiles(); setTab('setup'); recompute(true);
+});
+pnRenderList(); pnBuild();
+
 // ---------- stock buttons
 $('stockCenter').addEventListener('click', () => {
   if (!job) return;
@@ -10332,8 +10950,8 @@ let curTab = 'setup', modelKey = '';
 function updateBoard() {
   if (!brd || curTab !== 'board') return;
   const get = (r) => { const f = files.find(x => x.role === r); if (!f) return null; const p = parsedOf(f); return p.error ? null : p; };
-  const drills = files.filter(f => f.role === 'drill').map(f => { const p = parsedOf(f); return p.error ? null : Object.assign({}, p, { plated: !/NPTH|non.?plated/i.test(f.name) }); }).filter(Boolean);
-  const key = files.map(f => f.name + ':' + f.role + ':' + f.text.length).join('|');
+  const drills = files.filter(f => f.role === 'drill').map(f => { const p = parsedOf(f); return p.error ? null : Object.assign({}, p, { plated: p.plated !== undefined ? p.plated : !/NPTH|non.?plated/i.test(f.name) }); }).filter(Boolean);
+  const key = files.map(f => f.name + ':' + f.role + ':' + f.text.length + ':' + (f.stamp || '')).join('|');
   if (key === modelKey) return;
   modelKey = key;
   const L = { topCu: get('top'), botCu: get('bottom'), topMask: get('topMask'), botMask: get('botMask'), topSilk: get('topSilk'), botSilk: get('botSilk'), edge: get('edge'), drills };
@@ -10346,14 +10964,17 @@ function updateBoard() {
 }
 function setTab(t, i) {
   curTab = t;
-  $('setupView').hidden = t !== 'setup'; $('simView').hidden = t !== 'sim'; $('boardView').hidden = t !== 'board';
+  $('setupView').hidden = t !== 'setup'; $('simView').hidden = t !== 'sim'; $('boardView').hidden = t !== 'board'; $('panelView').hidden = t !== 'panel';
+  $('tabPanel').setAttribute('aria-selected', String(t === 'panel'));
   $('tabSetup').setAttribute('aria-selected', String(t === 'setup')); $('tabSim').setAttribute('aria-selected', String(t === 'sim')); $('tabBoard').setAttribute('aria-selected', String(t === 'board'));
   if (t === 'sim' && sim) { requestAnimationFrame(() => { sim.show(i); $('simView').focus({ preventScroll: true }); }); }
   else if (t === 'board' && brd) { requestAnimationFrame(() => { updateBoard(); brd.show(); }); }
+  else if (t === 'panel') { requestAnimationFrame(() => { pnResize(); if (!pnView.fitted) pnFitView(); pnDraw(); }); }
   else { draw(); }
 }
 $('tabSetup').addEventListener('click', () => setTab('setup'));
 $('tabBoard').addEventListener('click', () => setTab('board'));
+$('tabPanel').addEventListener('click', () => setTab('panel'));
 $('tabSim').addEventListener('click', () => setTab('sim'));
 
 // ---------- settings events
