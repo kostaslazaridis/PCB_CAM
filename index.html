@@ -38,7 +38,7 @@ header p{margin:0;max-width:60ch;font-size:15px;opacity:.95}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 [hidden]{display:none!important}
 </style>
-<nav class="tabs" role="tablist"><button type="button" role="tab" id="tabSetup" aria-selected="true">Setup</button><button type="button" role="tab" id="tabTools" aria-selected="false">Tools</button><button type="button" role="tab" id="tabSim" aria-selected="false">Simulate</button><button type="button" role="tab" id="tabBoard" aria-selected="false">Board 3D</button><button type="button" role="tab" id="tabPanel" aria-selected="false">Panelize</button></nav>
+<nav class="tabs" role="tablist"><button type="button" role="tab" id="tabSetup" aria-selected="true">Setup</button><button type="button" role="tab" id="tabTools" aria-selected="false">Tools</button><button type="button" role="tab" id="tabSim" aria-selected="false">Simulate</button><button type="button" role="tab" id="tabBoard" aria-selected="false">Board 3D</button><button type="button" role="tab" id="tabHm" aria-selected="false">Height map</button><button type="button" role="tab" id="tabMc" aria-selected="false">Machine</button><button type="button" role="tab" id="tabPanel" aria-selected="false">Panelize</button></nav>
 
 <style>
 main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);min-height:calc(100vh - 100px)}
@@ -105,7 +105,10 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label>Board thickness (mm)<input id="boardThick" type="number" step="0.1" value="1.6"></label>
       <label id="lRapid">Rapid feed (mm/min)<input id="rapidFeed" type="number" step="100" value="1000"></label>
       <label class="chk full" id="lTool"><input id="toolChange" type="checkbox" checked>T… M6 and G43 H… commands</label>
-      <label class="chk full" id="lAB"><input id="zeroAB" type="checkbox" checked>G0 A0 B0 at start (table level)</label>
+      <label class="chk full" id="lAB"><input id="zeroAB" type="checkbox" checked>Move the rotary axes at start</label>
+      <label class="lab2">A angle (°)<input id="aAngle" type="number" step="1" value="90"></label>
+      <label class="lab2">B angle (°)<input id="bAngle" type="number" step="1" value="0"></label>
+      <p class="note full lab2" style="margin-top:0">Every file turns A and B to these angles before cutting. Use the angles where the board faces the spindle, the same ones you set the zero at.</p>
     </div>
   </details>
 
@@ -146,8 +149,9 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label class="full" id="lAlMode">How<select id="alMode"><option value="inline">Inside the isolation file (one file, LinuxCNC)</option><option value="paste">Separate probe file, then paste the results here</option></select></label>
       <label>Grid spacing (mm)<input id="probeSpacing" type="number" step="1" min="2" value="10"></label>
       <label>Probe feed (mm/min)<input id="probeFeed" type="number" step="5" value="50"></label>
-      <label>Max probe depth (mm)<input id="probeDepth" type="number" step="0.5" value="2"></label>
+      <label>Max probe depth (mm)<input id="probeDepth" type="number" step="0.5" value="1"></label>
       <label>Lift between points (mm)<input id="probeClear" type="number" step="0.5" value="1"></label>
+      <label>First touch: search down up to (mm)<input id="probeSearch" type="number" step="1" min="1" value="15"></label>
       <div class="calc" id="alCalc"></div>
       <div class="full" id="alPaste">
         <label>Probe results (paste the console output or the results file)<textarea id="probeText" rows="5" placeholder="[PRB:-12.000,-30.000,-21.437:1] …   or   X:0.00 Y:0.00 Z:0.00 …   or the lines of probe-results.txt"></textarea></label>
@@ -194,6 +198,8 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label class="mk">Spindle (RPM)<input id="maskRpm" type="number" step="1000" value="20000"></label>
       <label class="mk">Feed (mm/min)<input id="maskFeed" type="number" step="10" value="150"></label>
       <label class="mk">Plunge (mm/min)<input id="maskPlunge" type="number" step="5" value="30"></label>
+      <label class="mk">Fast plunge to (mm above Z0)<input id="maskSlowZ" type="number" step="0.1" min="0" value="1"></label>
+      <label class="mk">Fast plunge feed (mm/min)<input id="maskSlowFeed" type="number" step="50" min="0" value="300"></label>
       <input id="maskToolNo" type="hidden" value="20">
       <p class="note full mk" id="maskNote"></p>
     </div>
@@ -214,6 +220,8 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label>Spindle (RPM)<input id="cutRpm" type="number" step="1000" value="20000"></label>
       <label>Feed (mm/min)<input id="cutFeed" type="number" step="10" value="150"></label>
       <label>Plunge (mm/min)<input id="cutPlunge" type="number" step="5" value="40"></label>
+      <label>Fast plunge to (mm above Z0)<input id="cutSlowZ" type="number" step="0.1" min="0" value="1"></label>
+      <label>Fast plunge feed (mm/min)<input id="cutSlowFeed" type="number" step="50" min="0" value="300"></label>
       <label>Tabs (0 = none)<input id="tabs" type="number" step="1" min="0" value="0"></label>
       <label>Tab height (mm)<input id="tabHeight" type="number" step="0.1" value="0.6"></label>
       <label>Tab width (mm)<input id="tabWidth" type="number" step="0.5" value="2"></label>
@@ -418,6 +426,178 @@ th{font-weight:600;color:var(--mut)}
   <div id="libList"></div>
   <div class="btnrow" style="margin-top:22px"><button class="btn" id="libExport" type="button">Export tools</button><label class="btn" for="libImport" style="flex-direction:row;align-items:center;color:var(--emd)">Import tools<input id="libImport" type="file" accept=".json,application/json" hidden></label><button class="btn" id="libReset" type="button">Reset to example tools</button></div>
 </section>
+<style>
+#hmView{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);height:calc(100vh - 150px);min-height:560px;background:#0d1418;color:#e6edf1}
+@media(max-width:900px){#hmView{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(360px,62vh) auto;height:auto}#hmView .hstage{order:1}#hmView .hside{order:2;border-right:0}}
+#hmView .hside{padding:14px 16px 30px;border-right:1px solid #22313a;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#hmView h3{font-size:13px;font-weight:600;color:#8fa3ae;margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
+#hmView label{color:#8fa3ae;font-size:13px;display:flex;flex-direction:column;gap:4px}
+#hmView input[type=text]{background:#131d23;color:#e6edf1;border:1px solid #2c3d47;border-radius:6px;height:40px;padding:0 10px;font:14px ui-monospace,Menlo,Consolas,monospace}
+#hmView .note{color:#8fa3ae;font-size:13px;margin:0;line-height:1.45}
+#hmView .btnrow{margin:0}
+#hmView .btn{color:#e6edf1;border-color:#2c3d47;background:#131d23;font-size:14px;min-height:40px}
+#hmView .btn.go{background:#18a36a;border-color:#18a36a;color:#fff;font-weight:700}
+#hmView .btn.stop{background:#d63a3a;border-color:#d63a3a;color:#fff;font-weight:700}
+#hmView .btn:disabled{opacity:.45;cursor:not-allowed}
+.hmlamp{display:flex;align-items:center;gap:8px;font-size:14px}
+.hmlamp i{width:10px;height:10px;border-radius:50%;background:#56656d;flex:none}
+.hmlamp[data-s=on] i{background:#2ee08a;box-shadow:0 0 8px #2ee08a}
+.hmlamp[data-s=connecting] i,.hmlamp[data-s=probing] i{background:#ffd34d}
+.hmlamp[data-s=error] i,.hmlamp[data-s=needlink] i{background:#ff5c5c}
+.hmbox{background:#131d23;border:1px solid #22313a;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+.hmbox.warn{border-color:#7a5a12;background:#241d0c}
+.hmbox.err{border-color:#7a2323;background:#2a1212}
+.hmbox ul{margin:6px 0 0;padding-left:18px}
+.hmstats{display:grid;grid-template-columns:auto auto;gap:3px 12px;font-size:13px}
+.hmstats b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.hmprog{height:8px;background:#22313a;border-radius:4px;overflow:hidden}
+.hmprog i{display:block;height:100%;width:0;background:#ffd34d;transition:width .2s}
+#hmView .hstage{position:relative;min-width:0}
+.hmcv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.hmtip{position:absolute;pointer-events:none;background:rgba(13,20,24,.94);border:1px solid #2c3d47;border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;color:#e6edf1}
+.hmviews{position:absolute;top:10px;right:10px;display:flex;gap:6px;align-items:center;background:rgba(13,20,24,.85);padding:6px 8px;border-radius:8px;font-size:13px;color:#9fb0b8}
+.hmviews button{min-height:32px;border:1px solid #2c3d47;background:#131d23;color:#e6edf1;border-radius:6px;padding:0 10px;font-size:13px}
+.hmviews input[type=range]{width:110px}
+.hmempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#8fa3ae;font-size:15px;pointer-events:none}
+</style>
+<section id="hmView" hidden>
+  <div class="hside">
+    <div id="hmLinkBox">
+      <h3>Pocket NC</h3>
+      <div class="hmlamp" id="hmLamp" data-s="off" style="margin-top:6px"><i></i><span id="hmLampText">Not connected</span></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn" id="hmGoMc" type="button">Connect in the Machine tab</button></div>
+      <div class="hmlamp" id="hmProbeIn" data-s="off" style="margin-top:6px" hidden><i></i><span></span></div>
+      <p class="note" id="hmProbeHint" style="margin-top:4px" hidden>Touch the clip to the cutter: this must change to “contact”, and back to “open” when you let go.</p>
+    </div>
+    <div id="hmOther" class="hmbox" hidden>Probing from here works with the Pocket NC. For this machine, run the probe file from Setup and paste its results in Setup → Autoleveling. The map shows here.</div>
+    <h3>Probe the board</h3>
+    <p class="note" id="hmGridInfo"></p>
+    <label class="chk" style="color:#e6edf1;flex-direction:row;align-items:center;gap:8px"><input id="hmUseZ0" type="checkbox">Z0 is already on the copper (Touch off in the Machine tab)</label>
+    <div id="hmCheck" class="hmbox warn" hidden>
+      <b>Before you start</b>
+      <ul><li>Spindle off, cutter in the spindle</li><li>Probe clip on the board copper</li><li>X/Y zero set (G54)</li><li id="hmCkZ"></li><li>A/B where you cut, nothing in the way</li></ul>
+      <div class="btnrow" style="margin-top:8px"><button class="btn go" id="hmStart" type="button">Start probing</button><button class="btn" id="hmCancel" type="button">Cancel</button></div>
+    </div>
+    <div class="btnrow"><button class="btn go" id="hmProbe" type="button" disabled>Probe now</button><button class="btn stop" id="hmStop" type="button" hidden>Stop</button></div>
+    <div id="hmProgWrap" hidden><div class="hmprog"><i id="hmProg"></i></div><p class="note" id="hmProgText" style="margin-top:6px"></p></div>
+    <div id="hmResult"></div>
+    <h3>Measured surface</h3>
+    <div id="hmStats" class="note">No measurements yet.</div>
+  </div>
+  <div class="hstage" id="hmStage">
+    <div class="hmviews"><button type="button" data-hv="3d">3D</button><button type="button" data-hv="top">Top</button><span style="margin-left:6px">Height</span><input id="hmEx" type="range" min="0" max="100" value="50"><button type="button" id="hmExAuto">Auto</button></div>
+    <div class="hmempty" id="hmEmpty"></div>
+  </div>
+</section>
+<style>
+#mcView{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);min-height:calc(100vh - 150px);background:#0d1418;color:#e6edf1}
+@media(max-width:900px){#mcView{grid-template-columns:minmax(0,1fr)}}
+#mcView .mside{padding:14px 16px 30px;border-right:1px solid #22313a;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:calc(100vh - 150px);position:sticky;top:0}
+@media(max-width:900px){#mcView .mside{max-height:none;position:static;border-right:0;border-bottom:1px solid #22313a}}
+#mcView h3{font-size:13px;font-weight:600;color:#8fa3ae;margin:4px 0 0;text-transform:uppercase;letter-spacing:.04em}
+#mcView label{color:#8fa3ae;font-size:13px;display:flex;flex-direction:column;gap:4px}
+#mcView input[type=text],#mcView input[type=number]{background:#131d23;color:#e6edf1;border:1px solid #2c3d47;border-radius:6px;height:40px;padding:0 10px;font:14px ui-monospace,Menlo,Consolas,monospace;width:100%}
+#mcView .note{color:#8fa3ae;font-size:13px;margin:0;line-height:1.45}
+#mcView .btn{color:#e6edf1;border-color:#2c3d47;background:#131d23;font-size:14px;min-height:40px}
+#mcView .btn.go{background:#18a36a;border-color:#18a36a;color:#fff;font-weight:700}
+#mcView .btn.stop{background:#d63a3a;border-color:#d63a3a;color:#fff;font-weight:700}
+#mcView .btn.warn{background:#b7791f;border-color:#b7791f;color:#fff;font-weight:700}
+#mcView .btn:disabled,#mcView button:disabled{opacity:.4;cursor:not-allowed}
+#mcView .btnrow{margin:0}
+.mcbox{background:#131d23;border:1px solid #22313a;border-radius:8px;padding:10px 12px}
+.mcchips{display:flex;flex-wrap:wrap;gap:6px}
+.mcchips span{font-size:12px;padding:3px 8px;border-radius:999px;background:#22313a;color:#c9d6dc}
+.mcchips span.ok{background:#0f3a26;color:#7bed9f}.mcchips span.bad{background:#3a1515;color:#ff8a8a}.mcchips span.mid{background:#3a2e0c;color:#ffd34d}
+.dro{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.dro td,.dro th{padding:3px 4px;text-align:right;font-size:13px}
+.dro th{color:#8fa3ae;font-weight:500}
+.dro td:first-child,.dro th:first-child{text-align:left;font-weight:700;color:#e6edf1;width:26px}
+.dro td.w{font:600 19px ui-monospace,Menlo,Consolas,monospace;color:#fff}
+.dro td.m{font:13px ui-monospace,Menlo,Consolas,monospace;color:#8fa3ae}
+.jog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.jog button,.zbtns button,.steps button{min-height:40px;border:1px solid #2c3d47;background:#131d23;color:#e6edf1;border-radius:6px;font-size:14px;font-weight:600}
+.jog button:hover:not(:disabled),.zbtns button:hover:not(:disabled){background:#1b2a32}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.steps button[aria-pressed=true]{background:#18a36a;border-color:#18a36a;color:#fff}
+.zbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#mcLog{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#b9c7ce;max-height:150px;overflow:auto;white-space:pre-wrap}
+#mcLog .e{color:#ff8a8a}
+#mcView .mmain{padding:16px clamp(14px,2.4vw,28px) 40px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.mchead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mchead h2{margin:0;font-size:22px}
+.mcop{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;background:#131d23;border:1px solid #22313a;border-radius:10px;padding:12px 14px}
+.mcop.cur{border-color:#ffd34d;box-shadow:0 0 0 1px #ffd34d inset}
+.mcop.done{opacity:.75}
+.mcop .n{width:36px;height:36px;border-radius:50%;background:#22313a;display:flex;align-items:center;justify-content:center;font-weight:700}
+.mcop.done .n{background:#18a36a}
+.mcop .t{font-weight:700;font-size:15px}
+.mcop .s{font-size:13px;color:#8fa3ae;margin-top:2px;overflow-wrap:anywhere}
+.mcop .ms{font-size:13px;margin-top:6px;color:#ffd34d}
+.mcop .ms.err{color:#ff8a8a}.mcop .ms.ok{color:#7bed9f}
+.mprog{height:6px;background:#22313a;border-radius:3px;overflow:hidden;margin-top:8px}
+.mprog i{display:block;height:100%;width:0;background:#ffd34d;transition:width .3s}
+.mcop .mb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mcop .mb button{min-height:40px;min-width:44px;border-radius:8px;border:1px solid #2c3d47;background:#131d23;color:#e6edf1;font-size:14px;font-weight:700;padding:0 12px}
+.mcop .mb button.play{background:#18a36a;border-color:#18a36a;color:#fff}
+.mcop .mb button.play.arm{background:#ffd34d;border-color:#ffd34d;color:#111}
+.mcop .mb button.stop{background:#d63a3a;border-color:#d63a3a;color:#fff}
+.mcnext{background:#241d0c;border:1px solid #7a5a12;border-radius:10px;padding:12px 14px;font-size:14px}
+</style>
+<section id="mcView" hidden>
+  <div class="mside">
+    <div>
+      <h3>Connection</h3>
+      <label style="margin-top:6px">Pocket NC machine address<input id="pncAddr" type="text" value="http://192.168.7.2/" spellcheck="false" autocomplete="off"></label>
+      <p class="note" style="margin-top:4px">USB: 192.168.7.2 on Windows, 192.168.6.2 on a Mac. Over the network: the address shown in Kinetic Control.</p>
+      <div class="btnrow" style="margin-top:8px"><button class="btn go" id="mcConnect" type="button">Connect</button><button class="btn" id="mcDisconnect" type="button" hidden>Disconnect</button></div>
+      <div class="hmlamp" id="mcLamp" data-s="off" style="margin-top:8px"><i></i><span id="mcLampText">Not connected</span></div>
+      <div id="mcLinkMsg"></div>
+    </div>
+    <div id="mcCtl">
+      <h3>Machine</h3>
+      <div class="mcchips" id="mcChips" style="margin-top:6px"></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn" id="mcOn" type="button">Machine on</button><button class="btn" id="mcHome" type="button">Home all axes</button></div>
+      <h3 style="margin-top:14px">Position</h3>
+      <table class="dro"><thead><tr><th></th><th>Work (G54)</th><th>Machine</th></tr></thead><tbody id="mcDro"></tbody></table>
+      <h3 style="margin-top:14px">Move</h3>
+      <div class="steps" id="mcSteps" style="margin-top:6px"><button type="button" data-step="0.01">0.01</button><button type="button" data-step="0.1">0.1</button><button type="button" data-step="1" aria-pressed="true">1</button><button type="button" data-step="10">10</button></div>
+      <p class="note" style="margin:4px 0 6px">Step in mm (degrees for A and B).</p>
+      <div class="jog" id="mcJog">
+        <button type="button" data-jog="X-">X−</button><button type="button" data-jog="X+">X+</button><button type="button" data-jog="Y-">Y−</button><button type="button" data-jog="Y+">Y+</button>
+        <button type="button" data-jog="Z-">Z−</button><button type="button" data-jog="Z+">Z+</button><button type="button" data-jog="A-">A−</button><button type="button" data-jog="A+">A+</button>
+        <button type="button" data-jog="B-">B−</button><button type="button" data-jog="B+">B+</button><button type="button" id="mcSafe" style="grid-column:span 2">Z up to safe Z</button>
+      </div>
+      <label style="margin-top:8px">Move feed (mm/min)<input id="mcFeed" type="number" step="50" min="10" value="600"></label>
+      <div class="btnrow" style="margin-top:8px"><button class="btn" id="mcGoZero" type="button">Go to X0 Y0</button></div>
+      <h3 style="margin-top:14px">Set zero here (G54)</h3>
+      <div class="zbtns" style="margin-top:6px"><button type="button" data-zero="X">X0</button><button type="button" data-zero="Y">Y0</button><button type="button" data-zero="Z">Z0</button><button type="button" data-zero="XY">X0 Y0</button><button type="button" data-zero="XYZ" style="grid-column:span 2">X0 Y0 Z0</button></div>
+      <h3 style="margin-top:14px">Touch off Z (find the board)</h3>
+      <p class="note" style="margin-top:4px">Spindle off, probe clip on the copper, cutter a few mm above the board. The cutter goes down slowly until it touches, Z0 is set there, then it lifts.</p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px">
+        <label>Search down up to (mm)<input id="tzSearch" type="number" step="1" min="0.5" value="15"></label>
+        <label>Feed (mm/min)<input id="tzFeed" type="number" step="5" min="1" value="30"></label>
+        <label>Plate thickness (mm)<input id="tzPlate" type="number" step="0.01" min="0" value="0"></label>
+        <label>Lift after (mm)<input id="tzLift" type="number" step="0.5" min="0" value="2"></label>
+      </div>
+      <p class="note" style="margin-top:4px">Plate thickness: 0 when the cutter touches the copper itself; the plate's thickness if you touch a metal plate lying on the board.</p>
+      <div class="btnrow" style="margin-top:8px"><button class="btn go" id="tzGo" type="button">Touch off Z</button><button class="btn stop" id="tzStop" type="button" hidden>Stop</button></div>
+      <h3 style="margin-top:14px">Tool</h3>
+      <p class="note" id="mcToolNow" style="margin-top:4px"></p>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:6px"><label>Tool number<input id="mcTool" type="number" step="1" min="0" value="1"></label><button class="btn" id="mcToolBtn" type="button">Change tool</button></div>
+      <h3 style="margin-top:14px">Spindle</h3>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;margin-top:6px"><label>RPM<input id="mcRpm" type="number" step="1000" min="0" value="10000"></label><button class="btn" id="mcSpOn" type="button">On</button><button class="btn" id="mcSpOff" type="button">Off</button></div>
+      <h3 style="margin-top:14px">Messages</h3>
+      <div class="mcbox" style="margin-top:6px"><div id="mcLog">—</div></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn" id="mcDetails" type="button">Copy machine details</button></div>
+    </div>
+  </div>
+  <div class="mmain">
+    <div class="mchead"><div><h2>Operations</h2><p class="note" id="mcOpsNote" style="margin-top:4px">The files from Setup, in the order they run. ▶ sends one to the machine and starts it.</p></div>
+      <div class="btnrow"><button class="btn go" id="mcRunAll" type="button">Run all in order</button><button class="btn stop" id="mcStopAll" type="button" hidden>Stop</button></div></div>
+    <div id="mcNext"></div>
+    <div id="mcOps" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</section>
 <section id="panelView" hidden>
   <div class="pside">
     <label id="pnDrop" for="pnFin"><strong>Drop the files of ONE board here</strong><br><span class="note">Gerbers and drill files together. Drop again for each other board.</span><input id="pnFin" type="file" multiple></label>
@@ -509,7 +689,7 @@ th{font-weight:600;color:var(--mut)}
     <canvas id="svCanvas" aria-label="3D toolpath simulation"></canvas>
     <div class="views"><button type="button" data-view="iso" title="Or double-press the mouse wheel">3D</button><button type="button" data-view="top">Top</button><button type="button" data-view="front">Front</button><label>Z scale <input id="svZs" type="range" min="1" max="20" step="1" value="1"><span id="svZsV">1×</span></label></div>
     <div id="svMsg" style="display:none"></div>
-    <div class="legend"><span><i style="background:#3aa0ff"></i>Cutting</span><span><i style="background:#35d07f"></i>Plunge</span><span><i style="background:#ffcc00"></i>Rapid</span><span><i style="background:#ff8a3d"></i>Probe</span><span><i style="background:#a89b62;height:8px"></i>Cut floor (fibreglass)</span><span><i style="background:#0d1418;height:8px;border:1px solid #8fa3ae"></i>Cut through</span></div>
+    <div class="legend"><span><i style="background:#3aa0ff"></i>Cutting</span><span><i style="background:#c77dff"></i>Fast plunge</span><span><i style="background:#35d07f"></i>Plunge</span><span><i style="background:#ffcc00"></i>Rapid</span><span><i style="background:#ff8a3d"></i>Probe</span><span><i style="background:#a89b62;height:8px"></i>Cut floor (fibreglass)</span><span><i style="background:#0d1418;height:8px;border:1px solid #8fa3ae"></i>Cut through</span></div>
   </div>
   <div class="hud">
     <div><h3 style="margin:0">Running</h3><div id="svOp" style="font-weight:800;font-size:18px"></div><div id="svTool" class="note" style="font-size:13px"></div></div>
@@ -8847,6 +9027,10 @@ th{font-weight:600;color:var(--mut)}
     // ---- drills
     const bits = (o.drillBits || []).slice().sort((a, b) => a - b);
     const groups = {}; const milled = []; const mapping = {}; const mapInfo = {};
+    // slots are milled with end mills from Tools, never with a drill bit (a drill must not cut sideways)
+    const mills = (o.slotMills || []).filter(m => m.dia > 0).slice().sort((a, b) => a.dia - b.dia);
+    const slotGroups = {}; const noMill = {};
+    const millFor = (d) => { let best = null; for (const m of mills) if (m.dia <= d + 0.005) best = m; return best; };
     const ovr = o.drillMap || {};
     // nearest bit; on a tie take the bigger one so component leads still fit
     const nearest = (d) => bits.length ? bits.reduce((a, b) => { const da = Math.abs(a - d), db = Math.abs(b - d); return db < da - 1e-9 || (Math.abs(db - da) <= 1e-9 && b > a) ? b : a; }) : d;
@@ -8874,19 +9058,40 @@ th{font-weight:600;color:var(--mut)}
       }
       for (const sl of d.slots) {
         const key = sl.d.toFixed(3) + ' (slot)';
-        const auto = nearest(sl.d);
+        const am = millFor(sl.d), auto = am ? 'em:' + am.id : 'none';
         let target = auto; const ch = ovr[key];
         if (ch === 'skip') target = 'skip';
-        else if (ch !== undefined && ch !== 'auto' && !isNaN(parseFloat(ch))) target = parseFloat(ch);
-        mapping[key] = target; note(key, sl.d, true, auto, target, false);
+        else if (typeof ch === 'string' && ch.startsWith('em:') && mills.some(m => 'em:' + m.id === ch)) target = ch;
+        mapping[key] = target; note(key, sl.d, true, auto, target, !!am);
         if (target === 'skip') continue;
-        (groups[target] = groups[target] || { bit: target, holes: [], slots: [] }).slots.push([tf([sl.x1, sl.y1]), tf([sl.x2, sl.y2])]);
+        if (target === 'none') { noMill[key] = (noMill[key] || 0) + 1; continue; }
+        const m = mills.find(q => 'em:' + q.id === target);
+        if (m.dia > sl.d + 0.005 && !noMill['w' + key + m.id]) noMill['w' + key + m.id] = -1, warnings.push('The ' + m.dia + ' mm end mill is wider than the ' + +sl.d.toFixed(3) + ' mm slot, so the slot comes out ' + m.dia + ' mm wide.');
+        (slotGroups[m.id] = slotGroups[m.id] || { mill: m, slots: [] }).slots.push({ a: tf([sl.x1, sl.y1]), b: tf([sl.x2, sl.y2]), d: Math.max(sl.d, m.dia) });
       }
     }
     // holes with no matching drill that the user has not decided on yet
     const missing = Object.values(mapInfo).filter(m => !m.exact && !m.chosen && typeof m.auto === 'number');
     if (missing.length) warnings.push('No drill bit for ' + missing.map(m => 'Ø' + +m.d.toFixed(3) + (m.slot ? ' slots' : '') + ' (' + m.count + ')').join(', ') + '. Using the nearest one for now. Pick the bit you want in “Drill mapping”.');
+    const nm = Object.keys(noMill).filter(k => noMill[k] > 0);
+    if (nm.length) warnings.push('No end mill in Tools is narrow enough for ' + nm.map(k => 'Ø' + +parseFloat(k).toFixed(3) + ' slots (' + noMill[k] + ')').join(', ') + '. Slots are never cut with a drill bit, so these are left out. Add a smaller end mill in Tools.');
     const drillGroups = Object.keys(groups).map(k => groups[k]).sort((a, b) => a.bit - b.bit);
+    // [toolpaths of one slot]: rings round the slot (outermost = finished wall), a centre line when the cutter fills it
+    const slotPaths = (sl, dia) => {
+      const dx = sl.b[0] - sl.a[0], dy = sl.b[1] - sl.a[1], len = Math.hypot(dx, dy);
+      const u = len > 1e-6 ? [dx / len, dy / len] : [1, 0], nrm = [-u[1], u[0]];
+      const R = Math.max(0, (sl.d - dia) / 2), rs = [];
+      if (R < 0.01) rs.push(0); else { let r = R; rs.push(r); while (r - dia / 2 > 1e-6) { r = Math.max(0, r - 0.8 * dia); rs.push(r < 0.01 ? 0 : r); if (r < 0.01) break; } }
+      return rs.reverse().map(r => {
+        if (r === 0) return { open: true, pts: [sl.a, sl.b] };
+        const n = Math.max(8, Math.min(48, Math.ceil(Math.PI * r / 0.1))), pts = [];
+        const ang0 = Math.atan2(nrm[1], nrm[0]);
+        for (let k = 0; k <= n; k++) { const a = ang0 - Math.PI * k / n; pts.push([sl.b[0] + r * Math.cos(a), sl.b[1] + r * Math.sin(a)]); }
+        for (let k = 0; k <= n; k++) { const a = ang0 + Math.PI - Math.PI * k / n; pts.push([sl.a[0] + r * Math.cos(a), sl.a[1] + r * Math.sin(a)]); }
+        return { open: false, pts: orient(pts, false) };
+      });
+    };
+    const slotOps = Object.values(slotGroups).sort((a, b) => a.mill.dia - b.mill.dia).map(g => ({ mill: g.mill, slots: g.slots.map(sl => Object.assign({}, sl, { paths: slotPaths(sl, g.mill.dia) })) }));
     const millCircles = milled.map(h => {
       const r = (h.d - o.cutTool) / 2;
       const c = tf([h.x, h.y]);
@@ -8921,7 +9126,7 @@ th{font-weight:600;color:var(--mut)}
       boardPos: { x0: bb.minX - ox, y0: bb.minY - oy, w: bw, h: bh }, tabs,
       vscores: input.edge && input.edge.panel ? input.edge.panel.vscores.map(l => { const ext = 1 + o.cutTool / 2, dx = l[2] - l[0], dy = l[3] - l[1], L = Math.hypot(dx, dy) || 1; return [tf([l[0] - dx / L * ext, l[1] - dy / L * ext]), tf([l[2] + dx / L * ext, l[3] + dy / L * ext])]; }) : [],
       copper: copperT, board: boardPaths,
-      iso, maskOp, drillGroups, millCircles, cutLoops, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
+      iso, maskOp, drillGroups, slotOps, millCircles, cutLoops, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
     };
   }
 
@@ -8964,7 +9169,8 @@ th{font-weight:600;color:var(--mut)}
     else { L.push('G21', 'G90'); }
     if (o.dialect === 'linuxcnc' && o.toolChange) { L.push('T' + toolNo + ' M6', 'G43 H' + toolNo); }
     L.push(G0z(o, o.safeZ));
-    if (o.dialect === 'linuxcnc' && o.zeroAB) L.push('G0 A0 B0');
+    // rotary axes to where the board faces the spindle (Pocket NC); angles set in Setup
+    if (o.dialect === 'linuxcnc' && o.zeroAB) L.push('G0 A' + f4(isFinite(o.aAngle) ? o.aAngle : 90) + ' B' + f4(isFinite(o.bAngle) ? o.bAngle : 0));
     if (!noSpindle) L.push(...spindleOn(rpm, o));
     return L;
   }
@@ -8976,6 +9182,19 @@ th{font-weight:600;color:var(--mut)}
   function footer(o) { return o.dialect === 'marlin' ? [G0z(o, o.safeZ), 'M5'] : [G0z(o, o.safeZ), 'M5', 'M30']; }
   const rf = (o) => o.dialect === 'marlin' ? ' F' + f4(o.rapidFeed || 1000) : '';
   function G0z(o, z) { return 'G0 Z' + f4(z) + rf(o); }
+  // Two-speed plunge from the travel height, set per cutter: down to S.z (mm above Z0) at the fast feed S.f,
+  // then on to the target at the cutter's plunge feed F. z may be a number or a LinuxCNC expression. S.z = 0: one speed.
+  const fastOn = (o, S, z) => S && S.z > 0 && S.f > 0 && o.travelZ > S.z + 1e-6 && (typeof z !== 'number' || z < S.z - 1e-6);
+  function plungeTo(o, z, F, S) {
+    const zs = typeof z === 'number' ? f4(z) : z;
+    if (fastOn(o, S, z)) return ['G1 Z' + f4(S.z) + ' F' + f4(S.f), 'G1 Z' + zs + ' F' + f4(F)];
+    return ['G1 Z' + zs + ' F' + f4(F)];
+  }
+  // time of one plunge from travel Z to z (min)
+  function plungeTime(o, z, F, S) {
+    if (fastOn(o, S, z)) return (o.travelZ - S.z) / S.f + (S.z - z) / F;
+    return (o.travelZ - z) / F;
+  }
   function G0xy(o, x, y) { return 'G0 X' + f4(x) + ' Y' + f4(y) + rf(o); }
   function pause(o, msg) {
     if (o.dialect === 'linuxcnc') return ['(MSG, ' + msg.replace(/[()]/g, '') + ')', 'M0'];
@@ -9048,8 +9267,11 @@ th{font-weight:600;color:var(--mut)}
     if (o.dialect === 'linuxcnc' && !storeParams) L.push('(PROBECLOSE)');
     return L;
   }
-  function gcodeProbe(grid, o) {
-    const L = header('Height map probing - ' + grid.nx + ' x ' + grid.ny + ' points', 0, 'the isolation cutter, used as a conductive probe', 0, Object.assign({}, o, { toolChange: o.toolChange }), true);
+  // toolNo: the cutter that probes (the first isolation cutter). Its length offset must be the one Z0 was set with,
+  // so the file loads that tool, never T0 (which would drop the length offset and move Z0 by the whole tool length).
+  function gcodeProbe(grid, o, toolNo, toolDesc) {
+    const tn = toolNo > 0 ? toolNo : 0;
+    const L = header('Height map probing - ' + grid.nx + ' x ' + grid.ny + ' points', tn, (toolDesc ? toolDesc + ', ' : 'the isolation cutter, ') + 'used as a conductive probe', 0, Object.assign({}, o, { toolChange: o.toolChange && tn > 0 }), true);
     L.splice(3, 0, cm(o, 'Spindle stays OFF. Clip the probe wire to the board copper before running.'), cm(o, 'Before running: set X/Y zero as usual and Z0 roughly on the copper. Exact Z0 is set at the first probe point.'));
     L.push(...probeSequence(grid, o, false));
     L.push(...footer(o).filter(l => l !== 'M5'));
@@ -9069,7 +9291,7 @@ th{font-weight:600;color:var(--mut)}
   function gcodeIso(job, o0, level, opIndex) {
     const op = opIndex === undefined ? null : job.iso.ops[opIndex];
     const t = op ? op.tool : null;
-    const o = t ? Object.assign({}, o0, { isoDepth: t.depth, isoFeed: t.feed || o0.isoFeed, isoPlunge: t.plunge || o0.isoPlunge, isoRpm: t.rpm || o0.isoRpm, isoToolNo: t.toolNo || o0.isoToolNo, isoToolDesc: t.desc || o0.isoToolDesc }) : o0;
+    const o = t ? Object.assign({}, o0, { isoDepth: t.depth, isoFeed: t.feed || o0.isoFeed, isoPlunge: t.plunge || o0.isoPlunge, isoRpm: t.rpm || o0.isoRpm, isoToolNo: t.toolNo || o0.isoToolNo, isoToolDesc: t.desc || o0.isoToolDesc, isoFast: { z: +t.slowZ || 0, f: +t.slowFeed || 0 } }) : o0;
     const role = op ? (op.role === 'rough' ? ' - clearing' : op.role === 'mask' ? ' - run after the mask is applied and cured' : ' - finishing') : '';
     const L = header((op && op.role === 'mask' ? 'Solder mask removal' : 'Isolation routing') + role + (level ? (level.inline ? ' - autoleveled on the machine' : ' - autoleveled') : ''), o.isoToolNo, o.isoToolDesc, o.isoRpm, o, !!level);
     if (level && level.inline) {
@@ -9101,7 +9323,7 @@ th{font-weight:600;color:var(--mut)}
       const lp = level ? subdivide(lp0.concat([lp0[0]]), seg) : lp0.concat([lp0[0]]);
       L.push(G0z(o, o.travelZ));
       L.push(G0xy(o, lp[0][0], lp[0][1]));
-      L.push('G1 Z' + zAt(lp[0][0], lp[0][1]) + ' F' + f4(o.isoPlunge)); plunges++;
+      L.push(...plungeTo(o, zAt(lp[0][0], lp[0][1]), o.isoPlunge, o.isoFast)); plunges++;
       let fset = false;
       for (let k = 1; k < lp.length; k++) {
         const p = lp[k];
@@ -9110,7 +9332,7 @@ th{font-weight:600;color:var(--mut)}
       len += pathLen(lp0, true);
     }
     L.push(...footer(o));
-    let time = len / o.isoFeed + plunges * ((o.travelZ + o.isoDepth) / o.isoPlunge);
+    let time = len / o.isoFeed + plunges * plungeTime(o, -o.isoDepth, o.isoPlunge, o.isoFast);
     if (level && level.inline) time += level.grid.pts.length * (o.probeClear + 0.5) / o.probeFeed * 1.5;
     return { text: L.join('\n') + '\n', time, len, count: loops.length };
   }
@@ -9190,6 +9412,54 @@ th{font-weight:600;color:var(--mut)}
     return out;
   }
 
+  // slots with an end mill: through the board in passes; each pass ramps down along the first path
+  // (the centre line or the inner ring), then the outer rings at that depth; the last ring is the slot wall
+  function gcodeSlots(grp, o) {
+    const m = grp.mill, F = m.feed || o.cutFeed, P = m.plunge || o.cutPlunge;
+    const S = { z: +m.slowZ || 0, f: +m.slowFeed || 0 };
+    const depth = o.boardThick + o.cutExtra;
+    const steps = Math.max(1, Math.ceil(depth / (m.step || o.cutStep || 0.4) - 1e-9));
+    const L = header('Slots with an end mill', m.toolNo, 'end mill ' + m.dia + ' mm', m.rpm || o.cutRpm, o);
+    let time = 0;
+    const lin = (p, f) => 'G1 X' + f4(p[0]) + ' Y' + f4(p[1]) + (f ? ' F' + f4(f) : '');
+    const linz = (p, z, f) => 'G1 X' + f4(p[0]) + ' Y' + f4(p[1]) + ' Z' + f4(z) + (f ? ' F' + f4(f) : '');
+    const plen = (pts) => { let s = 0; for (let k = 1; k < pts.length; k++) s += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return s; };
+    const order = orderPoints(grp.slots.map((sl, i) => [sl.a[0], sl.a[1], i]), [0, 0]).map(p => grp.slots[p[2]]);
+    for (const sl of order) {
+      const paths = sl.paths, first = paths[0];
+      const start = first.pts[0];
+      L.push(G0z(o, o.travelZ), G0xy(o, start[0], start[1]), ...plungeTo(o, 0, P, S));
+      time += plungeTime(o, 0, P, S);
+      let z = 0, at = start;
+      for (let s = 1; s <= steps; s++) {
+        const nz = -depth * s / steps;
+        if (at !== start) { L.push(lin(start, F)); time += Math.hypot(start[0] - at[0], start[1] - at[1]) / F; }
+        if (first.open) {
+          const [a, b] = first.pts, Ls = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (Ls < m.dia) { L.push('G1 Z' + f4(nz) + ' F' + f4(P)); time += (z - nz) / P; if (Ls > 1e-6) { L.push(lin(b, F), lin(a)); time += 2 * Ls / F; } }
+          else { const rf = Math.min(F, P * Ls / Math.max(1e-6, z - nz)); L.push(linz(b, nz, rf), lin(a, F)); time += Ls / rf + Ls / F; }
+          at = a;
+        } else {
+          // one lap ramping down, then one lap level
+          // ramp feed: as fast as the cutting feed while the tool sinks no faster than its plunge feed
+          const pts = first.pts.concat([first.pts[0]]), lp = plen(pts), rf = Math.min(F, P * lp / Math.max(1e-6, z - nz)); let acc = 0;
+          for (let k = 1; k < pts.length; k++) { acc += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); L.push(linz(pts[k], z + (nz - z) * acc / (lp || 1), k === 1 ? rf : 0)); }
+          L.push(lin(pts[1], F)); for (let k = 2; k < pts.length; k++) L.push(lin(pts[k]));
+          time += lp / rf + lp / F; at = pts[0];
+        }
+        for (let q = 1; q < paths.length; q++) {
+          const pts = paths[q].pts.concat([paths[q].pts[0]]);
+          L.push(lin(pts[0], F)); for (let k = 1; k < pts.length; k++) L.push(lin(pts[k]));
+          time += (plen(pts) + Math.hypot(pts[0][0] - at[0], pts[0][1] - at[1])) / F; at = pts[0];
+        }
+        z = nz;
+      }
+      L.push(G0z(o, o.travelZ));
+    }
+    L.push(...footer(o));
+    return { text: L.join('\n') + '\n', time, count: grp.slots.length, depth, steps };
+  }
+
   function gcodeCut(job, o) {
     const L = header('Milled holes and board cutout', o.cutToolNo, 'end mill ' + o.cutTool + ' mm', o.cutRpm, o);
     const depth = o.boardThick + o.cutExtra;
@@ -9202,7 +9472,8 @@ th{font-weight:600;color:var(--mut)}
       for (let s = 1; s <= steps; s++) {
         const z = -depth * s / steps;
         const seq = useTabs ? loopWithTabs(pts, z, o.tabs, o.tabWidth + o.cutTool, tabZ) : pts.concat([pts[0]]).map(p => [p[0], p[1], z]);
-        L.push('G1 Z' + f4(seq[0][2]) + ' F' + f4(o.cutPlunge)); curZ = seq[0][2];
+        if (s === 1) L.push(...plungeTo(o, seq[0][2], o.cutPlunge, o.cutFast)); else L.push('G1 Z' + f4(seq[0][2]) + ' F' + f4(o.cutPlunge));
+        curZ = seq[0][2];
         let fset = false;
         for (let k = 1; k < seq.length; k++) {
           const q = seq[k];
@@ -9230,7 +9501,7 @@ th{font-weight:600;color:var(--mut)}
         cuts.sort((u, w) => u - w).forEach(f => { const sv = acc + Ls * f; if (sv - lap[lap.length - 1].s > 1e-6) lap.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, s: sv }); });
         acc += Ls; if (acc - lap[lap.length - 1].s > 1e-6) lap.push({ x: b[0], y: b[1], s: acc });
       }
-      L.push(G0z(o, o.travelZ), G0xy(o, closed[0][0], closed[0][1]), 'G1 Z0.1 F' + f4(o.cutPlunge));
+      L.push(G0z(o, o.travelZ), G0xy(o, closed[0][0], closed[0][1]), ...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
       let fset = false, lastZ = 0.1;
       const emit = (p, z) => { L.push('G1 X' + f4(p.x) + ' Y' + f4(p.y) + ' Z' + f4(z) + (fset ? '' : ' F' + f4(o.cutFeed))); fset = true; lastZ = z; };
       for (let l = 0; l <= laps; l++) { // last lap flat at full depth
@@ -9252,7 +9523,7 @@ th{font-weight:600;color:var(--mut)}
       const pts = c.pts, n = pts.length, r = Math.hypot(pts[0][0] - c.c[0], pts[0][1] - c.c[1]);
       const pitch = Math.max(0.02, o.helixPitch || 0.3), z0 = 0.1, drop = depth + z0;
       const turns = Math.max(1, Math.ceil(drop / pitch - 1e-9));
-      L.push(G0z(o, o.travelZ), G0xy(o, pts[0][0], pts[0][1]), 'G1 Z' + f4(z0) + ' F' + f4(o.cutPlunge));
+      L.push(G0z(o, o.travelZ), G0xy(o, pts[0][0], pts[0][1]), ...plungeTo(o, z0, o.cutPlunge, o.cutFast));
       let fset = false;
       for (let k = 1; k <= turns * n; k++) {
         const p = pts[k % n], z = z0 - drop * k / (turns * n);
@@ -9284,7 +9555,7 @@ th{font-weight:600;color:var(--mut)}
           let st = 0; if (px !== null) { let bd = Infinity; ring0.forEach((q, i) => { const d = (q[0] - px) ** 2 + (q[1] - py) ** 2; if (d < bd) { bd = d; st = i; } }); }
           const ring = ring0.slice(st).concat(ring0.slice(0, st));
           if (ri === 0) {
-            if (px === null) L.push(G0z(o, o.travelZ), G0xy(o, ring[0][0], ring[0][1]), 'G1 Z0.1 F' + f4(o.cutPlunge));
+            if (px === null) L.push(G0z(o, o.travelZ), G0xy(o, ring[0][0], ring[0][1]), ...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
             else { L.push('G1 X' + f4(ring[0][0]) + ' Y' + f4(ring[0][1]) + feed()); }
             if (o.cutHelix) { // ramp down along the first ring instead of plunging
               const P = pathLen(ring.concat([ring[0]]), false); let acc = 0;
@@ -9632,14 +9903,14 @@ th{font-weight:600;color:var(--mut)}
       let bi = 0, bd = Infinity, flip = false;
       lines.forEach((l, i) => { const d1 = Math.hypot(l[0][0] - cx, l[0][1] - cy), d2 = Math.hypot(l[1][0] - cx, l[1][1] - cy); if (d1 < bd) { bd = d1; bi = i; flip = false; } if (d2 < bd) { bd = d2; bi = i; flip = true; } });
       let [a, b] = lines.splice(bi, 1)[0]; if (flip) [a, b] = [b, a];
-      L.push(G0z(o, o.travelZ), G0xy(o, a[0], a[1]), 'G1 Z' + f4(-depth) + ' F' + f4(t.plunge || o.isoPlunge), 'G1 X' + f4(b[0]) + ' Y' + f4(b[1]) + ' F' + f4(t.feed || o.isoFeed));
+      L.push(G0z(o, o.travelZ), G0xy(o, a[0], a[1]), ...plungeTo(o, -depth, t.plunge || o.isoPlunge, { z: +t.slowZ || 0, f: +t.slowFeed || 0 }), 'G1 X' + f4(b[0]) + ' Y' + f4(b[1]) + ' F' + f4(t.feed || o.isoFeed));
       len += Math.hypot(b[0] - a[0], b[1] - a[1]); cx = b[0]; cy = b[1];
     }
     L.push(...footer(o));
     return { text: L.join('\n') + '\n', time: len / (t.feed || o.isoFeed) + job.vscores.length * 0.05, count: job.vscores.length };
   }
 
-  return { buildPanel, placement, autoArrange, designRegion, gcodeVScore, boardModel, parseGerber, parseExcellon, computeJob, gcodeIso, gcodeDrill, gcodeCut, probeGrid, gcodeProbe, parseProbeResults, heightAt, SCALE, fromCl, _union: union };
+  return { buildPanel, placement, autoArrange, designRegion, gcodeVScore, boardModel, parseGerber, parseExcellon, computeJob, gcodeIso, gcodeDrill, gcodeSlots, gcodeCut, probeGrid, gcodeProbe, parseProbeResults, heightAt, SCALE, fromCl, _union: union };
 });
 
 </script>
@@ -9647,7 +9918,7 @@ th{font-weight:600;color:var(--mut)}
 /* PCB CAM toolpath simulator: parses the generated G-code and animates the tool in an orthographic 3D view. */
 (function () {
   'use strict';
-  const COL = { cut: '#3aa0ff', plunge: '#35d07f', rapid: '#ffcc00', probe: '#ff8a3d' };
+  const COL = { cut: '#3aa0ff', plunge: '#35d07f', rapid: '#ffcc00', probe: '#ff8a3d', fast: '#c77dff' };
 
   // ------------------------------------------------------------ G-code parse
   function evalBr(s) {
@@ -9702,7 +9973,9 @@ th{font-weight:600;color:var(--mut)}
       if (probe) nz = Math.max(nz, 0); // probe stops on the copper surface
       const d = Math.hypot(nx - x, ny - y, nz - z);
       if (d < 1e-9) continue;
-      const type = probe ? 'probe' : mode === 0 ? 'rapid' : (Math.hypot(nx - x, ny - y) < 1e-6 ? 'plunge' : 'cut');
+      let type = probe ? 'probe' : mode === 0 ? 'rapid' : (Math.hypot(nx - x, ny - y) < 1e-6 ? 'plunge' : 'cut');
+      // a feed move straight down that stays above the board: the fast part of a two-speed plunge
+      if (type === 'plunge' && nz < z && nz > 1e-4) type = 'fast';
       const rate = type === 'rapid' ? rapid : feed;
       const dt = d / Math.max(rate, 1) * 60;
       moves.push({ x0: x, y0: y, z0: z, x: nx, y: ny, z: nz, type, line: i, t0: t, t1: t + dt, feed: type === 'rapid' ? rapid : feed, sp: spindle });
@@ -10034,14 +10307,14 @@ th{font-weight:600;color:var(--mut)}
     function drawMoves(g, from, to, dim) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.lineJoin = 'round'; g.lineCap = 'round';
-      const groups = { cut: new Path2D(), plunge: new Path2D(), rapid: new Path2D(), probe: new Path2D() };
+      const groups = { cut: new Path2D(), plunge: new Path2D(), rapid: new Path2D(), probe: new Path2D(), fast: new Path2D() };
       for (let i = from; i < to; i++) {
         const m = data.moves[i];
         if (m.type === 'rapid' && !show.rapid) continue;
         const a = P(m.x0, m.y0, m.z0 * zs), b = P(m.x, m.y, m.z * zs);
         groups[m.type].moveTo(a[0], a[1]); groups[m.type].lineTo(b[0], b[1]);
       }
-      for (const k of ['rapid', 'plunge', 'probe', 'cut']) {
+      for (const k of ['rapid', 'fast', 'plunge', 'probe', 'cut']) {
         g.globalAlpha = dim ? (k === 'rapid' ? 0.25 : 0.32) : 1;
         g.strokeStyle = COL[k]; g.lineWidth = dim ? 1 : (k === 'rapid' ? 1 : 1.6);
         g.setLineDash(k === 'rapid' ? [4, 4] : []);
@@ -10134,7 +10407,7 @@ th{font-weight:600;color:var(--mut)}
     function hud(i, pos, m) {
       const done = i >= data.moves.length;
       $('svX').textContent = pos[0].toFixed(3); $('svY').textContent = pos[1].toFixed(3); $('svZ').textContent = pos[2].toFixed(3);
-      const label = { cut: 'G1 cutting', plunge: 'G1 plunge', rapid: 'G0 rapid', probe: 'G38.2 probing' }[m.type];
+      const label = { cut: 'G1 cutting', plunge: 'G1 plunge', rapid: 'G0 rapid', probe: 'G38.2 probing', fast: 'G1 fast plunge (above the board)' }[m.type];
       $('svMode').textContent = done ? 'Finished' : label; $('svMode').style.color = done ? '' : COL[m.type];
       $('svF').textContent = done || m.type === 'rapid' ? '—' : Math.round(m.feed) + ' mm/min';
       $('svS').textContent = m.sp && !done ? 'on' : 'off';
@@ -10434,6 +10707,913 @@ th{font-weight:600;color:var(--mut)}
 
 </script>
 <script>
+// PCB CAM - Pocket NC link. Talks to the machine's Rockhopper WebSocket server (port 8000).
+// The machine accepts only its own pages, so the page connects through pcbcam-link.py on this computer.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PNCLINK = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const f4 = (v) => { let s = (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4); s = s.replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
+
+  // small MD5 (hex), for the upload checksum; SHA ones come from crypto.subtle
+  function md5(str) {
+    const b = new TextEncoder().encode(str), n = ((b.length + 8) >> 6) + 1, w = new Uint32Array(n * 16);
+    for (let i = 0; i < b.length; i++) w[i >> 2] |= b[i] << ((i % 4) * 8);
+    w[b.length >> 2] |= 0x80 << ((b.length % 4) * 8); w[n * 16 - 2] = b.length * 8; w[n * 16 - 1] = Math.floor(b.length / 0x20000000);
+    const K = [], S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+    for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+    let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    for (let o = 0; o < w.length; o += 16) {
+      let A = a0, B = b0, C = c0, D = d0;
+      for (let i = 0; i < 64; i++) {
+        let F, g;
+        if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+        const t = D; D = C; C = B;
+        const x = (A + F + K[i] + w[o + g]) >>> 0, r = S[(i >> 4) * 4 + (i % 4)];
+        B = (B + ((x << r) | (x >>> (32 - r)))) >>> 0; A = t;
+      }
+      a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+    }
+    return [a0, b0, c0, d0].map(v => [0, 8, 16, 24].map(s => ((v >>> s) & 255).toString(16).padStart(2, '0')).join('')).join('');
+  }
+  async function sha(alg, str) {
+    const h = await crypto.subtle.digest(alg, new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(h)).map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  function hostOf(addr) {
+    let s = String(addr || '').trim().replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
+    s = s.replace(/:\d+$/, '');
+    return /^[A-Za-z0-9.\-]{1,253}$/.test(s) ? s : '';
+  }
+
+  function create(opts) {
+    const onState = (opts && opts.onState) || (() => {});
+    let ws = null, seq = 0, stopFlag = false, busy = false;
+    const pending = new Map();
+    const L = { state: 'off', message: '', host: '' };
+    const set = (state, message) => { L.state = state; L.message = message || ''; onState(L); };
+
+    async function viaLink() {
+      if (typeof location === 'undefined' || location.protocol !== 'http:' || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return false;
+      try { const j = await (await fetch('/link-info', { cache: 'no-store' })).json(); return !!j.pcbcamLink; } catch (e) { return false; }
+    }
+
+    function send(obj, timeout) {
+      return new Promise((resolve, reject) => {
+        if (!ws || ws.readyState !== 1) { reject(new Error('Not connected to the machine')); return; }
+        const id = 'pcbcam' + (++seq); obj.id = id;
+        const t = setTimeout(() => { pending.delete(id); reject(new Error('The machine did not answer in time')); }, timeout || 6000);
+        pending.set(id, { resolve, reject, t });
+        ws.send(JSON.stringify(obj));
+      });
+    }
+    async function get(name) {
+      const r = await send({ command: 'get', name });
+      if (r.code !== '?OK') throw new Error('Could not read ' + name + ' (' + r.code + ')');
+      return r.data;
+    }
+    async function put(name, ...args) {
+      const o = { command: 'put', name }; args.forEach((a, i) => { o[String(i)] = a; });
+      return send(o, 20000);
+    }
+
+    async function connect(addr) {
+      disconnect(true);
+      const host = hostOf(addr); L.host = host;
+      if (!host) { set('error', 'That machine address does not look right. Use something like http://192.168.7.2/'); return false; }
+      set('connecting', 'Connecting to ' + host + '…');
+      let url;
+      if (typeof location !== 'undefined' && location.hostname === host && location.protocol === 'http:') url = 'ws://' + host + ':8000/websocket/';
+      else if (await viaLink()) {
+        let c = null; try { c = await (await fetch('/machine-check?host=' + encodeURIComponent(host), { cache: 'no-store' })).json(); } catch (e) {}
+        if (c && !c.reachable) { set('error', 'No answer from ' + host + '. Is the machine on and its USB or network cable connected? (' + (c.error || 'no reply') + ')'); return false; }
+        url = 'ws://' + location.host + '/machine?host=' + encodeURIComponent(host);
+      } else { set('needlink', ''); return false; }
+      return new Promise((resolve) => {
+        let opened = false, done = false;
+        const finish = (ok) => { if (!done) { done = true; resolve(ok); } };
+        try { ws = new WebSocket(url, 'linuxcnc'); } catch (e) { set('error', 'Could not open the connection: ' + e.message); finish(false); return; }
+        ws.onopen = () => {
+          opened = true;
+          const id = 'LOGIN_ID';
+          pending.set(id, { resolve: (r) => {
+            if (r.code === '?OK') { learn().then(() => { set('on', 'Connected to ' + host); finish(true); }); }
+            else { set('error', 'The machine refused the login (' + r.code + ').'); finish(false); }
+          }, reject: () => {}, t: setTimeout(() => { pending.delete(id); set('error', 'The machine did not answer the login.'); finish(false); }, 6000) });
+          ws.send(JSON.stringify({ id, user: 'default', password: 'default', date: new Date().toISOString() }));
+        };
+        ws.onmessage = (e) => {
+          let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+          const p = pending.get(m.id); if (!p) return;
+          pending.delete(m.id); clearTimeout(p.t); p.resolve(m);
+        };
+        ws.onerror = () => {};
+        ws.onclose = () => {
+          for (const p of pending.values()) { clearTimeout(p.t); p.reject(new Error('The connection to the machine closed')); }
+          pending.clear(); ws = null;
+          if (!opened) { set('error', 'The machine refused the connection. Check that the address is the Pocket NC (Kinetic Control) and that it has finished starting.'); finish(false); }
+          else if (L.state !== 'off') set('error', 'The connection to the machine closed.');
+        };
+      });
+    }
+    function disconnect(quiet) {
+      stopFlag = true;
+      if (ws) { const w = ws; ws = null; try { w.close(); } catch (e) {} }
+      if (!quiet) set('off', '');
+    }
+
+    // ask the server which commands it has (Rockhopper answers list_put / list_get); used to pick names and for diagnostics
+    const srv = { put: null, get: null, version: '' };
+    const nameOf = (e) => (e && typeof e === 'object') ? (e.name || e.Name || '') : String(e || '');
+    async function learn() {
+      srv.put = srv.get = null; srv.version = '';
+      try { const r = await send({ command: 'list_put' }, 4000); if (r.code === '?OK' && Array.isArray(r.data)) srv.put = r.data; } catch (e) {}
+      try { const r = await send({ command: 'list_get' }, 4000); if (r.code === '?OK' && Array.isArray(r.data)) srv.get = r.data.map(nameOf); } catch (e) {}
+      try { const r = await send({ command: 'get', name: 'current_version' }, 3000); if (r.code === '?OK') srv.version = String(r.data || ''); } catch (e) {}
+    }
+    const has = (name) => !srv.put || srv.put.some(e => nameOf(e) === name);
+    function cmdInfo(name) {
+      const e = srv.put && srv.put.find(x => nameOf(x) === name); if (!e || typeof e !== 'object') return name;
+      const p = e.paramTypes || e.params || [];
+      return name + '(' + (Array.isArray(p) ? p.map(q => (q.pname || q.name || '?') + ':' + (q.ptype || q.type || '?') + (q.optional ? '?' : '')).join(', ') : '') + ')';
+    }
+    function details() {
+      const lines = ['PCB CAM machine details', 'Server version: ' + (srv.version || 'unknown')];
+      if (srv.put) {
+        lines.push('Commands (' + srv.put.length + '): ' + srv.put.map(nameOf).sort().join(', '));
+        const up = srv.put.map(nameOf).filter(n => /upload|file|program|open|cycle|run|auto|abort|stop/i.test(n));
+        lines.push('File and run commands: ' + up.map(cmdInfo).join('; '));
+      } else lines.push('The server did not list its commands.');
+      if (srv.get) lines.push('Status items (' + srv.get.length + '): ' + srv.get.slice().sort().join(', '));
+      return lines.join('\n');
+    }
+
+    async function machineError() {
+      try { const e = await get('error'); if (e && typeof e === 'object') return e.text || e.message || JSON.stringify(e); return e ? String(e) : ''; } catch (err) { return ''; }
+    }
+    // wait until the command has run: interpreter idle and the command not executing, seen twice in a row
+    async function waitIdle(timeout) {
+      const t0 = Date.now(); let idle = 0;
+      await sleep(120);
+      for (;;) {
+        if (stopFlag) throw new Error('Stopped');
+        const [is, st] = await Promise.all([get('interp_state'), get('state')]);
+        if (st === 3) { const e = await machineError(); throw new Error(e || 'The machine reported an error.'); }
+        if (is === 1 && st !== 2) { if (++idle >= 2) return; } else idle = 0;
+        if (Date.now() - t0 > (timeout || 60000)) throw new Error('The machine did not finish the move in time.');
+        await sleep(80);
+      }
+    }
+    let useMdiCmd = true;
+    async function mdi(cmd, timeout) {
+      if (stopFlag) throw new Error('Stopped');
+      let r = useMdiCmd && has('mdi_cmd') ? await put('mdi_cmd', cmd) : null;
+      if (!r || r.code === '?Invalid Command' || (r.code === '?Invalid Parameter' && !srv.put)) { useMdiCmd = false; await put('mode', 'MODE_MDI'); r = await put('mdi', cmd); }
+      if (r.code !== '?OK') throw new Error('The machine did not accept “' + cmd + '” (' + r.code + ').');
+      await waitIdle(timeout);
+    }
+    async function status() {
+      const [estop, homed, interp, mode] = await Promise.all([get('estop'), get('homed'), get('interp_state'), get('task_mode')]);
+      const h = Array.isArray(homed) ? homed.slice(0, 5).every(v => !!v) : !!homed;
+      return { estop: !!estop, homed: h, running: mode === 2 && interp !== 1, interp, mode };
+    }
+
+    // Probe a grid from PCB CAM: same moves as the probe file. Z0 is set at the first point with this tool.
+    async function probe(grid, o, onPoint, onLog) {
+      if (busy) throw new Error('Already probing.');
+      busy = true; stopFlag = false;
+      try {
+        const st = await status();
+        if (st.estop) throw new Error('The machine is in E-stop. Release it and turn the machine on first.');
+        if (!st.homed) throw new Error('Home the machine first.');
+        if (st.running) throw new Error('A program is running on the machine. Wait for it to finish.');
+        const pr = 'G38.2 Z' + f4(-o.probeDepth) + ' F' + f4(o.probeFeed);
+        const tProbe = 20000 + (o.probeDepth + o.probeClear) / Math.max(1, o.probeFeed) * 60000 * 1.5;
+        // the probe input must be open before moving down, or G38.2 stops at once without touching anything
+        const probeOpen = async () => { try { const v = await get('probe_val'); return !v; } catch (e) { return true; } };
+        if (!(await probeOpen())) throw new Error('The probe input already shows contact before moving. Take the clip off the cutter and check that nothing else closes the probe circuit (Machine tab → Probe input should say “open”).');
+        const touch = async (k, cmd, tmo) => {
+          let z0 = NaN; try { const a = await get('actual_position'); z0 = +a[2]; } catch (e) {}
+          if (!(await probeOpen())) throw new Error('The probe input shows contact before ' + (k < 0 ? 'the first touch' : 'point ' + (k + 1)) + ' (the cutter is still touching, or the input is stuck on).');
+          await mdi(cmd || pr, tmo || tProbe);
+          let tr = 1; try { tr = await get('probe_tripped'); } catch (e) {}
+          if (!tr) throw new Error(k < 0 ? 'The probe did not touch on the way down (' + (cmd ? cmd.replace(/^G91 G38\.2 Z-?([\d.]+).*$/, '$1') : o.probeDepth) + ' mm). Start with the cutter closer to the copper, or check the clip and the wiring.' : 'The probe did not touch within ' + o.probeDepth + ' mm below the first point. Check the clip and the wiring, or raise the max probe depth in Setup → Autoleveling.');
+          const pos = await get('probed_position');
+          const z = Array.isArray(pos) ? +pos[2] : NaN;
+          const moved = z0 - z;
+          if (onLog) onLog((k < 0 ? 'First touch (sets Z0)' : 'Point ' + (k + 1)) + ': went down ' + (isFinite(moved) ? moved.toFixed(3) : '?') + ' mm before contact');
+          // a trip right at the start is not a touch: the input switched on by itself (wrong input, noise, or wired the other way)
+          if (isFinite(moved) && moved < 0.01) throw new Error('The probe input switched on as soon as the cutter started moving (after ' + Math.max(0, moved).toFixed(3) + ' mm), before reaching the board. The clip is probably not on the input G38.2 uses, or that input is wired the other way round. Watch “Probe input” in the Machine tab while you touch the clip to the cutter.');
+          return z;
+        };
+        await mdi('G21 G90 G94 G54');
+        const p0 = grid.pts[0];
+        let depth = Math.max(0.3, o.probeDepth);
+        const probeHere = async (k) => {
+          for (;;) {
+            try { return await touch(k, 'G38.2 Z' + f4(-depth) + ' F' + f4(o.probeFeed)); }
+            catch (e) {
+              if (!/negative limit/i.test(e.message)) throw e;
+              if (depth <= 0.3) throw new Error((k < 0 ? 'First point' : 'Point ' + (k + 1)) + ': the copper is within 0.3 mm of the lowest point Z can reach, so it cannot be probed or cut. The board is too far from the spindle: raise it with a flat spacer, or let the cutter stick out further.');
+              depth = depth > 1.2 ? 1 : depth > 0.6 ? 0.5 : 0.3;
+              if (onLog) onLog('Probe depth ' + f4(o.probeDepth) + ' mm would pass the Z limit; probing ' + f4(depth) + ' mm below Z0 from now on');
+            }
+          }
+        };
+        if (o.useZ0) {
+          // Z0 is already on the copper (Touch off): start just above it, probe the first point like the others
+          await mdi('G0 Z' + f4(o.probeClear + 0.5));
+          await mdi('G0 X' + f4(p0.x) + ' Y' + f4(p0.y));
+          await probeHere(-1);
+          await mdi('G10 L20 P1 Z0');
+          await mdi('G0 Z' + f4(o.probeClear));
+        } else {
+        // First touch: from where the cutter is now, straight down until it touches (no Z0 needed beforehand).
+        // How far it may go: the search distance, but never past the machine's lower Z limit.
+        await mdi('G0 X' + f4(p0.x) + ' Y' + f4(p0.y));
+        let search = Math.max(1, o.probeSearch || 15);
+        try {
+          const [pos, ax] = await Promise.all([get('actual_position'), get('axis').catch(() => null)]);
+          const zax = ax ? (Array.isArray(ax) ? ax[2] : (ax[2] || ax['2'] || ax.z || ax.Z)) : null;
+          const lim = zax && isFinite(+zax.min_position_limit) ? +zax.min_position_limit : null;
+          if (lim === null && onLog) onLog('Z limits not reported by the machine (' + JSON.stringify(ax).slice(0, 160) + ')');
+          if (lim !== null && Array.isArray(pos)) {
+            const room = +pos[2] - lim - 0.2;
+            if (room < 0.3) throw new Error('Z is already at its lower limit. The spindle is at the bottom of its travel before the cutter reaches the board: the board is too far from the spindle. Let the cutter stick out further from the collet (and measure its length again), or raise the board with a flat spacer under it.');
+            if (room < search) { search = room; if (onLog) onLog('First touch: only ' + room.toFixed(1) + ' mm of Z travel left below the cutter'); }
+          }
+        } catch (e) { if (/lower limit/.test(e.message)) throw e; }
+        // the controller refuses a probe move that would pass the Z limit before moving at all,
+        // so on that refusal try a shorter one
+        for (;;) {
+          try {
+            await touch(-1, 'G91 G38.2 Z' + f4(-search) + ' F' + f4(o.probeFeed), 20000 + search / Math.max(1, o.probeFeed) * 60000 * 1.5);
+            break;
+          } catch (e) {
+            if (!/negative limit/i.test(e.message)) throw e;
+            try { await mdi('G90'); } catch (err) {}
+            const next = search > 10 ? 8 : search > 5 ? 4 : search > 2.5 ? 2 : search > 1.2 ? 1 : 0;
+            if (onLog) onLog('First touch: ' + f4(search) + ' mm down would pass the Z limit, trying ' + f4(Math.max(0, next)) + ' mm');
+            if (next < 0.5) throw new Error('The cutter cannot go down to the board. The spindle is at the bottom of its travel before the cutter reaches the board: the board is too far from the spindle. Let the cutter stick out further from the collet (and measure its length again), or raise the board with a flat spacer under it.');
+            search = next;
+          }
+        }
+        await mdi('G90');
+        await mdi('G10 L20 P1 Z0');
+        await mdi('G0 Z' + f4(o.probeClear));
+        }
+        const out = [];
+        for (let k = 0; k < grid.pts.length; k++) {
+          const p = grid.pts[k];
+          if (k > 0) await mdi('G0 X' + f4(p.x) + ' Y' + f4(p.y));
+          // same for the other points: if the full probe depth would pass the Z limit, probe less deep
+          const z = await probeHere(k);
+          if (!isFinite(z)) throw new Error('The machine did not report the probed position.');
+          out.push({ x: p.x, y: p.y, z });
+          onPoint && onPoint(k, z, out);
+          await mdi('G0 Z' + f4(o.probeClear));
+        }
+        await mdi('G0 Z' + f4(Math.max(o.probeClear, o.travelZ || 0, 2)));
+        return out;
+      } catch (e) {
+        try { await mdi('G90'); } catch (err) {}
+        if (stopFlag && e.message === 'Stopped') throw new Error('Probing stopped.');
+        if (/negative limit/i.test(e.message)) throw new Error(e.message + ' — The spindle is at the bottom of its travel before the cutter reaches the board: the board is too far from the spindle. Let the cutter stick out further from the collet (and measure its length again), or raise the board with a flat spacer under it.');
+        if (/positive limit/i.test(e.message)) throw new Error(e.message + ' — the move would go above the highest Z. Lower “Lift between points” in Setup → Autoleveling.');
+        throw e;
+      } finally { busy = false; }
+    }
+    async function stop() {
+      stopFlag = true;
+      await abort();
+    }
+
+    // Touch off Z: from where the cutter is now, go straight down until it touches the board (probe clip),
+    // set Z0 there (or the plate thickness), then lift. Needs no Z0 beforehand.
+    async function touchOff(t, onLog) {
+      if (busy) throw new Error('The machine is busy probing.');
+      busy = true; stopFlag = false;
+      try {
+        const st = await status();
+        if (st.estop) throw new Error('The machine is in E-stop.');
+        if (!st.homed) throw new Error('Home the machine first.');
+        if (st.running) throw new Error('A program is running on the machine.');
+        let pv = 0; try { pv = await get('probe_val'); } catch (e) {}
+        if (pv) throw new Error('The probe input already shows contact. The cutter must not touch the board (or the clip) before you start.');
+        const feed = Math.max(1, t.feed || 30), steps = [15, 8, 4, 2, 1, 0.5];
+        let search = Math.max(0.5, t.search || 15), moved = NaN;
+        await mdi('G21 G94');
+        // where the copper was last time (machine Z, same cutter): ask only for the distance needed, so fewer refused moves
+        if (isFinite(L.copperZ)) {
+          try {
+            const zNow = +(await get('actual_position'))[2];
+            if (zNow - L.copperZ < -0.05 && onLog) onLog('Touch off: the cutter is lower than the copper was last time. Raise Z and move over the board first (if you changed the cutter, ignore this).');
+            else if (zNow - L.copperZ + 2 < search) { search = Math.max(1, zNow - L.copperZ + 2); if (onLog) onLog('Touch off: copper expected ' + (zNow - L.copperZ).toFixed(2) + ' mm below, searching ' + f4(search) + ' mm'); }
+          } catch (e) {}
+        }
+        for (;;) {
+          let z0 = NaN; try { z0 = +(await get('actual_position'))[2]; } catch (e) {}
+          try {
+            await mdi('G91 G38.2 Z' + f4(-search) + ' F' + f4(feed), 20000 + search / feed * 60000 * 1.5);
+          } catch (e) {
+            try { await mdi('G90'); } catch (err) {}
+            if (!/negative limit/i.test(e.message)) throw e;
+            const next = steps.find(v => v < search - 1e-9);
+            if (onLog) onLog('Touch off: ' + f4(search) + ' mm down would pass the Z limit' + (next ? ', trying ' + f4(next) + ' mm' : ''));
+            if (!next) throw new Error('Z cannot go down any further: the spindle is at the bottom of its travel. If a tool change (M6) or a probe just ran, it may have left Z there: raise Z with Z+ (10 mm steps), move over the board, lower it to a few mm above the copper and try again. If the cutter is really just above the copper, the board is too far from the spindle (spacer under the board, or more stick-out).');
+            search = next; continue;
+          }
+          await mdi('G90');
+          let tr = 1; try { tr = await get('probe_tripped'); } catch (e) {}
+          if (!tr) throw new Error('No contact within ' + f4(search) + ' mm. Start with the cutter closer to the copper, or check the clip and the wiring (Probe input must change to “contact” when the clip touches the cutter).');
+          const pos = await get('probed_position'); moved = z0 - (+pos[2]); L.copperZ = +pos[2];
+          if (isFinite(moved) && moved < 0.01) throw new Error('The probe input switched on as soon as the cutter started moving, before reaching the board. Check that the clip is on the probe input (watch “Probe input” while touching the clip to the cutter).');
+          break;
+        }
+        await mdi('G10 L20 P1 Z' + f4(t.plate || 0));
+        if (t.lift > 0) { await mdi('G91 G0 Z' + f4(t.lift)); await mdi('G90'); }
+        if (onLog) onLog('Touch off: went down ' + (isFinite(moved) ? moved.toFixed(3) : '?') + ' mm, Z0 set' + (t.plate ? ' (plate ' + f4(t.plate) + ' mm)' : ' on the copper'));
+        return moved;
+      } catch (e) {
+        try { await mdi('G90'); } catch (err) {}
+        if (stopFlag && e.message === 'Stopped') throw new Error('Stopped.');
+        throw e;
+      } finally { busy = false; }
+    }
+
+    // ---- machine control
+    // try command names in order: newer Kinetic Control servers and the older Rockhopper differ a little
+    async function putAny(list, timeout) {
+      let last = null;
+      for (const [name, ...args] of list) {
+        if (!has(name)) continue;
+        const o = { command: 'put', name }; args.forEach((a, i) => { o[String(i)] = a; });
+        last = await send(o, timeout || 20000);
+        if (last.code !== '?Invalid Command' && !(last.code === '?Invalid Parameter' && !srv.put)) return last;
+      }
+      return last || { code: '?Invalid Command' };
+    }
+    const ok = (r, what) => { if (!r || r.code !== '?OK') throw new Error(what + ' was refused by the machine (' + (r ? r.code : 'no reply') + ').'); return r; };
+    async function getMany(names) {
+      const vals = await Promise.all(names.map(n => send({ command: 'get', name: n }).then(r => r.code === '?OK' ? r.data : undefined, () => undefined)));
+      const o = {}; names.forEach((n, i) => { o[n] = vals[i]; }); return o;
+    }
+    const POLL = ['probe_val', 'task_state', 'estop', 'homed', 'task_mode', 'interp_state', 'state', 'actual_position', 'g5x_offset', 'g92_offset', 'tool_offset', 'tool_in_spindle', 'spindle_speed', 'spindle_enabled', 'current_line', 'motion_line', 'task_paused', 'paused', 'file', 'error'];
+    async function poll() { return getMany(POLL); }
+    async function machineOn() {
+      ok(await putAny([['state', 'STATE_ESTOP_RESET']]), 'Reset E-stop');
+      ok(await putAny([['state', 'STATE_ON']]), 'Machine on');
+    }
+    async function home(axis) {
+      const all = axis === undefined || axis < 0;
+      // Kinetic Control: home_cmd_async, no argument = all axes (as Penta's own calibration service calls it)
+      if (has('home_cmd_async')) {
+        // the reply only comes when homing has finished, so wait long; the caller also watches 'homed'
+        let r = null;
+        try { r = await send(all ? { command: 'put', name: 'home_cmd_async' } : { command: 'put', name: 'home_cmd_async', '0': [axis] }, 240000); } catch (e) { return; }
+        if (r.code === '?OK') return;
+      }
+      // older Rockhopper / LinuxCNC: manual mode, joint mode, home(-1)
+      await putAny([['mode', 'MODE_MANUAL']]);
+      try { await putAny([['teleop_enable', 0]]); } catch (e) {}
+      ok(await putAny([['home', all ? -1 : axis]], 120000), 'Home');
+    }
+    async function abort() { try { await putAny([['abort_cmd'], ['abort']]); } catch (e) {} }
+    // the machine's program folder ([DISPLAY] PROGRAM_PREFIX), needed to open a file uploaded without a path
+    async function programPrefix() {
+      try {
+        const r = await send({ command: 'get', name: 'config_item', section: 'DISPLAY', parameter: 'PROGRAM_PREFIX' }, 4000);
+        const m = r.code === '?OK' && JSON.stringify(r.data).match(/"(\/[^"]+)"/);
+        if (m) return m[1].replace(/\/+$/, '');
+      } catch (e) {}
+      return '/home/pocketnc/ncfiles';
+    }
+    // upload a G-code file into the machine's program folder; returns the full path the machine uses
+    async function upload(name, text, onProgress) {
+      const tried = [];
+      const note = (how, r) => tried.push(how + ' → ' + (r ? r.code + (r.data && r.data !== r.code ? ' ' + JSON.stringify(r.data).slice(0, 120) : '') : 'no reply'));
+      // plain ASCII, so sizes and checksums are the same on both sides
+      text = text.replace(/Ø/g, 'D').replace(/°/g, ' deg').replace(/[^\x09\x0a\x0d\x20-\x7e]/g, '?');
+      // 0. Kinetic Control: file_upload_init / _chunk / _finalize with file type PROGRAM
+      if (srv.put && has('file_upload_init') && has('file_upload_chunk') && has('file_upload_finalize')) {
+        const T = 'PROGRAM', size = 64000, n = Math.max(1, Math.ceil(text.length / size));
+        const b64 = (t) => btoa(t);
+        const sums = { md5: () => md5(text), sha256: () => sha('SHA-256', text), sha1: () => sha('SHA-1', text), sha512: () => sha('SHA-512', text) };
+        let saved = null; try { saved = JSON.parse(localStorage.getItem('pcbcam-kc-upload') || 'null'); } catch (e) {}
+        const combos = [];
+        if (saved) combos.push(saved);
+        for (const enc of ['text', 'base64']) for (const sum of Object.keys(sums)) if (!saved || saved.enc !== enc || saved.sum !== sum) combos.push({ enc, sum });
+        for (const c of combos) {
+          const P = (nm, ...a) => { const o = { command: 'put', name: nm }; a.forEach((v, i) => { o[String(i)] = v; }); return o; };
+          let r = await send(P('file_upload_init', name, T, text.length, true), 30000);
+          if (r.code !== '?OK') { note('file_upload_init', r); break; }
+          let okAll = true;
+          for (let k = 0; k < n; k++) {
+            const part = text.slice(k * size, (k + 1) * size);
+            r = await send(P('file_upload_chunk', name, T, c.enc === 'base64' ? b64(part) : part), 60000);
+            if (r.code !== '?OK') { okAll = false; break; }
+            onProgress && onProgress((k + 1) / n * 0.98);
+          }
+          if (!okAll) { note('file_upload_chunk (' + c.enc + ')', r); try { await send(P('file_upload_cancel', name, T), 10000); } catch (e) {} continue; }
+          r = await send(P('file_upload_finalize', name, T, await sums[c.sum]()), 60000);
+          note('file_upload (' + c.enc + ', ' + c.sum + ')', r);
+          if (r.code === '?OK') {
+            try { localStorage.setItem('pcbcam-kc-upload', JSON.stringify(c)); } catch (e) {}
+            onProgress && onProgress(1);
+            return { name, type: T };
+          }
+          try { await send(P('file_upload_cancel', name, T), 10000); } catch (e) {}
+        }
+      }
+      // 1. in chunks, as the original Pocket NC interface does
+      if (has('program_upload_chunk')) {
+        for (const asText of [false, true]) {
+          const size = 120000, n = Math.max(1, Math.ceil(text.length / size)); let r = null, path = null, okAll = true;
+          const B = (v) => asText ? (v ? 'true' : 'false') : v;
+          for (let k = 0; k < n; k++) {
+            r = await send({ command: 'put', name: 'program_upload_chunk', '0': name, '1': text.slice(k * size, (k + 1) * size), '2': B(k === 0), '3': B(k === n - 1), '4': B(true),
+              filename: name, data: text.slice(k * size, (k + 1) * size), start: B(k === 0), end: B(k === n - 1), ovw: B(true) }, 60000);
+            if (r.code !== '?OK') { okAll = false; break; }
+            if (typeof r.data === 'string' && r.data.indexOf('/') >= 0) path = r.data;
+            onProgress && onProgress((k + 1) / n);
+          }
+          note('program_upload_chunk' + (asText ? ' (text flags)' : ''), r);
+          if (okAll) return path || (await programPrefix()) + '/' + name;
+        }
+      }
+      // 2. the whole file at once
+      if (has('program_upload')) {
+        const r = await send({ command: 'put', name: 'program_upload', '0': name, '1': text, filename: name, data: text }, 120000);
+        note('program_upload', r);
+        if (r.code === '?OK') { onProgress && onProgress(1); return typeof r.data === 'string' && r.data.indexOf('/') >= 0 ? r.data : (await programPrefix()) + '/' + name; }
+      }
+      const err = new Error('The machine did not accept the file. Tried: ' + tried.join('; ') + '. Press “Copy machine details” under Messages and send them, so the upload can be matched to this machine.');
+      err.details = tried; throw err;
+    }
+    async function openProgram(path) {
+      if (path && typeof path === 'object') { ok(await send({ command: 'put', name: 'program_open_cmd', '0': path.name, '1': path.type }, 30000), 'Opening the file'); return; }
+      ok(await putAny([['program_open_cmd', path], ['program_open', path]]), 'Opening the file');
+    }
+    async function cycleStart() {
+      const r = await putAny([['cycle_start_cmd']]);
+      if (r && r.code === '?OK') return;
+      await putAny([['mode', 'MODE_AUTO']]);
+      ok(await putAny([['auto', 'AUTO_RUN', 0]]), 'Cycle start');
+    }
+    async function pause() { ok(await putAny([['auto', 'AUTO_PAUSE']]), 'Pause'); }
+    async function resume() {
+      const r = await putAny([['auto', 'AUTO_RESUME']]);
+      if (!r || r.code !== '?OK') ok(await putAny([['cycle_start_cmd']]), 'Resume');
+    }
+    // move without waiting for the user's own poll loop
+    async function mdiNow(cmd, timeout) { stopFlag = false; return mdi(cmd, timeout); }
+    return { connect, disconnect, status, probe, stop, get, mdi: mdiNow, poll, getMany, machineOn, home, abort, upload, openProgram, cycleStart, pause, resume, details, touchOff, get server() { return srv; },
+      get state() { return L; }, get busy() { return busy; } };
+  }
+  return { create, hostOf };
+});
+
+</script>
+<script>
+// PCB CAM - height map view: the probed surface as a coloured 3D mesh (like a printer bed mesh).
+(function (root) {
+  const STOPS = [[0, [44, 123, 182]], [0.25, [100, 190, 220]], [0.5, [255, 255, 191]], [0.75, [253, 174, 97]], [1, [215, 25, 28]]];
+  function colour(t, a) {
+    t = Math.min(1, Math.max(0, t));
+    let i = 1; while (i < STOPS.length - 1 && t > STOPS[i][0]) i++;
+    const [t0, c0] = STOPS[i - 1], [t1, c1] = STOPS[i], f = (t - t0) / (t1 - t0 || 1);
+    const c = c0.map((v, k) => Math.round(v + (c1[k] - v) * f));
+    return a === undefined ? 'rgb(' + c + ')' : 'rgba(' + c + ',' + a + ')';
+  }
+  function create(el) {
+    const cv = document.createElement('canvas'); cv.className = 'hmcv'; el.appendChild(cv);
+    const tip = document.createElement('div'); tip.className = 'hmtip'; tip.hidden = true; el.appendChild(tip);
+    const ctx = cv.getContext('2d');
+    let D = null; // {grid, H (array, NaN = not measured yet), outline: [[x,y]...][], ref}
+    const cam = { yaw: -0.5, pitch: 0.95, zoom: 1, px: 0, py: 0, ex: null, top: false };
+    let W = 0, Hh = 0, dpr = 1, proj = null, dirty = true, pts2 = [];
+
+    function size() {
+      const r = el.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+      const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+      if (w !== W || h !== Hh || cv.width !== Math.round(w * dpr)) { W = w; Hh = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    }
+    function range() {
+      const v = D.H.filter(isFinite);
+      if (!v.length) return { mn: 0, mx: 0 };
+      return { mn: Math.min(...v), mx: Math.max(...v) };
+    }
+    function autoEx() {
+      const g = D.grid, { mn, mx } = range(), span = Math.max(g.dx * (g.nx - 1), g.dy * (g.ny - 1));
+      return mx - mn > 1e-6 ? Math.min(2000, Math.max(1, span * 0.18 / (mx - mn))) : 50;
+    }
+    function setup() {
+      const g = D.grid, cx = g.x0 + g.dx * (g.nx - 1) / 2, cy = g.y0 + g.dy * (g.ny - 1) / 2;
+      const span = Math.max(g.dx * (g.nx - 1), g.dy * (g.ny - 1), 1);
+      const { mn, mx } = range(), mid = (mn + mx) / 2, ex = cam.ex || autoEx();
+      const yaw = cam.top ? 0 : cam.yaw, pitch = cam.top ? 0 : cam.pitch;
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const s = Math.min(W, Hh) * 0.78 / span * cam.zoom;
+      const ox = W / 2 + cam.px, oy = Hh / 2 + cam.py;
+      // orthographic: turn around Z (yaw), tilt back (pitch); third value = depth for drawing far parts first
+      proj = (x, y, h) => { const X = x - cx, Y = y - cy, Z = (isFinite(h) ? h - mid : 0) * ex; const x1 = X * cyw - Y * syw, y1 = X * syw + Y * cyw; return [ox + x1 * s, oy - (y1 * cp + Z * sp) * s, y1 * sp - Z * cp]; };
+      return { ex, mn, mx };
+    }
+    function hAt(x, y) {
+      const g = D.grid; let fx = (x - g.x0) / g.dx, fy = (y - g.y0) / g.dy;
+      fx = Math.min(Math.max(fx, 0), g.nx - 1); fy = Math.min(Math.max(fy, 0), g.ny - 1);
+      const i = Math.min(Math.floor(fx), g.nx - 2), j = Math.min(Math.floor(fy), g.ny - 2), tx = fx - i, ty = fy - j, n = g.nx, H = D.H;
+      return (1 - tx) * (1 - ty) * H[j * n + i] + tx * (1 - ty) * H[j * n + i + 1] + (1 - tx) * ty * H[(j + 1) * n + i] + tx * ty * H[(j + 1) * n + i + 1];
+    }
+    function draw() {
+      size(); dirty = false;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#0d1418'; ctx.fillRect(0, 0, W, Hh);
+      pts2 = [];
+      if (!D || !D.grid) return;
+      const g = D.grid, { ex, mn, mx } = setup(), rg = mx - mn || 1;
+      const complete = D.H.every(isFinite);
+      // the flat plane under the mesh, with the board outline on it
+      const zFloor = mn;
+      const corners = [[g.x0, g.y0], [g.x0 + g.dx * (g.nx - 1), g.y0], [g.x0 + g.dx * (g.nx - 1), g.y0 + g.dy * (g.ny - 1)], [g.x0, g.y0 + g.dy * (g.ny - 1)]].map(p => proj(p[0], p[1], complete ? zFloor : NaN));
+      ctx.fillStyle = '#16232a'; ctx.beginPath(); corners.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+      if (complete) {
+        // surface: small quads, far ones first
+        const sub = Math.max(1, Math.min(6, Math.floor(60 / Math.max(g.nx, g.ny))));
+        const nx = (g.nx - 1) * sub, ny = (g.ny - 1) * sub, X = [], Y = [];
+        for (let i = 0; i <= nx; i++) X.push(g.x0 + g.dx * i / sub);
+        for (let j = 0; j <= ny; j++) Y.push(g.y0 + g.dy * j / sub);
+        const V = []; for (let j = 0; j <= ny; j++) { const row = []; for (let i = 0; i <= nx; i++) { const h = hAt(X[i], Y[j]); row.push([proj(X[i], Y[j], h), h]); } V.push(row); }
+        const quads = [];
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+          const a = V[j][i], b = V[j][i + 1], c = V[j + 1][i + 1], d = V[j + 1][i];
+          quads.push({ p: [a[0], b[0], c[0], d[0]], h: (a[1] + b[1] + c[1] + d[1]) / 4, z: (a[0][2] + b[0][2] + c[0][2] + d[0][2]) / 4, edge: (i % sub === 0) || (j % sub === 0) });
+        }
+        quads.sort((q, r) => r.z - q.z);
+        ctx.lineJoin = 'round';
+        for (const q of quads) {
+          ctx.beginPath(); q.p.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+          ctx.fillStyle = colour((q.h - mn) / rg); ctx.fill();
+          ctx.strokeStyle = colour((q.h - mn) / rg); ctx.lineWidth = 0.6; ctx.stroke();
+        }
+        // probe grid lines
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1;
+        for (let j = 0; j < g.ny; j++) { ctx.beginPath(); for (let i = 0; i <= nx; i++) { const p = V[j * sub][i][0]; i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); }
+        for (let i = 0; i < g.nx; i++) { ctx.beginPath(); for (let j = 0; j <= ny; j++) { const p = V[j][i * sub][0]; j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); }
+      }
+      // board outline, following the surface
+      if (D.outline) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6; ctx.setLineDash(complete ? [] : [5, 4]);
+        for (const loop of D.outline) {
+          if (loop.length < 2) continue; ctx.beginPath();
+          const step = 1.5;
+          for (let k = 0; k <= loop.length; k++) {
+            const a = loop[k % loop.length], b = loop[(k + 1) % loop.length];
+            const n = k === loop.length ? 1 : Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+            for (let s = 0; s < n; s++) {
+              const x = a[0] + (b[0] - a[0]) * s / n, y = a[1] + (b[1] - a[1]) * s / n, p = proj(x, y, complete ? hAt(x, y) : NaN);
+              (k || s) ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+      // probe points
+      g.pts.forEach((p, k) => {
+        const h = D.H[p.iy * g.nx + p.ix], q = proj(p.x, p.y, h);
+        pts2.push({ q, p, h, k });
+        ctx.beginPath(); ctx.arc(q[0], q[1], isFinite(h) ? 3.2 : 2.6, 0, Math.PI * 2);
+        if (isFinite(h)) { ctx.fillStyle = complete ? '#fff' : colour((h - mn) / rg); ctx.fill(); ctx.strokeStyle = '#0d1418'; ctx.lineWidth = 1; ctx.stroke(); }
+        else { ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+        if (D.current === k) { ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, Math.PI * 2); ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2; ctx.stroke(); }
+      });
+      // colour scale
+      const bx = W - 64, by = 70, bh = Math.min(260, Hh - 150);
+      if (bh > 60 && isFinite(mn) && D.H.some(isFinite)) {
+        for (let k = 0; k < bh; k++) { ctx.fillStyle = colour(1 - k / bh); ctx.fillRect(bx, by + k, 16, 1.5); }
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.strokeRect(bx + 0.5, by + 0.5, 16, bh);
+        ctx.fillStyle = '#dfe8ec'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right';
+        const lab = (v) => (v >= 0 ? '+' : '') + v.toFixed(3);
+        ctx.fillText(lab(mx), bx - 6, by + 10); ctx.fillText(lab((mn + mx) / 2), bx - 6, by + bh / 2 + 4); ctx.fillText(lab(mn), bx - 6, by + bh);
+        ctx.textAlign = 'center'; ctx.fillText('mm', bx + 8, by - 10);
+      }
+      ctx.textAlign = 'left'; ctx.fillStyle = '#9fb0b8'; ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('Height ×' + (ex >= 100 ? Math.round(ex) : ex.toFixed(ex < 10 ? 1 : 0)) + ' · values relative to the first point (Z0)', 14, Hh - 14);
+    }
+    let raf = 0;
+    function req() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (!el.hidden && el.offsetParent !== null) draw(); }); }
+
+    // mouse: drag to turn, Shift or wheel-drag to pan, wheel to zoom, double wheel press for the 3D view
+    let drag = null, midLast = 0;
+    cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+    cv.addEventListener('pointerdown', e => {
+      if (e.button === 1) { const now = performance.now(); if (now - midLast < 400) { midLast = 0; view3d(); return; } midLast = now; }
+      cv.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, px: cam.px, py: cam.py, pan: e.shiftKey || e.button === 1 || e.button === 2 };
+    });
+    cv.addEventListener('pointermove', e => {
+      if (drag) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (drag.pan) { cam.px = drag.px + dx; cam.py = drag.py + dy; }
+        else { if (cam.top && Math.hypot(dx, dy) > 3) cam.top = false; cam.yaw = drag.yaw + dx * 0.008; cam.pitch = Math.max(0, Math.min(1.45, drag.pitch - dy * 0.006)); }
+        req(); tip.hidden = true; return;
+      }
+      // hover: value of the nearest probe point
+      const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      let best = null, bd = 14;
+      for (const p of pts2) { const d = Math.hypot(p.q[0] - mx, p.q[1] - my); if (d < bd) { bd = d; best = p; } }
+      if (best) {
+        tip.hidden = false; tip.style.left = (best.q[0] + 12) + 'px'; tip.style.top = (best.q[1] - 10) + 'px';
+        tip.textContent = 'Point ' + (best.k + 1) + ' · X ' + best.p.x.toFixed(1) + ' Y ' + best.p.y.toFixed(1) + ' · ' + (isFinite(best.h) ? (best.h >= 0 ? '+' : '') + best.h.toFixed(3) + ' mm' : 'not measured yet');
+      } else tip.hidden = true;
+    });
+    cv.addEventListener('pointerup', () => { drag = null; });
+    cv.addEventListener('pointerleave', () => { tip.hidden = true; });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.3, Math.min(8, cam.zoom * Math.exp(-e.deltaY * 0.0015))); req(); }, { passive: false });
+    function view3d() { cam.top = false; cam.yaw = -0.5; cam.pitch = 0.95; cam.zoom = 1; cam.px = cam.py = 0; req(); }
+    window.addEventListener('resize', req);
+
+    return {
+      setData(d) { D = d; req(); },
+      view(v) { if (v === 'top') { cam.top = true; cam.zoom = 1; cam.px = cam.py = 0; } else view3d(); req(); },
+      setEx(v) { cam.ex = v; req(); }, autoEx: () => (D && D.grid ? autoEx() : 50),
+      redraw: req,
+    };
+  }
+  root.PCBHMAP = { create, colour };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+// pcbcam-link.py, offered as a download by the Height map tab
+window.PCBCAM_LINK_PY = String.raw`#!/usr/bin/env python3
+"""PCB CAM Link - lets the PCB CAM page talk to a Pocket NC.
+
+The Pocket NC only accepts control connections from pages it serves itself.
+This small program runs on your computer, opens PCB CAM at
+http://localhost:8642 and passes the page's messages on to the machine
+(ws://<machine>:8000/websocket/), presenting them as the machine's own page.
+
+Use:  put this file next to PCB-CAM.html and run it (double-click, or
+      "python3 pcbcam-link.py"). Your browser opens PCB CAM.
+Needs: Python 3.7 or newer. Nothing else to install.
+Stop:  close this window or press Ctrl+C.
+
+It listens only on this computer (127.0.0.1) and only passes messages to
+the machine address the page asks for.
+"""
+import base64, hashlib, json, os, re, socket, sys, threading, urllib.request, webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+PORT = 8642
+VERSION = "2"
+HERE = os.path.dirname(os.path.abspath(__file__))
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+HOST_RE = re.compile(r"^[A-Za-z0-9.\-]{1,253}$")
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css",
+         ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".md": "text/plain; charset=utf-8"}
+
+
+def json_str(v):
+    return json.dumps(v)
+
+
+def start_page():
+    for name in ("PCB-CAM.html", "index.html"):
+        if os.path.isfile(os.path.join(HERE, name)):
+            return name
+    return None
+
+
+def pipe(src, dst):
+    try:
+        while True:
+            data = src.recv(65536)
+            if not data:
+                break
+            dst.sendall(data)
+    except OSError:
+        pass
+    finally:
+        for s in (src, dst):
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "PCBCAMLink/" + VERSION
+
+    def log_message(self, fmt, *args):
+        pass  # quiet
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/link-info":
+            body = ('{"pcbcamLink": %s}' % VERSION).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if url.path == "/machine-ui-scan":
+            return self.ui_scan(parse_qs(url.query))
+        if url.path == "/machine-check":
+            return self.check(parse_qs(url.query))
+        if url.path == "/machine" and self.headers.get("Upgrade", "").lower() == "websocket":
+            return self.relay(parse_qs(url.query))
+        self.serve_file(url.path)
+
+    def serve_file(self, path):
+        name = path.lstrip("/") or start_page()
+        if not name:
+            msg = b"<h1>PCB CAM Link</h1><p>Put PCB-CAM.html in the same folder as pcbcam-link.py and reload.</p>"
+            self.send_response(404)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(msg)))
+            self.end_headers()
+            self.wfile.write(msg)
+            return
+        full = os.path.realpath(os.path.join(HERE, name))
+        if not full.startswith(os.path.realpath(HERE) + os.sep) or not os.path.isfile(full):
+            self.send_error(404)
+            return
+        with open(full, "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", TYPES.get(os.path.splitext(full)[1].lower(), "application/octet-stream"))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def check(self, q):
+        # lets the page tell "machine not reachable" apart from "machine refused"
+        host = (q.get("host") or ["192.168.7.2"])[0]
+        port = int((q.get("port") or ["8000"])[0])
+        ok, err = False, ""
+        if HOST_RE.match(host):
+            try:
+                socket.create_connection((host, port), timeout=3).close()
+                ok = True
+            except OSError as e:
+                err = str(e)
+        else:
+            err = "bad address"
+        body = ('{"reachable": %s, "error": %s}' % ("true" if ok else "false", json_str(err))).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def ui_scan(self, q):
+        # reads the machine's own interface (its web page and scripts) and lists the commands it sends,
+        # so PCB CAM can be matched to this machine's software. Read only: nothing is sent to the machine.
+        host = (q.get("host") or ["192.168.7.2"])[0]
+        out = {"ok": False, "scripts": [], "commands": [], "snippets": [], "error": ""}
+        if not HOST_RE.match(host):
+            out["error"] = "bad address"
+        else:
+            def get(path):
+                return urllib.request.urlopen("http://%s%s" % (host, path), timeout=10).read().decode("utf8", "replace")
+            try:
+                html = get("/")
+                texts = [html]
+                for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', html)[:20]:
+                    if src.startswith("http"):
+                        continue
+                    path = src if src.startswith("/") else "/" + src
+                    try:
+                        texts.append(get(path))
+                        out["scripts"].append(path)
+                    except Exception as e:
+                        out["scripts"].append(path + " (" + str(e) + ")")
+                cmds, snips = set(), []
+                for t in texts:
+                    cmds.update(re.findall(r'["\']([a-z][a-z0-9_]*(?:_cmd|_async|_chunk|upload|_open|_file|_run)[a-z0-9_]*)["\']', t))
+                # most telling first; skip the 3D library and the command list itself
+                pats = [r"file_upload_finalize|fileUpload\.finalize|FINALIZE", r"checksum", r"md5|sha-?256|sha-?1\b|crypto\.subtle|crc32",
+                        r"readAs(?:Text|ArrayBuffer|DataURL|BinaryString)", r"file_upload_chunk|file_upload_init", r"program_open_cmd|cycle_start_cmd"]
+                for pat in pats:
+                    count = 0
+                    for t in texts:
+                        for m in re.finditer(pat, t, re.I):
+                            sn = t[max(0, m.start() - 260): m.start() + 380].replace("\n", " ")
+                            if "THREE" in sn or "WebGL" in sn or "paramTypes" in sn or any(sn[240:320] in x for x in snips):
+                                continue
+                            snips.append(sn)
+                            count += 1
+                            if count >= 6:
+                                break
+                        if count >= 6:
+                            break
+                out["commands"] = sorted(cmds)
+                out["snippets"] = snips
+                out["ok"] = True
+            except Exception as e:
+                out["error"] = str(e)
+        body = json.dumps(out).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def relay(self, q):
+        host = (q.get("host") or ["192.168.7.2"])[0]
+        port = int((q.get("port") or ["8000"])[0])
+        key = self.headers.get("Sec-WebSocket-Key")
+        if not HOST_RE.match(host) or not key or not (1 <= port <= 65535):
+            self.send_error(400)
+            return
+        # 1. open the connection to the machine, as the machine's own page would
+        try:
+            up = socket.create_connection((host, port), timeout=5)
+        except OSError as e:
+            self.send_error(502, "Cannot reach the machine at %s:%d (%s)" % (host, port, e))
+            return
+        ukey = base64.b64encode(os.urandom(16)).decode()
+        req = ("GET /websocket/ HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+               "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: linuxcnc\r\n"
+               "Origin: http://%s\r\n\r\n") % (host, port, ukey, host)
+        up.sendall(req.encode())
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            chunk = up.recv(4096)
+            if not chunk:
+                break
+            buf += chunk
+            if len(buf) > 65536:
+                break
+        head, _, rest = buf.partition(b"\r\n\r\n")
+        if not head.startswith(b"HTTP/1.1 101"):
+            up.close()
+            status = head.split(b"\r\n", 1)[0].decode(errors="replace") or "no reply"
+            self.send_error(502, "The machine refused the connection: " + status)
+            return
+        up.settimeout(None)
+        # 2. accept the page's connection
+        accept = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+        lines = ["HTTP/1.1 101 Switching Protocols", "Upgrade: websocket", "Connection: Upgrade", "Sec-WebSocket-Accept: " + accept]
+        if "linuxcnc" in self.headers.get("Sec-WebSocket-Protocol", ""):
+            lines.append("Sec-WebSocket-Protocol: linuxcnc")
+        self.wfile.write(("\r\n".join(lines) + "\r\n\r\n").encode())
+        self.wfile.flush()
+        down = self.connection
+        if rest:
+            down.sendall(rest)
+        print("Connected to the machine at %s:%d" % (host, port))
+        # 3. pass the frames through unchanged in both directions
+        t = threading.Thread(target=pipe, args=(up, down), daemon=True)
+        t.start()
+        pipe(down, up)
+        t.join(2)
+        print("Machine connection closed")
+        self.close_connection = True
+
+
+def main():
+    port = PORT
+    if len(sys.argv) > 1 and sys.argv[1].isdigit():
+        port = int(sys.argv[1])
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        print("Port %d is busy: PCB CAM Link may already be running. Opening the browser." % port)
+        webbrowser.open("http://localhost:%d/" % port)
+        return
+    srv.daemon_threads = True
+    url = "http://localhost:%d/" % port
+    page = start_page()
+    print("PCB CAM Link is running at " + url)
+    if not page:
+        print("Warning: PCB-CAM.html is not in this folder: " + HERE)
+    print("Keep this window open while you use the machine link. Ctrl+C to stop.")
+    if "--no-browser" not in sys.argv:
+        webbrowser.open(url)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
+`;
+
+</script>
+<script>
 {
 const $ = (id) => document.getElementById(id);
 // Setup sections: all closed at start, only one open at a time
@@ -10454,10 +11634,10 @@ const MACHINES = {
 // ---------- tool library (Tools tab), kept in this browser
 const LIB_KEY = 'pcbcam-tools-v1';
 const LIB_DEF = [
-  { id: 'v30', type: 'v', dia: 0.1, angle: 30, toolNo: 1, rpm: 30000, feed: 200, plunge: 50, name: '' },
-  { id: 'em03', type: 'flat', dia: 0.3, flute: 1, toolNo: 20, rpm: 20000, feed: 150, plunge: 30, step: 0.1, name: '' },
-  { id: 'em08', type: 'flat', dia: 0.8, flute: 3, toolNo: 11, rpm: 30000, feed: 150, plunge: 50, step: 0.3, name: '' },
-  { id: 'em10', type: 'flat', dia: 1.0, flute: 4, toolNo: 10, rpm: 20000, feed: 150, plunge: 40, step: 0.4, name: '' },
+  { id: 'v30', type: 'v', dia: 0.1, angle: 30, toolNo: 1, rpm: 30000, feed: 200, plunge: 50, slowZ: 1, slowFeed: 300, name: '' },
+  { id: 'em03', type: 'flat', dia: 0.3, flute: 1, toolNo: 20, rpm: 20000, feed: 150, plunge: 30, step: 0.1, slowZ: 1, slowFeed: 300, name: '' },
+  { id: 'em08', type: 'flat', dia: 0.8, flute: 3, toolNo: 11, rpm: 30000, feed: 150, plunge: 50, step: 0.3, slowZ: 1, slowFeed: 300, name: '' },
+  { id: 'em10', type: 'flat', dia: 1.0, flute: 4, toolNo: 10, rpm: 20000, feed: 150, plunge: 40, step: 0.4, slowZ: 1, slowFeed: 300, name: '' },
   { id: 'd08', type: 'drill', dia: 0.8, flute: 6, toolNo: 2, rpm: 20000, plunge: 60, name: '' },
   { id: 'd10', type: 'drill', dia: 1.0, flute: 8, toolNo: 3, rpm: 20000, plunge: 60, name: '' },
   { id: 'd12', type: 'drill', dia: 1.2, flute: 8, toolNo: 4, rpm: 20000, plunge: 60, name: '' },
@@ -10465,6 +11645,8 @@ const LIB_DEF = [
 let lib = null, libFresh = false;
 try { const s = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); if (Array.isArray(s)) lib = s.filter(t => t && t.id && /^(v|flat|drill)$/.test(t.type)); } catch (e) {}
 if (!lib) { lib = LIB_DEF.map(t => Object.assign({}, t)); libFresh = true; }
+// tools saved before the two-speed plunge: 1 mm at 300 mm/min
+lib.forEach(t => { if (t.type !== 'drill' && t.slowZ === undefined) { t.slowZ = 1; t.slowFeed = 300; } });
 function saveLib() { try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch (e) {} }
 const libGet = (id) => (id && lib.find(t => t.id === id)) || null;
 const fmt = (v) => String(+(+v || 0).toFixed(3));
@@ -10472,7 +11654,8 @@ function libDesc(t, long) {
   const kind = t.type === 'v' ? 'V-bit ' + fmt(t.angle) + '°, tip ' + fmt(t.dia) + ' mm' : t.type === 'drill' ? 'Drill Ø' + fmt(t.dia) + ' mm' : 'End mill Ø' + fmt(t.dia) + ' mm';
   let s = (t.name ? t.name + ' — ' : '') + kind;
   if (long) s += ' · T' + t.toolNo + ' · ' + t.rpm + ' RPM' + (t.type !== 'drill' ? ' · feed ' + t.feed + ' mm/min' : '') + ' · ' + (t.type === 'drill' ? 'drilling feed ' : 'plunge ') + t.plunge + ' mm/min' +
-    (t.flute && t.type !== 'v' ? ' · flutes ' + fmt(t.flute) + ' mm' : '') + (t.type === 'flat' && t.step ? ' · ' + fmt(t.step) + ' mm per pass' : '');
+    (t.flute && t.type !== 'v' ? ' · flutes ' + fmt(t.flute) + ' mm' : '') + (t.type === 'flat' && t.step ? ' · ' + fmt(t.step) + ' mm per pass' : '') +
+    (t.type !== 'drill' && t.slowZ > 0 && t.slowFeed > 0 ? ' · fast plunge to ' + fmt(t.slowZ) + ' mm at ' + t.slowFeed + ' mm/min' : '');
   return s;
 }
 const TYPE_ORDER = { v: 0, flat: 1, drill: 2 };
@@ -10492,8 +11675,8 @@ function smallestMill() {
   return ms.find(t => !t.flute || t.flute >= need) || ms[0] || null;
 }
 // what the tool is comes only from Tools; speeds, feeds and depths can be changed per job
-const MASK_ID = [['maskTip', 'dia'], ['maskAngle', 'angle'], ['maskToolNo', 'toolNo']], MASK_PROC = [['maskRpm', 'rpm'], ['maskFeed', 'feed'], ['maskPlunge', 'plunge']];
-const CUT_ID = [['cutTool', 'dia'], ['cutToolNo', 'toolNo']], CUT_PROC = [['cutRpm', 'rpm'], ['cutFeed', 'feed'], ['cutPlunge', 'plunge'], ['cutStep', 'step']];
+const MASK_ID = [['maskTip', 'dia'], ['maskAngle', 'angle'], ['maskToolNo', 'toolNo']], MASK_PROC = [['maskRpm', 'rpm'], ['maskFeed', 'feed'], ['maskPlunge', 'plunge'], ['maskSlowZ', 'slowZ'], ['maskSlowFeed', 'slowFeed']];
+const CUT_ID = [['cutTool', 'dia'], ['cutToolNo', 'toolNo']], CUT_PROC = [['cutRpm', 'rpm'], ['cutFeed', 'feed'], ['cutPlunge', 'plunge'], ['cutStep', 'step'], ['cutSlowZ', 'slowZ'], ['cutSlowFeed', 'slowFeed']];
 const MASK_MAP = MASK_ID.concat(MASK_PROC), CUT_MAP = CUT_ID.concat(CUT_PROC);
 function applyLib(map, t) { for (const [id, k] of map) if (t[k] !== undefined && t[k] !== null && t[k] !== '') $(id).value = t[k]; }
 function libDiffers(map, t, obj) { return map.some(([id, k]) => t[k] !== undefined && t[k] !== '' && +(obj ? obj[id] : $(id).value) !== +t[k]); }
@@ -10533,9 +11716,9 @@ $('maskLib').value = libMatch($('maskType').value, parseFloat($('maskTip').value
 $('cutLib').value = libMatch('flat', parseFloat($('cutTool').value)); libTitle($('cutLib'));
 renderDrillLib();
 
-const NUM = ['maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
+const NUM = ['maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
 const CHK = ['cutClear','maskOn','stockOn','cutHelix','drillTip','drillCanned','helix','alOn','toolChange','zeroAB','doIso','millLarge','doCutout'];
-const SEL = ['maskLib','cutLib','maskType','clearFinish','drillCycle','holeMode','machine','alMode','origin','clearMode','climb','drillBits'];
+const SEL = ['pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','holeMode','machine','alMode','origin','clearMode','climb','drillBits'];
 const KEY = 'pcbcam-settings-v1';
 const defaults = {};
 NUM.concat(SEL).forEach(k => defaults[k] = $(k).value);
@@ -10551,7 +11734,7 @@ const show = {};
 
 // ---------- isolation tools
 const TOOL_COLORS = ['#38c8f0', '#b18cff', '#ff9f43', '#7bed9f', '#ff6b81'];
-const DEF_TOOL = { lib: 'v30', type: 'v', tip: 0.1, angle: 30, depth: 0.07, toolNo: 1, rpm: 30000, feed: 200, plunge: 50 };
+const DEF_TOOL = { lib: 'v30', slowZ: 1, slowFeed: 300, type: 'v', tip: 0.1, angle: 30, depth: 0.07, toolNo: 1, rpm: 30000, feed: 200, plunge: 50 };
 let tools = [Object.assign({}, DEF_TOOL)];
 const tWidth = (t) => t.type === 'v' ? t.tip + 2 * t.depth * Math.tan(t.angle / 2 * Math.PI / 180) : t.tip;
 function toolColor(i) {
@@ -10562,7 +11745,7 @@ function toolColor(i) {
 function toolLine(t) {
   const lt = libGet(t.lib);
   if (!lt) return '<b>Pick a tool.</b> Add it in the Tools tab if it is not in the list.';
-  const sp = libDiffers([['rpm', 'rpm'], ['feed', 'feed'], ['plunge', 'plunge']], lt, t);
+  const sp = libDiffers([['rpm', 'rpm'], ['feed', 'feed'], ['plunge', 'plunge'], ['slowZ', 'slowZ'], ['slowFeed', 'slowFeed']], lt, t);
   return esc(libDesc(lt)) + ' · T' + lt.toolNo + ' · cut width ' + tWidth(t).toFixed(3) + ' mm' + (sp ? ' · <b>speeds changed for this job</b> <button type="button" class="linkbtn" data-reiso="' + tools.indexOf(t) + '">Use the tool’s values</button>' : '');
 }
 function renderTools() {
@@ -10574,6 +11757,7 @@ function renderTools() {
     (tools.length > 1 ? '<button type="button" data-rm="' + i + '">Remove</button>' : '') + '</div><div class="grid">' +
     '<label class="full">Tool<select data-t="' + i + '" data-k="lib" title="' + esc(lt ? libDesc(lt, true) : 'Pick a tool') + '">' + libOptions(['v', 'flat'], t.lib) + '</select></label>' +
     f(i, 'depth', 'Cut depth (mm)', 0.01, t.depth) + f(i, 'rpm', 'Spindle (RPM)', 1000, t.rpm) + f(i, 'feed', 'Feed (mm/min)', 10, t.feed) + f(i, 'plunge', 'Plunge (mm/min)', 5, t.plunge) +
+    f(i, 'slowZ', 'Fast plunge to (mm above Z0)', 0.1, t.slowZ) + f(i, 'slowFeed', 'Fast plunge feed (mm/min)', 50, t.slowFeed) +
     '</div><div class="w" id="t' + i + '_w">' + toolLine(t) + '</div></div>';
   }).join('');
 }
@@ -10581,7 +11765,7 @@ $('toolList').addEventListener('input', e => {
   const el = e.target, i = +el.dataset.t, k = el.dataset.k; if (isNaN(i) || !k) return;
   if (k === 'lib') { // take everything from the chosen tool; the fields stay editable
     const lt = libGet(el.value), t = tools[i]; t.lib = el.value;
-    if (lt) { const was = t.type; Object.assign(t, { type: lt.type === 'v' ? 'v' : 'flat', tip: lt.dia, angle: lt.angle || t.angle, toolNo: lt.toolNo, rpm: lt.rpm, feed: lt.feed, plunge: lt.plunge }); if (t.type !== was) t.depth = t.type === 'v' ? 0.07 : 0.1; }
+    if (lt) { const was = t.type; Object.assign(t, { type: lt.type === 'v' ? 'v' : 'flat', tip: lt.dia, angle: lt.angle || t.angle, toolNo: lt.toolNo, rpm: lt.rpm, feed: lt.feed, plunge: lt.plunge, slowZ: lt.slowZ, slowFeed: lt.slowFeed }); if (t.type !== was) t.depth = t.type === 'v' ? 0.07 : 0.1; }
     renderTools(); return;
   }
   tools[i][k] = parseFloat(el.value) || 0;
@@ -10589,7 +11773,7 @@ $('toolList').addEventListener('input', e => {
 });
 $('toolList').addEventListener('click', e => {
   const r = e.target.closest('[data-reiso]');
-  if (r) { const t = tools[+r.dataset.reiso], lt = t && libGet(t.lib); if (lt) { Object.assign(t, { rpm: lt.rpm, feed: lt.feed, plunge: lt.plunge }); renderTools(); save(); updateCalc(); recompute(); } return; }
+  if (r) { const t = tools[+r.dataset.reiso], lt = t && libGet(t.lib); if (lt) { Object.assign(t, { rpm: lt.rpm, feed: lt.feed, plunge: lt.plunge, slowZ: lt.slowZ, slowFeed: lt.slowFeed }); renderTools(); save(); updateCalc(); recompute(); } return; }
   const b = e.target.closest('[data-rm]'); if (!b) return;
   tools.splice(+b.dataset.rm, 1); renderTools(); save(); updateCalc(); recompute();
 });
@@ -10598,7 +11782,7 @@ $('addTool').addEventListener('click', () => {
   // next clearing tool: the smallest end mill from Tools that is not used yet (0.5 mm or more)
   const used = new Set(tools.map(t => t.lib)), mills = lib.filter(t => t.type === 'flat' && !used.has(t.id)).sort((a, b) => a.dia - b.dia);
   const lt = mills.find(t => t.dia >= 0.5) || mills[0];
-  if (lt) tools.push({ lib: lt.id, type: 'flat', tip: lt.dia, angle: 30, depth: 0.1, toolNo: lt.toolNo, rpm: lt.rpm, feed: lt.feed, plunge: lt.plunge });
+  if (lt) tools.push({ lib: lt.id, type: 'flat', tip: lt.dia, angle: 30, depth: 0.1, toolNo: lt.toolNo, rpm: lt.rpm, feed: lt.feed, plunge: lt.plunge, slowZ: lt.slowZ, slowFeed: lt.slowFeed });
   else tools.push({ type: 'flat', tip: tools.length === 1 ? 0.8 : 2, angle: 30, depth: 0.1, toolNo: Math.max(...tools.map(t => t.toolNo), parseInt($('cutToolNo').value) || 10) + 1, rpm: t0.rpm, feed: Math.round(t0.feed * 0.75), plunge: t0.plunge });
   if ($('clearMode').value === 'edges') $('clearMode').value = 'band';
   renderTools(); save(); updateCalc(); recompute();
@@ -10616,6 +11800,7 @@ function applySettings(o) {
   else if (o.isoTip !== undefined) tools = [Object.assign({}, DEF_TOOL, { type: o.isoType || 'v', tip: +o.isoTip, angle: +o.isoAngle || 30, depth: +o.isoDepth || 0.07, toolNo: +o.isoToolNo || 1, rpm: +o.isoRpm || 30000, feed: +o.isoFeed || 200, plunge: +o.isoPlunge || 50 })];
   else if (o === defaults) tools = [Object.assign({}, DEF_TOOL)];
   tools.forEach(t => { if (t.lib === undefined) t.lib = libMatch(t.type, t.tip); }); // settings from before the Tools tab
+  tools.forEach(t => { if (t.slowZ === undefined) { const lt = libGet(t.lib); t.slowZ = lt && lt.slowZ !== undefined ? lt.slowZ : 1; t.slowFeed = lt && lt.slowFeed !== undefined ? lt.slowFeed : 300; } });
   renderTools();
   NUM.concat(SEL).forEach(k => { if (o[k] !== undefined) $(k).value = o[k]; });
   CHK.forEach(k => { if (o[k] !== undefined) $(k).checked = o[k]; });
@@ -10636,7 +11821,7 @@ function opts() {
   const isoTools = tools.map((t, i) => {
     const w = t.type === 'v' ? t.tip + 2 * t.depth * Math.tan(t.angle / 2 * Math.PI / 180) : t.tip;
     const desc = (t.type === 'v' ? 'V-bit ' + t.angle + ' deg, tip ' + t.tip + ' mm' : 'end mill ' + t.tip + ' mm') + ', width ' + w.toFixed(3) + ' mm';
-    return { type: t.type, tip: t.tip, angle: t.angle, depth: t.depth, width: w, rpm: t.rpm, feed: t.feed || 100, plunge: t.plunge || 30, toolNo: t.toolNo, desc, idx: i };
+    return { type: t.type, tip: t.tip, angle: t.angle, depth: t.depth, width: w, rpm: t.rpm, feed: t.feed || 100, plunge: t.plunge || 30, slowZ: Math.max(0, +t.slowZ || 0), slowFeed: +t.slowFeed || 0, toolNo: t.toolNo, desc, idx: i };
   });
   const fine = isoTools.reduce((a, b) => b.width < a.width ? b : a, isoTools[0]);
   const isoWidth = fine.width, dep = fine.depth, ang = fine.angle, tip = fine.tip;
@@ -10644,22 +11829,26 @@ function opts() {
   return {
     dialect: M.dialect, ext: M.ext, pocket: !!M.pocket, rapidFeed: n('rapidFeed') || 1000,
     alOn: $('alOn').checked, alInline: $('alMode').value === 'inline' && M.dialect === 'linuxcnc',
-    probeSpacing: n('probeSpacing') || 10, probeFeed: n('probeFeed') || 50, probeDepth: Math.abs(n('probeDepth')) || 2, probeClear: Math.abs(n('probeClear')) || 1,
+    probeSpacing: n('probeSpacing') || 10, probeFeed: n('probeFeed') || 50, probeDepth: Math.abs(n('probeDepth')) || 1, probeClear: Math.abs(n('probeClear')) || 1, probeSearch: Math.abs(n('probeSearch')) || 15,
     doIso: $('doIso').checked, isoWidth, isoPasses: Math.max(1, Math.round(n('isoPasses'))), isoOverlap: Math.min(0.9, Math.max(0, n('isoOverlap') / 100)),
     climb: $('climb').value === '1', mirror: side === 'bottom', origin: $('origin').value, margin: n('margin'),
     doCutout: $('doCutout').checked, cutTool: n('cutTool') || 1,
     drillBits: $('drillBits').value.split(/[,;\s]+/).map(parseFloat).filter(v => v > 0), millLarge: $('millLarge').checked || $('holeMode').value === 'millAll', holeMode: $('holeMode').value, drillCycle: $('drillCycle').value, drillRetract: n('drillRetract'), drillDwell: n('drillDwell'), drillPeck: n('drillPeck') || 0.5, drillChip: n('drillChip') || 0.2, drillTip: $('drillTip').checked, drillCanned: $('drillCanned').checked, helix: $('helix').checked, helixPitch: n('helixPitch') || 0.3,
-    safeZ: n('safeZ'), travelZ: n('travelZ'), dwell: n('dwell'),
+    safeZ: n('safeZ'), travelZ: n('travelZ'), dwell: n('dwell'), cutFast: { z: Math.max(0, n('cutSlowZ')), f: n('cutSlowFeed') || 0 },
     isoDepth: dep, isoFeed: fine.feed, isoPlunge: fine.plunge, isoRpm: fine.rpm, isoToolNo: fine.toolNo, isoToolDesc: fine.desc,
     maskOn: $('maskOn').checked, maskOverlap: n('maskOverlap') / 100,
     maskTool: (() => { const ty = $('maskType').value, tp = n('maskTip') || 0.3, an = n('maskAngle') || 30, dp = n('maskDepth') || 0.03, w = ty === 'v' ? tp + 2 * dp * Math.tan(an / 2 * Math.PI / 180) : tp;
-      return { type: ty, tip: tp, angle: an, depth: dp, width: w, rpm: n('maskRpm'), feed: n('maskFeed') || 100, plunge: n('maskPlunge') || 30, toolNo: Math.round(n('maskToolNo')), desc: (ty === 'v' ? 'V-bit ' + an + ' deg, tip ' + tp + ' mm' : 'end mill ' + tp + ' mm') + ', width ' + w.toFixed(3) + ' mm' }; })(),
+      return { type: ty, tip: tp, angle: an, depth: dp, width: w, rpm: n('maskRpm'), feed: n('maskFeed') || 100, plunge: n('maskPlunge') || 30, slowZ: Math.max(0, n('maskSlowZ')), slowFeed: n('maskSlowFeed') || 0, toolNo: Math.round(n('maskToolNo')), desc: (ty === 'v' ? 'V-bit ' + an + ' deg, tip ' + tp + ' mm' : 'end mill ' + tp + ' mm') + ', width ' + w.toFixed(3) + ' mm' }; })(),
+    // end mills for slots: the Tools list; the cutout end mill keeps this job's Setup values
+    slotMills: lib.filter(t => t.type === 'flat' && t.dia > 0).map(t => t.id === $('cutLib').value
+      ? { id: t.id, dia: t.dia, toolNo: Math.round(n('cutToolNo')) || t.toolNo, rpm: n('cutRpm') || t.rpm, feed: n('cutFeed') || t.feed, plunge: n('cutPlunge') || t.plunge, step: n('cutStep') || t.step, slowZ: Math.max(0, n('cutSlowZ')), slowFeed: n('cutSlowFeed') || 0 }
+      : { id: t.id, dia: t.dia, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, step: t.step, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0 }),
     drillMap, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
     isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked, cutClear: $('cutClear').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
     drillDepth: n('drillDepth'), drillPlunge: n('drillPlunge') || 30, drillRpm: n('drillRpm'), drillToolNo: Math.round(n('drillToolNo')),
     cutToolNo: Math.round(n('cutToolNo')), cutRpm: n('cutRpm'), boardThick: n('boardThick'), cutExtra: n('cutExtra'), cutStep: n('cutStep') || 0.3,
     cutFeed: n('cutFeed') || 100, cutPlunge: n('cutPlunge') || 20, tabs: Math.max(0, Math.round(n('tabs'))), tabHeight: n('tabHeight'), tabWidth: n('tabWidth'),
-    toolChange: $('toolChange').checked, zeroAB: $('zeroAB').checked,
+    toolChange: $('toolChange').checked, zeroAB: $('zeroAB').checked, aAngle: parseFloat($('aAngle').value), bAngle: parseFloat($('bAngle').value),
   };
 }
 function updateMachineUI() {
@@ -10675,7 +11864,9 @@ function updateMachineUI() {
   $('lRapid').style.display = M.dialect === 'marlin' ? '' : 'none';
   $('lTool').style.display = M.dialect === 'linuxcnc' ? '' : 'none';
   $('lAB').style.display = M.pocket ? '' : 'none';
+  document.querySelectorAll('.lab2').forEach(e => e.style.display = M.pocket && $('zeroAB').checked ? '' : 'none');
   $('alPnc').style.display = M.pocket ? '' : 'none';
+  document.querySelectorAll('.pncOnly').forEach(e => e.style.display = M.pocket ? '' : 'none');
   const inl = $('alMode').querySelector('option[value=inline]');
   inl.disabled = M.dialect !== 'linuxcnc';
   if (inl.disabled && $('alMode').value === 'inline') $('alMode').value = 'paste';
@@ -10853,8 +12044,8 @@ function run(refit) {
     if (grid) {
       if (o.alInline) level = { grid, inline: true };
       else {
-        const pg = PCBCAM.gcodeProbe(grid, o);
-        outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_probe' + ext, title: 'Probe the height map', tool: 'first isolation cutter as probe (' + firstTool.desc.replace(' deg', '°').replace(/, width.*$/, '') + ') · spindle off · ' + pg.count + ' points', time: pg.count * (o.probeClear * 2 + 1) / o.probeFeed + 0.5, text: pg.text, toolSpec: isoSpec });
+        const pg = PCBCAM.gcodeProbe(grid, o, firstTool.toolNo, (firstTool.desc || '').replace(/, width.*$/, ''));
+        outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_probe' + ext, title: 'Probe the height map', tool: (o.dialect === 'linuxcnc' && o.toolChange && firstTool.toolNo > 0 ? 'T' + firstTool.toolNo + ' · ' : '') + 'first isolation cutter as probe (' + firstTool.desc.replace(' deg', '°').replace(/, width.*$/, '') + ') · spindle off · ' + pg.count + ' points', time: pg.count * (o.probeClear * 2 + 1) / o.probeFeed + 0.5, text: pg.text, toolSpec: isoSpec });
         level = probeLevel(grid);
       }
     }
@@ -10879,6 +12070,7 @@ function run(refit) {
       const g = PCBCAM.gcodeVScore(job, vo, vt);
       outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_vscore' + ext, title: 'V-score lines', tool: (o.dialect === 'linuxcnc' ? 'T' + vt.toolNo + ' · ' : '') + vt.desc.replace(' deg', '°') + ' · ' + g.count + ' lines, ' + vo.vscoreDepth + ' mm deep' + (vt.type !== 'v' ? ' (use a V-bit for clean scores)' : ''), time: g.time, text: g.text, toolSpec: specOf(vt) });
     }
+    (job.slotOps || []).forEach(grp => { const m = grp.mill, g = PCBCAM.gcodeSlots(grp, o); outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_slots_' + m.dia + 'mm' + ext, title: 'Slots · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + g.count + (g.count === 1 ? ' slot' : ' slots') + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); });
     if (o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = PCBCAM.gcodeCut(job, o); outputs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + ' laps' : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
     build2d(o);
     if (refit || !view.fitted) fit();
@@ -10890,6 +12082,8 @@ function run(refit) {
   ['top','bottom','edge'].forEach(r => { if (files.filter(f => f.role === r).length > 1) errs.push('More than one file is set as “' + ROLES[r] + '”. Only the first is used.'); });
   const warns = errs.concat(job ? job.warnings : []);
   updateAlStatus(o);
+  if (curTab === 'hm') hmUpdate();
+  if (curTab === 'mc') mcRenderOps();
   if (job && o.pocket && ((job.stock ? job.stock.w : job.bbox.w) > 110 || (job.stock ? job.stock.h : job.bbox.h) > 120)) warns.push('The ' + (job.stock ? 'stock' : 'board') + ' (' + (job.stock ? job.stock.w : job.bbox.w).toFixed(1) + ' × ' + (job.stock ? job.stock.h : job.bbox.h).toFixed(1) + ' mm) exceeds the Pocket NC travel (X 115.5 / Y 128.3 mm).');
   const errsJ = job && job.errors ? job.errors : [];
   $('warn').style.display = warns.length || errsJ.length ? 'block' : 'none';
@@ -10919,16 +12113,18 @@ function renderMap() {
   const cut = parseFloat($('cutTool').value) || 1;
   const rows = job.mapInfo.map(m => {
     const cur = drillMap[m.key] || 'auto';
-    const autoTxt = m.auto === 'mill' ? 'end mill (helix)' : 'Ø' + m.auto + ' drill';
+    const em = (v) => { const t = libGet(String(v).slice(3)); return t ? 'end mill Ø' + t.dia + ' mm' + (t.toolNo ? ' (T' + t.toolNo + ')' : '') : 'end mill'; };
+    const autoTxt = m.auto === 'mill' ? 'end mill (helix)' : m.auto === 'none' ? 'no end mill fits, left out' : String(m.auto).startsWith('em:') ? em(m.auto) : 'Ø' + m.auto + ' drill';
     let opts = '<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>Automatic: ' + autoTxt + '</option>';
-    for (const bt of bits) opts += '<option value="' + bt + '"' + (String(cur) === String(bt) ? ' selected' : '') + '>Drill Ø' + bt + ' mm' + (bt < m.d - 0.05 ? ' (smaller)' : bt > m.d + 0.05 ? ' (bigger)' : '') + '</option>';
+    if (m.slot) lib.filter(t => t.type === 'flat' && t.dia > 0).sort((p, q) => p.dia - q.dia).forEach(t => { opts += '<option value="em:' + esc(t.id) + '"' + (cur === 'em:' + t.id ? ' selected' : '') + '>' + esc(em('em:' + t.id)) + (t.dia > m.d + 0.005 ? ' (wider than the slot)' : '') + '</option>'; });
+    else for (const bt of bits) opts += '<option value="' + bt + '"' + (String(cur) === String(bt) ? ' selected' : '') + '>Drill Ø' + bt + ' mm' + (bt < m.d - 0.05 ? ' (smaller)' : bt > m.d + 0.05 ? ' (bigger)' : '') + '</option>';
     if (!m.slot && m.fits) opts += '<option value="mill"' + (cur === 'mill' ? ' selected' : '') + '>End mill Ø' + cut + ' mm (helix)</option>';
     opts += '<option value="skip"' + (cur === 'skip' ? ' selected' : '') + '>Skip these</option>';
-    const flag = !m.exact && !m.chosen ? '<span class="flag">no exact drill</span>' : '';
+    const flag = m.slot && m.auto === 'none' && !m.chosen ? '<span class="flag">no end mill fits</span>' : !m.exact && !m.chosen ? '<span class="flag">no exact drill</span>' : '';
     return '<tr' + (!m.exact && !m.chosen ? ' class="miss"' : '') + '><td>Ø' + esc(+m.d.toFixed(3)) + ' mm' + (m.slot ? ' slot' : '') + flag + '</td><td>' + m.count + '</td><td><select data-key="' + esc(m.key) + '" aria-label="Bit for ' + esc(m.key) + ' mm holes">' + opts + '</select></td></tr>';
   });
   $('map').innerHTML = '<table class="dmap"><thead><tr><th>Hole in design</th><th>Count</th><th>Made with</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' +
-    '<p class="note">For plated holes the drill can be up to about 0.1 mm bigger; a smaller drill means leads may not fit.</p>';
+    '<p class="note">For plated holes the drill can be up to about 0.1 mm bigger; a smaller drill means leads may not fit.' + (job.mapInfo.some(m => m.slot) ? ' Slots are always milled with an end mill from Tools (a drill bit must not cut sideways): the widest one that fits the slot, in its own file before the cutout.' : '') + '</p>';
 }
 $('map').addEventListener('change', e => {
   const k = e.target.dataset.key; if (!k) return;
@@ -10980,7 +12176,7 @@ function build2d(o) {
     board: mkPath(job.board, true), copper: mkPath(job.copper, true), iso: mkPath(job.iso.loops, true), narrow: mkPath(job.iso.narrow, true), residual: mkPath(job.iso.residual || [], true), leftover: mkPath(job.iso.leftover || [], true),
     stock: job.stock, boardPos: job.boardPos, tabs: job.tabs || [], maskP: job.maskOp && job.maskOp.loops.length ? mkPath(job.maskOp.loops, true) : null, maskW: o.maskTool ? o.maskTool.width : 0.3, vs: job.vscores || [],
     ops: job.iso.ops.map(op => ({ path: mkPath(op.loops, true), w: op.tool.width, color: toolColor(op.tool.idx === undefined ? 0 : op.tool.idx) })),
-    drill, cut: mkPath(job.cutLoops.map(c => c.pts).concat(job.millCircles.map(c => c.pts)), true), isoW: o.isoWidth, cutW: o.cutTool,
+    drill, cut: (() => { const p = mkPath(job.cutLoops.map(c => c.pts).concat(job.millCircles.map(c => c.pts)), true); for (const g of job.slotOps || []) for (const sl of g.slots) for (const q of sl.paths) p.addPath(mkPath([q.pts], !q.open)); return p; })(), isoW: o.isoWidth, cutW: o.cutTool,
     bounds: (() => { let a = [Infinity, Infinity, -Infinity, -Infinity]; const add = (L) => L.forEach(p => p.forEach(q => { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); })); add(job.board); add(job.copper); add(job.cutLoops.map(c => c.pts)); if (job.stock) { const s = job.stock; add([[[s.x0, s.y0], [s.x0 + s.w, s.y0 + s.h]]]); } if (a[0] === Infinity) a = [0, 0, 10, 10]; return a; })(),
   };
 }
@@ -11351,11 +12547,15 @@ function setTab(t, i) {
   curTab = t;
   $('toolsView').hidden = t !== 'tools'; $('tabTools').setAttribute('aria-selected', String(t === 'tools'));
   $('setupView').hidden = t !== 'setup'; $('simView').hidden = t !== 'sim'; $('boardView').hidden = t !== 'board'; $('panelView').hidden = t !== 'panel';
+  $('hmView').hidden = t !== 'hm'; $('tabHm').setAttribute('aria-selected', String(t === 'hm'));
+  $('mcView').hidden = t !== 'mc'; $('tabMc').setAttribute('aria-selected', String(t === 'mc'));
   $('tabPanel').setAttribute('aria-selected', String(t === 'panel'));
   $('tabSetup').setAttribute('aria-selected', String(t === 'setup')); $('tabSim').setAttribute('aria-selected', String(t === 'sim')); $('tabBoard').setAttribute('aria-selected', String(t === 'board'));
   if (t === 'sim' && sim) { requestAnimationFrame(() => { sim.show(i); $('simView').focus({ preventScroll: true }); }); }
   else if (t === 'board' && brd) { requestAnimationFrame(() => { updateBoard(); brd.show(); }); }
   else if (t === 'tools') { renderLib(); }
+  else if (t === 'hm') { requestAnimationFrame(hmUpdate); mcPollStart(); }
+  else if (t === 'mc') { mcRenderOps(); mcLinkUi(); mcPollStart(); }
   else if (t === 'panel') { requestAnimationFrame(() => { pnResize(); if (!pnView.fitted) pnFitView(); pnDraw(); }); }
   else { draw(); }
 }
@@ -11364,6 +12564,346 @@ $('tabBoard').addEventListener('click', () => setTab('board'));
 $('tabPanel').addEventListener('click', () => setTab('panel'));
 $('tabSim').addEventListener('click', () => setTab('sim'));
 $('tabTools').addEventListener('click', () => setTab('tools'));
+$('tabHm').addEventListener('click', () => setTab('hm'));
+// ---------- Height map tab and the Pocket NC link
+let hm = null, hmLive = null, hmBusy = false;
+const mc = { st: null, polling: false, run: null, queue: null, step: 1, log: [], lastMsg: '', arm: null, busy: false };
+const link = PNCLINK.create({ onState: () => { hmLinkUi(); mcLinkUi(); } });
+function hmLinkUi() {
+  const L = link.state, on = L.state === 'on';
+  const pv = on && mc.st ? mc.st.probe_val : undefined;
+  $('hmProbeIn').hidden = pv === undefined; $('hmProbeHint').hidden = pv === undefined || hmBusy;
+  if (pv !== undefined) { $('hmProbeIn').dataset.s = pv ? 'connecting' : 'on'; $('hmProbeIn').querySelector('span').textContent = 'Probe input: ' + (pv ? 'contact' : 'open'); }
+  $('hmLamp').dataset.s = hmBusy ? 'probing' : on ? 'on' : 'off';
+  $('hmLampText').textContent = hmBusy ? 'Probing…' : on ? L.message : 'Not connected';
+  $('hmGoMc').hidden = on;
+  const running = mcRunning();
+  $('hmProbe').disabled = !(on && grid && !hmBusy && !running);
+  $('hmProbe').hidden = hmBusy; $('hmStop').hidden = !hmBusy;
+}
+$('hmGoMc').addEventListener('click', () => setTab('mc'));
+function hmStats(g, H) {
+  const P = [];
+  g.pts.forEach(p => { const v = H[p.iy * g.nx + p.ix]; if (isFinite(v)) P.push([p.x, p.y, v]); });
+  if (!P.length) return null;
+  const zs = P.map(p => p[2]), mn = Math.min(...zs), mx = Math.max(...zs);
+  let tilt = null, bow = null;
+  if (P.length >= 3) { // least-squares plane z = a + b x + c y
+    let n = 0, sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0;
+    for (const [x, y, z] of P) { n++; sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; }
+    const A = [[n, sx, sy], [sx, sxx, sxy], [sy, sxy, syy]], B = [sz, sxz, syz];
+    const det = (M) => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+    const d = det(A);
+    if (Math.abs(d) > 1e-9) {
+      const col = (k) => A.map((r, i) => r.map((v, j) => j === k ? B[i] : v));
+      const a = det(col(0)) / d, b = det(col(1)) / d, c = det(col(2)) / d;
+      const res = P.map(([x, y, z]) => z - (a + b * x + c * y));
+      tilt = { x: b * 100, y: c * 100 }; bow = Math.max(...res) - Math.min(...res);
+    }
+  }
+  return { n: P.length, mn, mx, range: mx - mn, tilt, bow };
+}
+const sgn = (v, d) => (v >= 0 ? '+' : '') + v.toFixed(d === undefined ? 3 : d);
+function hmUpdate() {
+  if (!hm && $('hmStage')) hm = PCBHMAP.create($('hmStage'));
+  const M = MACHINES[$('machine').value] || {};
+  $('hmLinkBox').hidden = !M.pocket; $('hmOther').hidden = !!M.pocket;
+  const o = opts();
+  $('hmGridInfo').textContent = grid ? grid.nx + ' × ' + grid.ny + ' = ' + grid.pts.length + ' points, every ' + grid.dx.toFixed(1) + ' × ' + grid.dy.toFixed(1) + ' mm, at ' + o.probeFeed + ' mm/min, up to ' + o.probeDepth + ' mm down. Change these in Setup → Autoleveling.' : (o.alOn ? 'Load your board in Setup first: the probe points cover its copper.' : 'Turn on Autoleveling in Setup to get probe points.');
+  const src = hmLive ? hmLive : (level && level.H ? { grid: level.grid, H: level.H } : null);
+  let empty = '';
+  if (!grid && !src) empty = 'No probe points yet. Load your board in Setup with Autoleveling on.';
+  else if (!src) empty = $('alMode').value === 'inline' && M.dialect === 'linuxcnc' ? 'No heights here yet: in “Inside the isolation file” mode the machine keeps them to itself. Probe from here, or paste results in Setup → Autoleveling.' : 'No heights yet. Probe from here, or paste the probe results in Setup → Autoleveling.';
+  $('hmEmpty').textContent = empty; $('hmEmpty').hidden = !empty;
+  const g = src ? src.grid : grid;
+  if (hm) hm.setData(g ? { grid: g, H: src ? src.H : new Array(g.nx * g.ny).fill(NaN), outline: job ? job.board : null, current: hmLive ? hmLive.current : -1 } : null);
+  // numbers
+  const st = src && hmStats(src.grid, src.H);
+  if (!st) $('hmStats').innerHTML = 'No measurements yet.';
+  else {
+    const dep = o.isoDepth || 0.07;
+    let s = '<div class="hmstats"><span>Points</span><b>' + st.n + ' of ' + src.grid.pts.length + '</b><span>Lowest</span><b>' + sgn(st.mn) + ' mm</b><span>Highest</span><b>' + sgn(st.mx) + ' mm</b><span>Highest − lowest</span><b>' + st.range.toFixed(3) + ' mm</b>';
+    if (st.tilt) s += '<span>Tilt along X</span><b>' + sgn(st.tilt.x, 2) + ' mm / 100 mm</b><span>Tilt along Y</span><b>' + sgn(st.tilt.y, 2) + ' mm / 100 mm</b><span>Bow (tilt removed)</span><b>' + st.bow.toFixed(3) + ' mm</b>';
+    s += '</div>';
+    if (!hmLive) s += '<p class="note" style="margin-top:8px">' + (st.range > dep ? 'The copper varies more than your cut depth (' + dep + ' mm). Without leveling, some places would not be isolated and others cut too deep.' : 'The copper varies less than your cut depth (' + dep + ' mm).') + (probe && probe.at ? ' Measured ' + new Date(probe.at).toLocaleString() + '.' : '') + '</p>';
+    $('hmStats').innerHTML = s;
+  }
+  hmLinkUi();
+}
+$('hmProbe').addEventListener('click', () => {
+  $('hmCkZ').innerHTML = $('hmUseZ0').checked ? '<b>Z0 on the copper</b>, set with this same cutter. It lifts to ' + (opts().probeClear + 0.5) + ' mm, goes to the first point and probes from there' : '<b>Cutter a few mm above the copper</b> (Machine tab → Move). It moves to the first point at this height, goes straight down until it touches, and sets Z0 there';
+  $('hmCheck').hidden = false; $('hmProbe').disabled = true; $('hmResult').innerHTML = '';
+});
+$('hmCancel').addEventListener('click', () => { $('hmCheck').hidden = true; hmLinkUi(); });
+$('hmStop').addEventListener('click', () => { link.stop(); });
+$('hmStart').addEventListener('click', async () => {
+  $('hmCheck').hidden = true;
+  const g = grid, o = Object.assign(opts(), { useZ0: $('hmUseZ0').checked }); if (!g) return;
+  hmBusy = true; hmLive = { grid: g, H: new Array(g.nx * g.ny).fill(NaN), current: 0 };
+  $('hmProgWrap').hidden = false; $('hmProg').style.width = '0%'; $('hmProgText').textContent = 'Moving to the first point…'; $('hmResult').innerHTML = '';
+  hmUpdate();
+  try {
+    const res = await link.probe(g, o, (k, z, out) => {
+      const p = g.pts[k]; hmLive.H[p.iy * g.nx + p.ix] = z - out[0].z; hmLive.current = k + 1;
+      $('hmProg').style.width = ((k + 1) / g.pts.length * 100).toFixed(1) + '%';
+      $('hmProgText').textContent = 'Point ' + (k + 1) + ' of ' + g.pts.length + ' · ' + sgn(z - out[0].z) + ' mm';
+      hmUpdate();
+    }, (t) => mcLog(t));
+    // same format as LinuxCNC's probe results file, so it goes through the usual autoleveling path
+    const text = '(PCB CAM: probed from the app, ' + new Date().toLocaleString() + ')\n' + res.map(r => r.x.toFixed(4) + ' ' + r.y.toFixed(4) + ' ' + r.z.toFixed(4)).join('\n') + '\n';
+    $('alMode').value = 'paste'; probe = { text, sig: g.sig, at: Date.now() }; $('probeText').value = text; saveProbe();
+    hmLive = null; save(); updateCalc(); recompute();
+    $('hmResult').innerHTML = '<div class="hmbox" style="border-color:#1d6b3c;background:#0f2a1f"><b>Done.</b> ' + res.length + ' points measured. Autoleveling now uses these heights, and the isolation files in Setup follow this surface. Run them without moving the board. Each file sets Z0 again at the first point with its own cutter, so keep the clip ready.</div>';
+  } catch (e) {
+    const byUser = e.message === 'Probing stopped.';
+    $('hmResult').innerHTML = '<div class="hmbox err"><b>' + (byUser ? 'Stopped.' : 'Probing stopped.') + '</b> ' + (byUser ? 'The machine stopped where it was.' : esc(e.message) + (/[.!?]$/.test(e.message) ? '' : '.')) + ' Autoleveling was not changed. Raise Z before you move X or Y.</div>';
+  } finally {
+    hmBusy = false; $('hmProgWrap').hidden = true; hmUpdate();
+  }
+});
+window.addEventListener('beforeunload', e => { if (hmBusy) { e.preventDefault(); e.returnValue = ''; } });
+// height exaggeration: slider on a log scale, or automatic
+const exFrom = (v) => Math.exp(Math.log(1) + (Math.log(2000) - Math.log(1)) * v / 100), exTo = (e) => Math.round(100 * Math.log(e) / Math.log(2000));
+$('hmEx').addEventListener('input', () => { if (hm) hm.setEx(exFrom(+$('hmEx').value)); });
+$('hmExAuto').addEventListener('click', () => { if (!hm) return; hm.setEx(null); $('hmEx').value = exTo(hm.autoEx()); });
+document.querySelectorAll('[data-hv]').forEach(b => b.addEventListener('click', () => hm && hm.view(b.dataset.hv)));
+// ---------- Machine tab: connection, manual control and running the operations
+$('tabMc').addEventListener('click', () => setTab('mc'));
+const AX = ['X', 'Y', 'Z', 'A', 'B'];
+function mcLog(t, err) {
+  const d = new Date(), ts = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+  mc.log.push({ t: ts + '  ' + t, err }); if (mc.log.length > 60) mc.log.shift();
+  $('mcLog').innerHTML = mc.log.map(l => '<div' + (l.err ? ' class="e"' : '') + '>' + esc(l.t) + '</div>').join('');
+  $('mcLog').scrollTop = 1e9;
+}
+function mcRunning() { return !!(mc.run && !mc.run.done); }
+function mcLinkUi() {
+  const L = link.state, on = L.state === 'on';
+  $('mcLamp').dataset.s = L.state === 'connecting' ? 'connecting' : on ? 'on' : L.state === 'error' || L.state === 'needlink' ? 'error' : 'off';
+  $('mcLampText').textContent = on ? L.message : L.state === 'connecting' ? L.message : L.state === 'needlink' ? 'Needs PCB CAM Link' : 'Not connected';
+  $('mcConnect').hidden = on; $('mcDisconnect').hidden = !on; $('mcConnect').disabled = L.state === 'connecting';
+  let m = '';
+  if (L.state === 'error') m = '<div class="hmbox err" style="margin-top:8px">' + esc(L.message) + '</div>';
+  else if (L.state === 'needlink') m = '<div class="hmbox warn" style="margin-top:8px"><b>One more step on this computer</b><p style="margin:6px 0">The Pocket NC only takes commands from its own pages, so this page talks to it through a small helper program.</p><ol style="margin:0;padding-left:18px"><li>Put <b>pcbcam-link.py</b> and the offline <b>PCB-CAM.html</b> in one folder.</li><li>Run pcbcam-link.py (needs Python 3). PCB CAM opens at <b>http://localhost:8642</b> with the link working.</li><li>Connect from there.</li></ol><div class="btnrow" style="margin-top:8px"><button class="btn" type="button" id="mcGetLink">Download pcbcam-link.py</button></div></div>';
+  $('mcLinkMsg').innerHTML = m;
+  const g = $('mcGetLink'); if (g) g.addEventListener('click', () => saveFile({ file: 'pcbcam-link.py', text: window.PCBCAM_LINK_PY || '' }));
+  $('mcCtl').hidden = !on;
+  mcControlsUi();
+}
+// what may be pressed right now
+function mcControlsUi() {
+  const on = link.state.state === 'on', st = mc.st || {};
+  const machineOn = st.task_state === 4, homed = mcHomed(st), idle = st.interp_state === 1 && !mcRunning() && !hmBusy && !mc.busy;
+  const can = on && machineOn && homed && idle;
+  document.querySelectorAll('#mcJog button, .zbtns button, #mcGoZero, #mcToolBtn, #mcSpOn').forEach(b => b.disabled = !can);
+  $('tzGo').disabled = !can || !!(st.probe_val); $('tzGo').title = st.probe_val ? 'The probe input shows contact: lift the cutter off the board first' : '';
+  $('mcSpOff').disabled = !(on && machineOn && !mc.busy && !mcRunning());
+  $('mcOn').disabled = !on || machineOn || mc.busy; $('mcHome').disabled = !on || !machineOn || !idle;
+  $('mcRunAll').disabled = !(on && machineOn && homed && idle && outputs.length);
+  $('mcRunAll').hidden = mcRunning() || !!mc.queue; $('mcStopAll').hidden = !(mcRunning() || mc.queue);
+  document.querySelectorAll('[data-play]').forEach(b => { b.disabled = !(on && machineOn && homed && idle); });
+}
+function mcHomed(st) { const h = st.homed; return Array.isArray(h) ? h.slice(0, 5).every(v => !!v) : !!h; }
+function mcRenderStatus() {
+  const st = mc.st; if (!st) return;
+  const ts = { 1: ['E-stop', 'bad'], 2: ['Off', 'mid'], 3: ['Off', 'mid'], 4: ['On', 'ok'] }[st.task_state] || ['?', ''];
+  const homedArr = Array.isArray(st.homed) ? st.homed.slice(0, 5) : null;
+  const hom = mcHomed(st) ? ['Homed', 'ok'] : ['Not homed' + (homedArr ? ': ' + AX.filter((a, i) => !homedArr[i]).join(' ') : ''), 'bad'];
+  const ip = { 1: ['Idle', ''], 2: ['Running', 'mid'], 3: ['Paused', 'mid'], 4: ['Running', 'mid'] }[st.interp_state] || ['', ''];
+  const chips = [ts, hom, ip];
+  if (st.spindle_speed) chips.push(['Spindle ' + Math.round(Math.abs(st.spindle_speed)) + ' RPM', 'mid']);
+  if (st.probe_val !== undefined) chips.push([st.probe_val ? 'Probe input: CONTACT' : 'Probe input: open', st.probe_val ? 'mid' : '']);
+  $('mcChips').innerHTML = chips.filter(c => c[0]).map(c => '<span class="' + c[1] + '">' + esc(c[0]) + '</span>').join('');
+  const P = st.actual_position || [], G = st.g5x_offset || [], G2 = st.g92_offset || [], T = st.tool_offset;
+  const tz = Array.isArray(T) ? +T[2] || 0 : +T || 0;
+  $('mcDro').innerHTML = AX.map((a, i) => {
+    const m = +P[i] || 0, w = m - (+G[i] || 0) - (+G2[i] || 0) - (i === 2 ? tz : 0);
+    return '<tr><td>' + a + '</td><td class="w">' + w.toFixed(i < 3 ? 3 : 2) + '</td><td class="m">' + m.toFixed(i < 3 ? 3 : 2) + '</td></tr>';
+  }).join('');
+  $('mcToolNow').textContent = 'In the spindle: ' + (st.tool_in_spindle > 0 ? 'T' + st.tool_in_spindle : 'no tool') + (tz ? ' · length offset ' + tz.toFixed(3) + ' mm' : '');
+  // messages from the machine (errors and (MSG, …) texts)
+  const e = st.error, msg = e && typeof e === 'object' ? String(e.text || e.message || '') : String(e || ''), key = (e && typeof e === 'object' && e.id !== undefined ? e.id + ':' : '') + msg;
+  if (msg && key !== mc.lastKey) { mc.lastKey = key; mc.lastMsg = msg; mcLog('Machine: ' + msg, e && typeof e === 'object' ? e.type === 'error' : /error|fail|limit|exceed/i.test(msg)); }
+  // an error on a line the running file does not have comes from the machine's own routines, most likely M6 (tool length measuring)
+  const ml = msg && msg.match(/line (\d+)/i);
+  if (ml && mc.hintKey !== key && mc.run && +ml[1] > mc.run.total && /limit/i.test(msg)) {
+    mc.hintKey = key;
+    mcLog('Hint: line ' + ml[1] + ' is not in ' + mc.run.file + ' (' + mc.run.total + ' lines). It is in the machine’s own tool-change routine: M6 measures the tool on the tool setter and runs out of Z travel. Either turn off “T… M6 and G43 H…” in Setup → Machine and board and use Touch off Z for every tool, or let the cutter stick out further so the tool setter can reach it.', true);
+  }
+  mcControlsUi();
+}
+let mcPollT = null;
+async function mcPollStart() {
+  if (mc.polling) return; mc.polling = true;
+  try {
+    while (link.state.state === 'on' && (curTab === 'mc' || curTab === 'hm' || mcRunning() || hmBusy)) {
+      try { mc.st = await link.poll(); mcRenderStatus(); mcTrackRun(); if (curTab === 'hm') hmLinkUi(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 300));
+    }
+  } finally { mc.polling = false; }
+}
+$('pncAddr').addEventListener('input', () => save());
+$('mcConnect').addEventListener('click', async () => {
+  save(); const ok = await link.connect($('pncAddr').value);
+  if (ok) { const sv = link.server; mcLog('Connected to ' + link.state.host + (sv.version ? ' · software ' + sv.version : '') + (sv.put ? ' · ' + sv.put.length + ' commands' : '')); mcPollStart(); }
+});
+$('mcDisconnect').addEventListener('click', () => { if (mcRunning() && !confirm('A file is running on the machine. Disconnect anyway? It keeps running there.')) return; link.disconnect(); mc.st = null; mcLog('Disconnected'); });
+// one action at a time; the buttons stay disabled while it runs
+async function mcDo(label, fn) {
+  if (mc.busy) return; mc.busy = true; mcControlsUi();
+  try { await fn(); if (label) mcLog(label); }
+  catch (e) { mcLog((label ? label + ': ' : '') + e.message, true); }
+  finally { mc.busy = false; mcControlsUi(); }
+}
+// everything needed to match this app to the machine's software, for a bug report
+$('mcDetails').addEventListener('click', async () => {
+  let text = link.details() + '\n\nMessages:\n' + mc.log.map(l => l.t).join('\n') + '\n';
+  // with PCB CAM Link: what the machine's own interface sends (read from its web page)
+  try {
+    const j = await (await fetch('/machine-ui-scan?host=' + encodeURIComponent(PNCLINK.hostOf($('pncAddr').value)), { cache: 'no-store' })).json();
+    text += '\nMachine interface scan: ' + (j.ok ? 'ok' : 'failed ' + j.error) + '\nScripts: ' + (j.scripts || []).join(', ') + '\nCommands: ' + (j.commands || []).join(', ') + '\n\nSnippets:\n' + (j.snippets || []).map((s, i) => (i + 1) + ') ' + s).join('\n\n') + '\n';
+  } catch (e) { text += '\n(Machine interface scan needs the new pcbcam-link.py.)\n'; }
+  try { await navigator.clipboard.writeText(text); mcLog('Machine details copied. Paste them in your message.'); }
+  catch (e) { saveFile({ file: 'pcbcam-machine-details.txt', text }); mcLog('Machine details saved as a file.'); }
+});
+$('mcOn').addEventListener('click', () => mcDo('Machine on', () => link.machineOn()));
+$('mcHome').addEventListener('click', () => mcDo('Homed all axes', async () => {
+  mcLog('Homing…'); await link.home(-1);
+  // wait until the machine reports every axis homed
+  const t0 = Date.now(); mcPollStart();
+  while (Date.now() - t0 < 180000) { await new Promise(r => setTimeout(r, 500)); if (mc.st && mcHomed(mc.st)) return; }
+  throw new Error('The machine did not report the axes homed. Check Kinetic Control for a message, or home from there.');
+}));
+$('mcSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; mc.step = +b.dataset.step; $('mcSteps').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('mcJog').addEventListener('click', e => {
+  const b = e.target.closest('[data-jog]'); if (!b) return;
+  const ax = b.dataset.jog[0], d = (b.dataset.jog[1] === '-' ? -1 : 1) * mc.step, f = Math.max(10, +$('mcFeed').value || 600);
+  mcDo('', async () => { await link.mdi('G91 G1 ' + ax + (+d.toFixed(4)) + ' F' + f); await link.mdi('G90'); });
+});
+$('mcSafe').addEventListener('click', () => mcDo('Z to safe Z', () => link.mdi('G90 G0 Z' + (parseFloat($('safeZ').value) || 5))));
+$('mcGoZero').addEventListener('click', () => mcDo('Moved to X0 Y0', async () => { await link.mdi('G90 G0 Z' + (parseFloat($('safeZ').value) || 5)); await link.mdi('G0 X0 Y0'); }));
+document.querySelectorAll('[data-zero]').forEach(b => b.addEventListener('click', () => {
+  const ax = b.dataset.zero.split('');
+  mcDo('Zero set: ' + ax.map(a => a + '0').join(' '), () => link.mdi('G10 L20 P1 ' + ax.map(a => a + '0').join(' ')));
+}));
+$('tzGo').addEventListener('click', () => {
+  const t = { search: +$('tzSearch').value || 15, feed: +$('tzFeed').value || 30, plate: +$('tzPlate').value || 0, lift: Math.max(0, +$('tzLift').value || 0) };
+  $('tzStop').hidden = false; save();
+  mcDo('', async () => {
+    await link.touchOff(t, m => mcLog(m)); $('hmUseZ0').checked = true;
+    const st = mc.st || {}, T = st.tool_offset, tz = Array.isArray(T) ? +T[2] || 0 : +T || 0;
+    mc.z0 = { tool: +st.tool_in_spindle || 0, tlo: tz };
+    mcLog('Z0 belongs to ' + (mc.z0.tool > 0 ? 'T' + mc.z0.tool : 'no loaded tool') + ' (length offset ' + tz.toFixed(3) + ' mm). Files that load another tool need their own Touch off.');
+  }).finally(() => { $('tzStop').hidden = true; });
+});
+$('tzStop').addEventListener('click', () => { link.stop(); mcLog('Touch off stopped', true); });
+$('mcToolBtn').addEventListener('click', () => { const t = Math.max(0, Math.round(+$('mcTool').value || 0)); mcDo('Tool T' + t + ' loaded', async () => { await link.mdi('T' + t + ' M6', 600000); await link.mdi('G43 H' + t); }); });
+$('mcSpOn').addEventListener('click', () => { const r = Math.max(0, Math.round(+$('mcRpm').value || 0)); mcDo('Spindle on, ' + r + ' RPM', () => link.mdi('M3 S' + r)); });
+$('mcSpOff').addEventListener('click', () => mcDo('Spindle off', () => link.mdi('M5')));
+
+// operations
+function mcRenderOps() {
+  const M = MACHINES[$('machine').value] || {};
+  if (!M.pocket) { $('mcOps').innerHTML = '<div class="hmbox">Running files from here works with the Pocket NC. Choose it in Setup → Machine and board.</div>'; $('mcRunAll').disabled = true; return; }
+  if (!outputs.length) { $('mcOps').innerHTML = '<div class="hmbox">No operations yet. Load your board in Setup.</div>'; mcControlsUi(); return; }
+  const r = mc.run;
+  $('mcOps').innerHTML = outputs.map((o, i) => {
+    const mine = r && r.file === o.file, done = mc.doneFiles && mc.doneFiles.has(o.file) && !mine;
+    let status = '', cls = '', btns;
+    if (mine) {
+      status = r.text; cls = r.err ? 'err' : r.done ? 'ok' : '';
+      btns = r.done ? '<button type="button" class="play" data-play="' + i + '" title="Run again">▶</button>' :
+        (r.paused ? '<button type="button" data-resume>Resume</button>' : '<button type="button" data-pause>Pause</button>') + '<button type="button" class="stop" data-stop>Stop</button>';
+    } else { btns = '<button type="button" class="play' + (mc.arm === i ? ' arm' : '') + '" data-play="' + i + '" title="Send to the machine and run">' + (mc.arm === i ? 'Run?' : '▶') + '</button>'; if (done) { status = '✓ Done'; cls = 'ok'; } else if (isProbeFile(o) && level && level.H) { status = 'Heights already measured (Height map). Not needed unless you re-measure.'; cls = 'ok'; } }
+    return '<div class="mcop' + (mine && !r.done ? ' cur' : '') + (done || (mine && r.done && !r.err) ? ' done' : '') + '" data-op="' + i + '"><div class="n">' + o.n + '</div><div><div class="t">' + esc(o.title) + '</div><div class="s">' + esc(o.tool) + ' · ' + (o.time < 1 ? '' : '~') + fmtTime(o.time) + ' · ' + esc(o.file) + '</div>' +
+      (mine && !r.done ? '<div class="mprog"><i style="width:' + (r.prog * 100).toFixed(1) + '%"></i></div>' : '') + (status ? '<div class="ms ' + cls + '">' + esc(status) + '</div>' : '') + '</div><div class="mb">' + btns + '</div></div>';
+  }).join('');
+  mcControlsUi();
+}
+$('mcOps').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]');
+  if (p) {
+    const i = +p.dataset.play;
+    // two clicks: the first one only arms the button
+    if (mc.arm !== i) { mc.arm = i; mcRenderOps(); clearTimeout(mc.armT); mc.armT = setTimeout(() => { mc.arm = null; mcRenderOps(); }, 4000); return; }
+    mc.arm = null; clearTimeout(mc.armT); mc.queue = null;
+    const prev = mc.run; mcRunOp(outputs[i], !!(prev && prev.warnTool && prev.file === outputs[i].file)); return;
+  }
+  if (e.target.closest('[data-pause]')) mcDo('Paused', () => link.pause());
+  if (e.target.closest('[data-resume]')) mcDo('Resumed', async () => { await link.resume(); if (mc.run) { mc.run.paused = false; mc.run.text = 'Running…'; } });
+  if (e.target.closest('[data-stop]')) mcStop();
+});
+async function mcStop() {
+  mc.queue = null; $('mcNext').innerHTML = '';
+  await link.abort(); mcLog('Stopped (abort)', true);
+  if (mc.run && !mc.run.done) { mc.run.done = true; mc.run.err = true; mc.run.text = 'Stopped. Raise Z before moving X or Y.'; }
+  mcRenderOps();
+}
+$('mcStopAll').addEventListener('click', mcStop);
+// the T number a file loads with M6, or 0
+const fileTool = (text) => { const m = text.match(/^\s*T(\d+)\s*M0?6\b/m); return m ? +m[1] : 0; };
+const isProbeFile = (o) => /_probe\.[a-z]+$/i.test(o.file) || /^Probe the height map/.test(o.title);
+async function mcRunOp(o, force) {
+  const ft = fileTool(o.text);
+  if (!force && ft && mc.z0 && mc.z0.tool !== ft) {
+    mc.run = { file: o.file, n: o.n, title: o.title, total: 1, prog: 0, done: true, err: true, warnTool: true,
+      text: 'This file loads T' + ft + ' with its length offset (M6, G43 H' + ft + '), but Z0 was touched off with ' + (mc.z0.tool > 0 ? 'T' + mc.z0.tool : 'no tool loaded') + '. Z0 would be wrong and the probe or the cut can hit the Z limit. Load T' + ft + ' with “Change tool”, Touch off Z, then run. Press ▶ twice to run anyway.' };
+    mcLog(o.n + '. ' + o.title + ': Z0 was set with another tool', true); mc.queue = null; $('mcNext').innerHTML = ''; mcRenderOps(); return;
+  }
+  const lines = o.text.split('\n').length;
+  mc.run = { file: o.file, n: o.n, title: o.title, total: lines, prog: 0, text: 'Sending to the machine…', t0: Date.now(), seen: false, done: false, err: false, paused: false };
+  if (!mc.doneFiles) mc.doneFiles = new Set();
+  mcRenderOps(); mcPollStart();
+  try {
+    const path = await link.upload(o.file, o.text, f => { mc.run.prog = f * 0.05; mc.run.text = 'Sending to the machine… ' + Math.round(f * 100) + '%'; mcRenderOps(); });
+    await link.openProgram(path || o.file);
+    await link.cycleStart();
+    mc.run.text = 'Running…'; mc.run.started = Date.now(); mcLog('Started ' + o.n + '. ' + o.title);
+  } catch (e) {
+    mc.run.done = true; mc.run.err = true; mc.run.text = e.message; mcLog(o.n + '. ' + o.title + ': ' + e.message, true); mc.queue = null;
+  }
+  mcRenderOps();
+}
+// follow the running file from the polled status
+function mcTrackRun() {
+  const r = mc.run, st = mc.st; if (!r || r.done || !r.started || !st) return;
+  const busy = st.interp_state && st.interp_state !== 1;
+  if (busy) r.seen = true;
+  const line = Math.max(+st.motion_line || 0, +st.current_line || 0);
+  if (line) r.prog = Math.min(1, 0.05 + 0.95 * line / r.total);
+  const paused = st.interp_state === 3 || !!st.task_paused;
+  if (paused && !r.paused) { r.paused = true; r.text = 'Paused' + (mc.lastMsg ? ': ' + mc.lastMsg : '') + '. Resume here (or Cycle Start on the machine) to continue.'; mcLog(r.n + '. paused' + (mc.lastMsg ? ': ' + mc.lastMsg : '')); }
+  else if (!paused && r.paused && busy) { r.paused = false; r.text = 'Running…'; }
+  if (!paused && !r.paused) r.text = 'Running… line ' + line + ' of ' + r.total;
+  const finished = (r.seen || Date.now() - r.started > 4000) && st.interp_state === 1;
+  if (finished) {
+    r.done = true;
+    if (st.state === 3) { r.err = true; r.text = 'Stopped with an error' + (mc.lastMsg ? ': ' + mc.lastMsg : '.'); mc.queue = null; mcLog(r.n + '. ' + r.title + ' stopped with an error', true); }
+    else { r.prog = 1; r.text = '✓ Done in ' + fmtTime((Date.now() - r.started) / 60000); mc.doneFiles.add(r.file); mcLog('Finished ' + r.n + '. ' + r.title); mcNextInQueue(); }
+  }
+  mcRenderOps();
+}
+// run all: one after the other, with a check between them (tool change, clip, …)
+$('mcRunAll').addEventListener('click', () => {
+  if (!outputs.length) return;
+  mc.queue = outputs.filter(o => !(isProbeFile(o) && level && level.H)).map(o => o.file);
+  if (outputs.some(o => isProbeFile(o) && level && level.H)) mcLog('Skipping the probe file: the heights are already measured');
+  mcAskNext(true);
+});
+function mcNextInQueue() { if (!mc.queue) return; mc.queue.shift(); if (!mc.queue.length) { mc.queue = null; $('mcNext').innerHTML = '<div class="hmbox" style="border-color:#1d6b3c;background:#0f2a1f">✓ All operations finished.</div>'; return; } mcAskNext(false); }
+function mcAskNext(first) {
+  const o = outputs.find(x => x.file === mc.queue[0]); if (!o) { mc.queue = null; $('mcNext').innerHTML = ''; return; }
+  const ft = fileTool(o.text);
+  $('mcNext').innerHTML = '<div class="mcnext"><b>' + (first ? 'First' : 'Next') + ': ' + o.n + '. ' + esc(o.title) + '</b><div style="margin-top:4px;color:#e9d9a8">' + esc(o.tool) + '.' + (ft ? ' This file loads T' + ft + ': put that cutter in, load it with “Change tool”, then Touch off Z with it.' : ' Put its cutter in and Touch off Z with it.') + '</div><div class="btnrow" style="margin-top:10px"><button class="btn go" type="button" id="mcGoNext">Start ' + o.n + '</button>' + (ft ? '<button class="btn" type="button" id="mcLoadNext">Change tool to T' + ft + '</button>' : '') + '<button class="btn" type="button" id="mcTzNext">Touch off Z</button><button class="btn" type="button" id="mcCancelQ">Stop the list</button></div></div>';
+  if (ft) $('mcLoadNext').addEventListener('click', () => { $('mcTool').value = ft; $('mcToolBtn').click(); });
+  $('mcTzNext').addEventListener('click', () => $('tzGo').click());
+  $('mcGoNext').addEventListener('click', () => { $('mcNext').innerHTML = ''; mcRunOp(o); });
+  $('mcCancelQ').addEventListener('click', () => { mc.queue = null; $('mcNext').innerHTML = ''; mcControlsUi(); });
+  mcControlsUi();
+}
+window.addEventListener('beforeunload', e => { if (mcRunning()) { e.preventDefault(); e.returnValue = ''; } });
+
+
 
 // ---------- settings events
 $('side').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.v); });
@@ -11375,8 +12915,8 @@ $('machine').addEventListener('change', () => {
 // Setup: choosing a tool fills its values (still editable)
 $('maskLib').addEventListener('input', () => { const t = libGet($('maskLib').value); if (t) { $('maskType').value = t.type === 'v' ? 'v' : 'flat'; applyLib(MASK_MAP, t); } libTitle($('maskLib')); });
 $('cutLib').addEventListener('input', () => { const t = libGet($('cutLib').value); if (t) applyLib(CUT_MAP, t); libTitle($('cutLib')); });
-['maskTip', 'maskAngle', 'maskRpm', 'maskFeed', 'maskPlunge', 'maskToolNo'].forEach(id => $(id).addEventListener('input', () => libTitle($('maskLib'))));
-['cutTool', 'cutToolNo', 'cutRpm', 'cutFeed', 'cutPlunge', 'cutStep'].forEach(id => $(id).addEventListener('input', () => libTitle($('cutLib'))));
+['maskTip', 'maskAngle', 'maskRpm', 'maskFeed', 'maskPlunge', 'maskSlowZ', 'maskSlowFeed', 'maskToolNo'].forEach(id => $(id).addEventListener('input', () => libTitle($('maskLib'))));
+['cutTool', 'cutToolNo', 'cutRpm', 'cutFeed', 'cutPlunge', 'cutStep', 'cutSlowZ', 'cutSlowFeed'].forEach(id => $(id).addEventListener('input', () => libTitle($('cutLib'))));
 document.querySelector('aside').addEventListener('click', e => {
   const b = e.target.closest('[data-reapply]'); if (!b) return;
   const s = $(b.dataset.reapply); s.dispatchEvent(new Event('input', { bubbles: true }));
@@ -11401,6 +12941,7 @@ function libFields(t) {
   if (t.type !== 'drill') s += f('feed', 'Feed (mm/min)', 10, t.feed);
   s += f('plunge', t.type === 'drill' ? 'Drilling feed (mm/min)' : 'Plunge (mm/min)', 5, t.plunge);
   if (t.type === 'flat') s += f('step', 'Depth per pass (mm)', 0.05, t.step);
+  if (t.type !== 'drill') s += f('slowZ', 'Fast plunge down to (mm above Z0)', 0.1, t.slowZ) + f('slowFeed', 'Fast plunge feed (mm/min)', 50, t.slowFeed);
   return s;
 }
 function renderLib() {
@@ -11418,7 +12959,7 @@ function libCheck() {
 function libChanged() { renderLibSelects(); renderTools(); renderDrillLib(); save(); updateCalc(); recompute(); }
 // a change in Tools also updates Setup values that were taken from that tool and not changed there
 function libSync(t, old) {
-  const km = { tip: 'dia', angle: 'angle', toolNo: 'toolNo', rpm: 'rpm', feed: 'feed', plunge: 'plunge' };
+  const km = { tip: 'dia', angle: 'angle', toolNo: 'toolNo', rpm: 'rpm', feed: 'feed', plunge: 'plunge', slowZ: 'slowZ', slowFeed: 'slowFeed' };
   tools.forEach(it => { if (it.lib === t.id) for (const ik in km) if (+it[ik] === +old[km[ik]]) it[ik] = t[km[ik]]; });
   tools.forEach(it => { if (it.lib === t.id) Object.assign(it, { type: t.type === 'v' ? 'v' : 'flat', tip: t.dia, angle: t.angle || it.angle, toolNo: t.toolNo }); });
   const fix = (sel, ids, proc) => {
@@ -11445,7 +12986,7 @@ $('libList').addEventListener('click', e => {
 });
 document.querySelectorAll('[data-addt]').forEach(b => b.addEventListener('click', () => {
   const ty = b.dataset.addt;
-  const base = ty === 'v' ? { type: 'v', dia: 0.1, angle: 30, rpm: 30000, feed: 200, plunge: 50 } : ty === 'flat' ? { type: 'flat', dia: 1, flute: 4, rpm: 20000, feed: 150, plunge: 40, step: 0.4 } : { type: 'drill', dia: 1, flute: 8, rpm: 20000, plunge: 60 };
+  const base = ty === 'v' ? { type: 'v', dia: 0.1, angle: 30, rpm: 30000, feed: 200, plunge: 50, slowZ: 1, slowFeed: 300 } : ty === 'flat' ? { type: 'flat', dia: 1, flute: 4, rpm: 20000, feed: 150, plunge: 40, step: 0.4, slowZ: 1, slowFeed: 300 } : { type: 'drill', dia: 1, flute: 8, rpm: 20000, plunge: 60 };
   const id = libAdd(Object.assign(base, { name: '' }));
   saveLib(); renderLib(); libChanged();
   const card = document.querySelector('[data-card="' + id + '"]'); if (card) { card.scrollIntoView({ block: 'center' }); const inp = card.querySelector('[data-k="dia"]'); if (inp) inp.focus(); }
