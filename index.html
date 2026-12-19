@@ -475,6 +475,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 .opttab th{text-align:left;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);padding:6px 8px}
 .opttab td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
 .opttab tr.best td{background:rgba(0,168,107,.12);font-weight:600}
+.opttab tbody tr{cursor:pointer}
+.opttab tbody tr:hover td,.opttab tbody tr:focus td{background:rgba(0,168,107,.2);outline:none}
 .opttab tr.bad td{color:var(--mut)}
 .opttab td.num{white-space:nowrap}
 .optprog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.optprog i{display:block;height:100%;background:var(--em);width:0}
@@ -797,7 +799,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
   </div>
 </section>
 
-<script>
+<script id="js-clipper">
 /*******************************************************************************
  *                                                                              *
  * Author    :  Angus Johnson                                                   *
@@ -8429,7 +8431,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 })();
 
 </script>
-<script>
+<script id="js-core">
 /* PCB CAM core: Gerber/Excellon parsing, isolation/drill/cutout toolpaths, G-code for Pocket NC (LinuxCNC).
    Units internally: mm. Clipper works in integer units of 1/SCALE mm. */
 (function (root, factory) {
@@ -10186,7 +10188,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 });
 
 </script>
-<script>
+<script id="js-sim">
 /* PCB CAM toolpath simulator: parses the generated G-code and animates the tool in an orthographic 3D view. */
 (function () {
   'use strict';
@@ -12371,19 +12373,36 @@ function optCard(t) {
 }
 const cardWidth = (c) => c.type === 'v' ? c.tip + 2 * c.depth * Math.tan(c.angle / 2 * Math.PI / 180) : c.tip;
 const cardName = (c) => 'T' + c.toolNo + ' ' + (c.type === 'v' ? 'V-bit ' + fmt(c.angle) + '°' : 'end mill Ø' + fmt(c.tip));
-function optEval(cards, inp) {
+function optOpts(cards) {
   const o = opts(cards);
-  Object.assign(o, { doCutout: false, maskOn: false, alOn: false, stock: { on: false } });
-  let job;
-  try { job = PCBCAM.computeJob({ copper: inp.copper, edge: inp.edge, drills: [], mask: null }, o); } catch (e) { return { cards, err: e.message }; }
-  if (!job || job.error) return { cards, err: job ? job.error : 'no job' };
-  let time = 0; job.iso.ops.forEach((op, i) => { time += PCBCAM.gcodeIso(job, o, null, i).time; });
-  const used = job.iso.ops.map(op => cards[op.tool.idx]).filter((c, i, a) => a.indexOf(c) === i);
-  const fast = o.clearMode !== 'edges' && o.clearFinish === 'fast';
-  return { cards, used, time, n: used.length, total: time + used.length * (parseFloat($('msChange').value) || 0),
-    narrow: job.iso.narrow.length, residual: job.iso.residual.length, noClear: fast && used.length < 2 };
+  return Object.assign(o, { doCutout: false, maskOn: false, alOn: false, stock: { on: false } });
 }
-function optStart() {
+// one tried set as a table row, from what computeJob + gcodeIso found (in a worker or here)
+function optRow(cards, r) {
+  if (!r || r.err) return { cards, err: r ? r.err : 'no result' };
+  const used = r.idx.map(i => cards[i]).filter((c, i, a) => c && a.indexOf(c) === i);
+  const fast = $('clearMode').value !== 'edges' && $('clearFinish').value === 'fast';
+  return { cards, used, time: r.time, n: used.length, total: r.time + used.length * (parseFloat($('msChange').value) || 0), narrow: r.narrow, residual: r.residual, noClear: fast && used.length < 2 };
+}
+function optEvalHere(input, o) {
+  let job;
+  try { job = PCBCAM.computeJob(input, o); } catch (e) { return { err: e.message }; }
+  if (!job || job.error) return { err: job ? job.error : 'no job' };
+  let time = 0; job.iso.ops.forEach((op, i) => { time += PCBCAM.gcodeIso(job, o, null, i).time; });
+  return { time, idx: job.iso.ops.map(op => op.tool.idx), narrow: job.iso.narrow.length, residual: job.iso.residual.length };
+}
+// several workers, one per spare processor core: the tool sets are tried side by side
+let optPool = null;
+function optWorkers() {
+  if (wOff) return null;
+  if (optPool && optPool.some(w => w.dead)) { optPool.forEach(w => w.terminate()); optPool = null; }
+  if (!optPool) {
+    const n = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
+    try { optPool = Array.from({ length: n }, newWorker); } catch (e) { optPool = null; wOff = true; }
+  }
+  return optPool;
+}
+async function optStart() {
   if (!optOn()) return;
   const key = optKey();
   if (optRun && optRun.key === key) return;
@@ -12392,53 +12411,84 @@ function optStart() {
   const cands = lib.filter(t => (t.type === 'v' || t.type === 'flat') && t.dia > 0).map(optCard);
   if (!cands.length) { optRun = null; optRes = { key, error: 'add V-bits or end mills in Tools first.' }; renderOpt(); return; }
   const mode = $('clearMode').value;
+  const input = { copper: inp.copper, edge: inp.edge, drills: [], mask: null };
   const R = optRun = { key, list: cands.map(c => [c]), i: 0, rows: [], stage: 1 };
-  const step = () => {
-    if (optRun !== R) return;
-    if (optKey() !== key) { optRun = null; optStart(); return; }
-    if (R.i < R.list.length) { R.rows.push(optEval(R.list[R.i], inp)); R.i++; renderOpt(); setTimeout(step, 0); return; }
-    if (R.stage === 1 && mode !== 'edges') {
-      // clearing: bigger end mills in front of each finishing cutter that fits the gaps
-      R.stage = 2;
-      const ok = R.rows.filter(r => !r.err && r.narrow === 0);
-      const fin = ok.length ? ok.map(r => r.cards[0]) : R.rows.filter(r => !r.err).sort((a, b) => a.narrow - b.narrow).slice(0, 1).map(r => r.cards[0]);
-      for (const f of fin) {
-        const rough = cands.filter(c => c.type === 'flat' && cardWidth(c) > cardWidth(f) * 1.4).sort((a, b) => cardWidth(b) - cardWidth(a));
-        rough.forEach(r => R.list.push([r, f]));
-        rough.forEach((r1, i) => rough.slice(i + 1).forEach(r2 => { if (cardWidth(r1) > cardWidth(r2) * 1.4) R.list.push([r1, r2, f]); }));
+  const live = () => optRun === R && optKey() === key;
+  const evalMany = async (sets) => {
+    const pool = optWorkers();
+    let next = 0;
+    const one = async (w) => {
+      while (next < sets.length && live()) {
+        const cs = sets[next++], o = optOpts(cs);
+        let r;
+        if (w) { try { r = await wSend(w, 'evalSet', [input, o]); } catch (err) { r = optEvalHere(input, o); } }
+        else { r = optEvalHere(input, o); await new Promise(res => setTimeout(res, 0)); }
+        if (!live()) return;
+        R.rows.push(optRow(cs, r)); R.i++; renderOpt();
       }
-      setTimeout(step, 0); return;
-    }
-    // done: the quickest set whose finishing cutter fits everywhere
-    const rows = R.rows.filter(r => !r.err);
-    const good = (r) => r.narrow === 0 && !r.noClear;
-    rows.sort((a, b) => (good(b) - good(a)) || (good(a) ? 0 : a.narrow - b.narrow) || (a.total - b.total) || (a.residual - b.residual) || (a.n - b.n));
-    // the same tools can come out of different tries: keep one row per set
-    const seen = new Set(), uniq = rows.filter(r => { const k = r.used.map(c => c.lib).join('+'); if (seen.has(k)) return false; seen.add(k); return true; });
-    const best = uniq[0];
-    optRun = null;
-    optRes = best ? { key, cards: best.used, best, rows: uniq, tried: R.rows.length, ok: good(best) } : { key, error: 'no tool set worked: ' + (R.rows.find(r => r.err) || {}).err };
-    renderOpt(); recompute();
+    };
+    await Promise.all(pool ? pool.map(w => one(w)) : [one(null)]);
   };
-  renderOpt(); setTimeout(step, 0);
+  renderOpt();
+  await evalMany(R.list);
+  if (!live()) { if (optRun === R) { optRun = null; optStart(); } return; }
+  if (mode !== 'edges') {
+    // clearing: bigger end mills in front of each finishing cutter that fits the gaps
+    R.stage = 2;
+    const ok = R.rows.filter(r => !r.err && r.narrow === 0);
+    const fin = ok.length ? ok.map(r => r.cards[0]) : R.rows.filter(r => !r.err).sort((a, b) => a.narrow - b.narrow).slice(0, 1).map(r => r.cards[0]);
+    const more = [];
+    for (const f of fin) {
+      const rough = cands.filter(c => c.type === 'flat' && cardWidth(c) > cardWidth(f) * 1.4).sort((a, b) => cardWidth(b) - cardWidth(a));
+      rough.forEach(r => more.push([r, f]));
+      rough.forEach((r1, i) => rough.slice(i + 1).forEach(r2 => { if (cardWidth(r1) > cardWidth(r2) * 1.4) more.push([r1, r2, f]); }));
+    }
+    R.list = R.list.concat(more); renderOpt();
+    await evalMany(more);
+    if (!live()) { if (optRun === R) { optRun = null; optStart(); } return; }
+  }
+  // done: the quickest set whose finishing cutter fits everywhere
+  const rows = R.rows.filter(r => !r.err);
+  const good = (r) => r.narrow === 0 && !r.noClear;
+  rows.sort((a, b) => (good(b) - good(a)) || (good(a) ? 0 : a.narrow - b.narrow) || (a.total - b.total) || (a.residual - b.residual) || (a.n - b.n));
+  // the same tools can come out of different tries: keep one row per set
+  const seen = new Set(), uniq = rows.filter(r => { const k = r.used.map(c => c.lib).join('+'); if (seen.has(k)) return false; seen.add(k); return true; });
+  const best = uniq[0];
+  optRun = null;
+  optRes = best ? { key, cards: best.used, best, rows: uniq, tried: R.rows.length, ok: good(best), workers: optPool ? optPool.length : 0 } : { key, error: 'no tool set worked: ' + (R.rows.find(r => r.err) || {}).err };
+  renderOpt(); recompute();
 }
 const fmtM = (m) => m < 1 ? Math.max(1, Math.round(m * 60)) + ' s' : fmtTime(m);
 function renderOpt() {
   const el = $('optOut'); if (!el) return;
-  if (!optOn()) { el.innerHTML = '<p class="note" style="margin-top:8px">Off: the isolation tools are the ones you pick in Setup.</p>'; renderOptBox(); return; }
+  const haveRes = optRes && !optRes.error && optRes.rows && optRes.key === optKey();
+  if (!optOn() && !haveRes) { el.innerHTML = '<p class="note" style="margin-top:8px">Off: the isolation tools are the ones you pick in Setup.</p>'; renderOptBox(); return; }
   if (optRun) { const pct = Math.round(100 * optRun.i / Math.max(1, optRun.list.length)); el.innerHTML = '<p class="note" style="margin-top:8px">Comparing tool sets on this board… ' + optRun.i + ' of ' + optRun.list.length + (optRun.stage === 1 ? ' (single tools first)' : '') + '</p><div class="optprog"><i style="width:' + pct + '%"></i></div>'; renderOptBox(); return; }
   if (!optRes || optRes.key !== optKey()) { el.innerHTML = '<p class="note" style="margin-top:8px">Waiting for the board in Setup.</p>'; renderOptBox(); return; }
   if (optRes.error) { el.innerHTML = '<p class="note" style="margin-top:8px">Could not optimize: ' + esc(optRes.error) + '</p>'; renderOptBox(); return; }
   const ch = parseFloat($('msChange').value) || 0;
-  const row = (r) => {
+  const inSetup = (r) => !optOn() && r.used.length === tools.length && r.used.every(c => tools.some(t => t.lib === c.lib));
+  const row = (r, i) => {
     const why = r.narrow ? r.narrow + (r.narrow === 1 ? ' gap' : ' gaps') + ' too narrow for the finishing cutter' : r.noClear ? 'needs a clearing end mill (Fast finish)' : r.residual ? r.residual + ' tiny corners not reached' : '';
-    return '<tr class="' + (r === optRes.best ? 'best' : (r.narrow || r.noClear) ? 'bad' : '') + '"><td>' + r.used.map(c => esc(cardName(c))).join(' + ') + (r === optRes.best ? ' ✓' : '') + '</td><td class="num">' + fmtM(r.time) + '</td><td class="num">' + r.n + ' × ' + fmt(ch) + ' min</td><td class="num"><b>' + fmtM(r.total) + '</b></td><td>' + esc(why) + '</td></tr>';
+    const mark = optOn() ? (r === optRes.best ? ' ✓' : '') : (inSetup(r) ? ' ← in Setup' : '');
+    return '<tr data-optrow="' + i + '" tabindex="0" title="Use these tools in Setup (turns Optimized off)" class="' + ((optOn() ? r === optRes.best : inSetup(r)) ? 'best' : (r.narrow || r.noClear) ? 'bad' : '') + '"><td>' + r.used.map(c => esc(cardName(c))).join(' + ') + mark + '</td><td class="num">' + fmtM(r.time) + '</td><td class="num">' + r.n + ' × ' + fmt(ch) + ' min</td><td class="num"><b>' + fmtM(r.total) + '</b></td><td>' + esc(why) + '</td></tr>';
   };
-  el.innerHTML = (optRes.ok ? '' : '<p class="note" style="margin-top:8px;color:#b4380d">No tool in Tools fits every gap between the copper. Using the set with the fewest problem spots; add a finer V-bit or cut shallower.</p>') +
+  el.innerHTML = (optOn() ? '' : '<p class="note" style="margin-top:8px"><b>Optimized is off:</b> Setup uses the tools you picked. Click a row to use that set, or tick Optimized again.</p>') + (optRes.ok ? '' : '<p class="note" style="margin-top:8px;color:#b4380d">No tool in Tools fits every gap between the copper. Using the set with the fewest problem spots; add a finer V-bit or cut shallower.</p>') +
     '<table class="opttab"><thead><tr><th>Tools</th><th>Cutting</th><th>Tool changes</th><th>Total</th><th></th></tr></thead><tbody>' + optRes.rows.slice(0, 10).map(row).join('') + '</tbody></table>' +
-    '<p class="note" style="margin-top:6px">' + optRes.tried + ' combinations tried with the speeds and feeds from Tools (inside the limits above). Isolation only: drilling, slots and cutout are not counted.</p>';
+    '<p class="note" style="margin-top:6px">Click a row to use that set instead: its tools go to Setup, where you can change them, and Optimized turns off. ' + optRes.tried + ' combinations tried' + (optRes.workers > 1 ? ' (' + optRes.workers + ' at a time)' : '') + ' with the speeds and feeds from Tools (inside the limits above). Isolation only: drilling, slots and cutout are not counted.</p>';
   renderOptBox();
 }
+// a row of the table: those tools go into Setup as your own choice, and Optimized turns off
+function optPick(i) {
+  if (!optRes || !optRes.rows || !optRes.rows[i]) return;
+  const r = optRes.rows[i];
+  if ((r.narrow || r.noClear) && !confirm('This set leaves ' + (r.narrow ? r.narrow + ' spot(s) where traces stay connected' : 'the copper uncleared') + '. Use it anyway?')) return;
+  tools = r.used.map(c => ({ lib: c.lib, type: c.type, tip: c.tip, angle: c.angle, depth: c.depth, toolNo: c.toolNo, rpm: c.rpm, feed: c.feed, plunge: c.plunge, slowZ: c.slowZ, slowFeed: c.slowFeed }));
+  $('optIso').checked = false;
+  renderTools(); save(); updateCalc(); recompute(); renderOpt();
+}
+$('optOut').addEventListener('click', e => { const tr = e.target.closest('[data-optrow]'); if (tr) optPick(+tr.dataset.optrow); });
+$('optOut').addEventListener('keydown', e => { const tr = e.target.closest('[data-optrow]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); optPick(+tr.dataset.optrow); } });
 function renderOptBox() {
   const box = $('optBox'); if (!box) return;
   const on = optOn();
@@ -12451,6 +12501,88 @@ function renderOptBox() {
   else box.innerHTML = 'Optimized tools: waiting for the board.' + link;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-goms]')) setTab('ms'); });
+
+// ---------- Background workers: the CAM code runs in another thread (or several, for the optimizer)
+// The worker gets the same scripts as this page: inline in the offline file, or loaded by URL from the hosted page.
+function pcbWorkerMain() {
+  let J = null;
+  const sub = (a) => a === '$job' ? J : a;
+  function footprint(outs, safeZ) {
+    const segs = []; let touchR = 0;
+    for (const out of outs) {
+      if (/^Probe the height map/.test(out.title) || !out.text) continue;
+      const ts = out.toolSpec || { type: 'flat', d: 1 }, ta = ts.type === 'v' ? Math.tan((ts.angle || 30) / 2 * Math.PI / 180) : 0;
+      const rad = (z) => ts.type === 'v' ? (ts.tip || 0.1) / 2 + Math.max(0, -z) * ta : (ts.d || ts.tip || 1) / 2;
+      if (!/mask/i.test(out.title)) touchR = Math.max(touchR, ts.type === 'flat' ? (ts.d || 1) / 2 : ts.type === 'v' ? (ts.tip || 0.1) / 2 : 0.1);
+      let P; try { P = self.PCBSIM.parse(out.text, { safeZ }); } catch (e) { continue; }
+      for (const m of P.moves) { if (m.type === 'rapid' || m.type === 'probe') continue; const zl = Math.min(m.z0, m.z); if (zl > 0.02) continue; segs.push([[m.x0, m.y0], [m.x, m.y], rad(zl)]); }
+    }
+    return { segs, touchR };
+  }
+  function evalSet(input, o) {
+    const job = PCBCAM.computeJob(input, o);
+    if (!job || job.error) return { err: job ? job.error : 'no job' };
+    let time = 0; job.iso.ops.forEach((op, i) => { time += PCBCAM.gcodeIso(job, o, null, i).time; });
+    return { time, idx: job.iso.ops.map(op => op.tool.idx), narrow: job.iso.narrow.length, residual: job.iso.residual.length };
+  }
+  self.onmessage = (e) => {
+    const { id, fn, args } = e.data;
+    try {
+      let r;
+      if (fn === 'computeJob') { J = PCBCAM.computeJob(args[0], args[1]); r = J; }
+      else if (fn === 'footprint') r = footprint(args[0], args[1]);
+      else if (fn === 'evalSet') r = evalSet(args[0], args[1]);
+      else r = PCBCAM[fn].apply(null, args.map(sub));
+      self.postMessage({ id, ok: true, r });
+    } catch (err) { self.postMessage({ id, ok: false, err: String((err && err.message) || err) }); }
+  };
+  self.postMessage({ ready: true });
+}
+let wSrcUrl = null;
+function workerUrl() {
+  if (wSrcUrl) return wSrcUrl;
+  const parts = ['self.window = self;'];
+  for (const id of ['js-clipper', 'js-core', 'js-sim']) {
+    const el = document.getElementById(id); if (!el) throw new Error('no ' + id);
+    parts.push(el.src ? 'importScripts(' + JSON.stringify(el.src) + ');' : el.textContent);
+  }
+  parts.push('(' + pcbWorkerMain.toString() + ')();');
+  wSrcUrl = URL.createObjectURL(new Blob([parts.join('\n;\n')], { type: 'text/javascript' }));
+  return wSrcUrl;
+}
+function newWorker() {
+  const w = new Worker(workerUrl());
+  w.pend = new Map(); w.seq = 0; w.dead = false;
+  w.onmessage = (e) => { const d = e.data; if (d.ready) return; const p = w.pend.get(d.id); if (!p) return; w.pend.delete(d.id); d.ok ? p.res(d.r) : p.rej(new Error(d.err)); };
+  w.onerror = (e) => { e.preventDefault && e.preventDefault(); w.dead = true; for (const p of w.pend.values()) p.rej(WORKER_FAIL); w.pend.clear(); };
+  return w;
+}
+const WORKER_FAIL = new Error('worker unavailable');
+let wMain = null, wOff = false;
+function wSend(w, fn, args) { return new Promise((res, rej) => { const id = ++w.seq; w.pend.set(id, { res, rej }); try { w.postMessage({ id, fn, args }); } catch (err) { w.pend.delete(id); rej(WORKER_FAIL); } }); }
+function wLocal(fn, args, job) {
+  // the same functions on this page, when workers can't be used
+  if (fn === 'computeJob') return PCBCAM.computeJob(args[0], args[1]);
+  if (fn === 'footprint') return cutFootprint(args[0]);
+  return PCBCAM[fn].apply(null, args.map(a => a === '$job' ? job : a));
+}
+async function wCall(fn, args, job) {
+  if (!wOff) {
+    try {
+      if (!wMain || wMain.dead) { try { wMain = newWorker(); } catch (e) { throw WORKER_FAIL; } }
+      // a call that refers to the job needs the worker to hold this run's job
+      return await wSend(wMain, fn, args);
+    } catch (err) {
+      if (err !== WORKER_FAIL) throw err;
+      wOff = true; wMain = null; // fall back to this page from now on
+      if (args.includes('$job') && fn !== 'computeJob') { const j = job; return wLocal(fn, args, j); }
+    }
+  }
+  return wLocal(fn, args, job);
+}
+window.pcbcamWorkers = () => ({ off: wOff, main: !!(wMain && !wMain.dead), pool: optPool ? optPool.length : 0 });
+// a newer run does not wait for an older one: stop its worker and start a fresh one
+function wRestartIfBusy() { if (wMain && !wMain.dead && wMain.pend.size) { wMain.terminate(); for (const p of wMain.pend.values()) p.rej(RUN_ABORT); wMain = null; } }
 
 // where the files cut: every feed move at or below the copper, with its cutter's radius at that depth
 function cutFootprint(outs) {
@@ -12470,10 +12602,11 @@ function cutFootprint(outs) {
   return { segs, touchR };
 }
 // Setup runs in steps and lets the page draw between them, so the progress bar moves; a newer run stops an older one
-let runSeq = 0;
+let runSeq = 0, simNext = null;
 const RUN_ABORT = { abort: true };
 async function run(refit) {
   const my = ++runSeq, t0 = performance.now();
+  wRestartIfBusy();
   const tick = async (pct, label) => {
     if (my !== runSeq) throw RUN_ABORT;
     if (performance.now() - t0 < 60) return; // quick jobs: no bar, no waiting
@@ -12481,6 +12614,8 @@ async function run(refit) {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
     if (my !== runSeq) throw RUN_ABORT;
   };
+  // heavy steps run in a background worker (the page stays responsive); same code on this page if workers are not available
+  const WC = async (fn, ...args) => { if (my !== runSeq) throw RUN_ABORT; const r = await wCall(fn, args, job); if (my !== runSeq) throw RUN_ABORT; return r; };
   try {
   updateCalc();
   const o = opts();
@@ -12490,7 +12625,7 @@ async function run(refit) {
   $('empty').style.display = files.length ? 'none' : 'flex';
   if (files.length && !copper && !drills.length && !edge) errs.push('No copper layer for the ' + (side === 'bottom' ? 'bottom' : 'top') + ' side. Set the file role.');
   if (copper || edge || drills.length) {
-    try { job = PCBCAM.computeJob({ copper, edge, drills, mask }, o); } catch (err) { errs.push('Computation error: ' + err.message); }
+    try { job = await WC('computeJob', { copper, edge, drills, mask }, o); } catch (err) { if (err === RUN_ABORT) throw err; errs.push('Computation error: ' + err.message); }
     if (job && job.error) { errs.push(job.error); job = null; }
   }
   await tick(55, 'Writing G-code…');
@@ -12510,7 +12645,7 @@ async function run(refit) {
     for (let pass = 0; pass < 2; pass++) {
       outs = []; n = 1; grid = null; level = null; notes.length = notesBase;
       const P0 = o.levelEach ? (pass ? 75 : 55) : 55, PS = o.levelEach ? 20 : 40;
-      if (o.alOn && o.doIso && job.iso.loops.length) grid = foot ? PCBCAM.probeGrid(job, Object.assign({}, o, { levelTouchR: foot.touchR }), foot.segs) : PCBCAM.probeGrid(job, o.levelEach ? Object.assign({}, o, { levelEach: false }) : o);
+      if (o.alOn && o.doIso && job.iso.loops.length) grid = foot ? await WC('probeGrid', '$job', Object.assign({}, o, { levelTouchR: foot.touchR }), foot.segs) : await WC('probeGrid', '$job', o.levelEach ? Object.assign({}, o, { levelEach: false }) : o);
       // Level Z on each tool: every file starts by touching off at the reference point (the height map's zero)
       o.levelRef = null;
       if (grid) {
@@ -12524,8 +12659,8 @@ async function run(refit) {
       // each cutter touches the reference point and sets its height in the mesh there: #999 measured by the isolation file, or from the loaded results
       if (o.levelEach && grid && grid.ref) o.levelRef = { x: grid.ref.x, y: grid.ref.y, z: o.alInline ? '#999' : (level && isFinite(level.refH) ? level.refH : 0) };
       await tick(P0 + PS * 0.1, 'Writing G-code: isolation…');
-      if (o.doIso) job.iso.ops.forEach((op, oi) => {
-        const g = PCBCAM.gcodeIso(job, o, level, oi);
+      if (o.doIso) for (const [oi, op] of job.iso.ops.entries()) {
+        const g = await WC('gcodeIso', '$job', o, level, oi);
         const notLeveled = grid && !level;
         const multi = job.iso.ops.length > 1;
         const what = multi ? (op.role === 'rough' ? 'Clearing' : 'Isolation edges') : 'Isolation routing';
@@ -12533,23 +12668,23 @@ async function run(refit) {
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_' + (op.role === 'rough' ? 'clear_' + String(op.tool.tip).replace('.', 'p') + 'mm' : 'isolation') + (notLeveled ? '_NOT_leveled' : '') + ext,
           title: what + (multi ? ', ' + tname : '') + (level ? (level.inline ? ' (probes first)' : ' (leveled)') : (notLeveled ? ' (not leveled yet)' : '')), warn: notLeveled,
           tool: (o.dialect === 'linuxcnc' ? 'T' + op.tool.toolNo + ' · ' : '') + op.tool.desc.replace(' deg', '°') + ' · depth ' + op.tool.depth + ' mm', time: g.time, text: g.text, toolSpec: specOf(op.tool) });
-      });
+      }
       await tick(P0 + PS * 0.5, 'Writing G-code: drilling…');
       job.drillGroups.forEach((grp, i) => { const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; } const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { drillRpm: dp.rpm, drillPlunge: dp.feed }), dp.toolNo); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[o.drillCycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
       if (o.maskOn && job.maskOp && job.maskOp.loops.length) {
-        const mt = o.maskTool, g = PCBCAM.gcodeIso({ iso: { ops: [job.maskOp], loops: job.maskOp.loops } }, Object.assign({}, o, { levelRef: null }), level, 0);
+        const mt = o.maskTool, g = await WC('gcodeIso', { iso: { ops: [job.maskOp], loops: job.maskOp.loops } }, Object.assign({}, o, { levelRef: null }), level, 0);
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_mask_removal' + ext, title: 'Solder mask removal (after coating)', tool: (o.dialect === 'linuxcnc' ? 'T' + mt.toolNo + ' · ' : '') + mt.desc.replace(' deg', '°') + ' · depth ' + mt.depth + ' mm', time: g.time, text: g.text, toolSpec: specOf(mt) });
       }
       if (job.vscores && job.vscores.length) {
         const vt = job.iso.ops.length ? job.iso.ops[job.iso.ops.length - 1].tool : o.isoTools[0];
         const vo = Object.assign({}, o, { vscoreDepth: +(((edge && edge.panel && edge.panel.vfrac) || 0.33) * o.boardThick).toFixed(3) });
-        const g = PCBCAM.gcodeVScore(job, vo, vt);
+        const g = await WC('gcodeVScore', '$job', vo, vt);
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_vscore' + ext, title: 'V-score lines', tool: (o.dialect === 'linuxcnc' ? 'T' + vt.toolNo + ' · ' : '') + vt.desc.replace(' deg', '°') + ' · ' + g.count + ' lines, ' + vo.vscoreDepth + ' mm deep' + (vt.type !== 'v' ? ' (use a V-bit for clean scores)' : ''), time: g.time, text: g.text, toolSpec: specOf(vt) });
       }
       await tick(P0 + PS * 0.75, 'Writing G-code: slots and cutout…');
       (job.slotOps || []).forEach(grp => { const m = grp.mill, g = PCBCAM.gcodeSlots(grp, o); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_slots_' + m.dia + 'mm' + ext, title: 'Slots · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + g.count + (g.count === 1 ? ' slot' : ' slots') + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); });
-      if (o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = PCBCAM.gcodeCut(job, o); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + ' laps' : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
-      if (pass === 0 && o.levelEach && grid) { await tick(P0 + PS, 'Placing the reference point…'); foot = cutFootprint(outs); continue; }
+      if (o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = await WC('gcodeCut', '$job', o); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + ' laps' : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
+      if (pass === 0 && o.levelEach && grid) { await tick(P0 + PS, 'Placing the reference point…'); foot = await WC('footprint', outs.map(x => ({ title: x.title, text: x.text, toolSpec: x.toolSpec })), parseFloat($('safeZ').value) || 10); continue; }
       break;
     }
     if (o.levelEach && grid && !grid.ref) job.warnings.push('Level Z on each tool: no place for the reference point — ' + grid.refWhy + '. Make the grid spacing smaller, leave a copper area free, or set the point yourself.');
@@ -12583,7 +12718,9 @@ async function run(refit) {
   $('warn').innerHTML = (errsJ.length ? '<div class="err"><strong>Error</strong><ul>' + errsJ.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></div>' : '') + (warns.length ? '<strong>Check</strong><ul>' + warns.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '');
   $('stockErr').hidden = !errsJ.length; $('stockErr').textContent = errsJ[0] || '';
   renderJobs(); renderMap(); draw();
-  if (sim) sim.setData(outputs, job, o);
+  // the simulator reads the new files only when its tab is open (parsing big files takes a while)
+  simNext = { outputs, job, o };
+  if (sim && curTab === 'sim') { sim.setData(outputs, job, o); simNext = null; }
   updateBoard();
   $('dims').hidden = !job;
   if (job) $('dims').textContent = job.bbox.w.toFixed(2) + ' × ' + job.bbox.h.toFixed(2) + ' mm' + (job.stock ? ' on ' + job.stock.w + ' × ' + job.stock.h + ' mm stock' : '') + (side === 'bottom' ? ' · mirrored' : '');
@@ -13109,7 +13246,7 @@ function setTab(t, i) {
   $('mcView').hidden = t !== 'mc'; $('tabMc').setAttribute('aria-selected', String(t === 'mc'));
   $('tabPanel').setAttribute('aria-selected', String(t === 'panel'));
   $('tabSetup').setAttribute('aria-selected', String(t === 'setup')); $('tabSim').setAttribute('aria-selected', String(t === 'sim')); $('tabBoard').setAttribute('aria-selected', String(t === 'board'));
-  if (t === 'sim' && sim) { requestAnimationFrame(() => { sim.show(i); $('simView').focus({ preventScroll: true }); }); }
+  if (t === 'sim' && sim) { if (simNext) { sim.setData(simNext.outputs, simNext.job, simNext.o); simNext = null; } requestAnimationFrame(() => { sim.show(i); $('simView').focus({ preventScroll: true }); }); }
   else if (t === 'board' && brd) { requestAnimationFrame(() => { updateBoard(); brd.show(); }); }
   else if (t === 'tools') { renderLib(); }
   else if (t === 'ms') { renderOpt(); }
