@@ -8,7 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#e9f3ee);--mut:light-dark(#555,#9fb5aa);--line:light-dark(#dcdcdc,#1d3a2d);--em:#00a86b;--emd:light-dark(#007a4e,#3fd69a);--pink:light-dark(#ffd6e0,#3a1f27);--field:light-dark(#fff,#0a2219);--board:#0b2a1c;--cu:#d98a35}
+:root{--em:#00a86b;--emrgb:0,168,107;--emdl:#007a4e;--emdd:#3fd69a;--emt:#007a4e;--emtx:#d9f5e8;--dk:#04140d;--dkrgb:4,20,13;--dkink:#e9f3ee;--dkmut:#9fb5aa;--dkline:#1d3a2d;--dkfield:#0a2219;--deep:#0f2a1f}
+:root[data-palette=blue]{--em:#2f6fde;--emrgb:47,111,222;--emdl:#1f4fa8;--emdd:#7fb0ff;--emt:#1f4fa8;--emtx:#dce8ff;--dk:#050d1c;--dkrgb:5,13,28;--dkink:#e8eefb;--dkmut:#9eaecb;--dkline:#1c2c4a;--dkfield:#0a1630;--deep:#0f1f3d}
+:root[data-palette=violet]{--em:#7c4ddb;--emrgb:124,77,219;--emdl:#5a2fb0;--emdd:#b79bff;--emt:#5a2fb0;--emtx:#ebe2ff;--dk:#0e0820;--dkrgb:14,8,32;--dkink:#efeaf9;--dkmut:#ada3c6;--dkline:#2c2148;--dkfield:#170f30;--deep:#22153f}
+:root[data-palette=graphite]{--em:#4f6475;--emrgb:79,100,117;--emdl:#334155;--emdd:#a9b8c9;--emt:#1e293b;--emtx:#e2e8f0;--dk:#0b0f14;--dkrgb:11,15,20;--dkink:#e6eaef;--dkmut:#9aa5b1;--dkline:#263040;--dkfield:#121820;--deep:#1b2430}
+:root{color-scheme:light dark;--bg:light-dark(#fff,var(--dk));--ink:light-dark(#111,var(--dkink));--mut:light-dark(#555,var(--dkmut));--line:light-dark(#dcdcdc,var(--dkline));--emd:light-dark(var(--emdl),var(--emdd));--pink:light-dark(#ffd6e0,#3a1f27);--field:light-dark(#fff,var(--dkfield));--board:#0b2a1c;--cu:#d98a35}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -18,6 +22,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--em);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>try{const l=JSON.parse(localStorage.getItem('pcbcam-look')||'{}'),r=document.documentElement;if(l.theme==='light'||l.theme==='dark')r.dataset.theme=l.theme;if(/^(blue|violet|graphite)$/.test(l.palette))r.dataset.palette=l.palette;}catch(e){}</script>
 </head>
 <body>
 
@@ -32,9 +37,9 @@ header p{margin:0;max-width:60ch;font-size:15px;opacity:.95}
 </header>
 
 <style>
-.tabs{display:flex;gap:4px;background:#007a4e;padding:0 clamp(16px,3vw,32px);overflow-x:auto;scrollbar-width:none}
+.tabs{display:flex;gap:4px;background:var(--emt);padding:0 clamp(16px,3vw,32px);overflow-x:auto;scrollbar-width:none}
 .tabs button{white-space:nowrap;flex:none}
-.tabs button{border:0;background:transparent;color:#d9f5e8;font-weight:600;font-size:16px;min-height:46px;padding:0 20px;border-radius:8px 8px 0 0}
+.tabs button{border:0;background:transparent;color:var(--emtx);font-weight:600;font-size:16px;min-height:46px;padding:0 20px;border-radius:8px 8px 0 0}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 [hidden]{display:none!important}
 </style>
@@ -88,18 +93,16 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <span class="note">F_Cu / B_Cu, Edge_Cuts (.gbr) and .drl — several at once is fine</span>
       <input id="fin" type="file" multiple>
     </label>
-    <ul id="files"></ul>
-    <div class="btnrow"><button class="btn" id="sample" type="button">Load example</button><button class="btn" id="clear" type="button">Clear</button></div>
-    <div class="btnrow projrow"><button class="btn" id="projSave" type="button">Save project</button><label class="btn" for="projOpen" style="flex-direction:row;align-items:center;color:var(--emd);cursor:pointer">Open project…</label><input id="projOpen" type="file" accept=".json,application/json" hidden></div>
+    <div class="isoset" id="filesRow" style="margin-top:10px"><button type="button" class="btn" id="filesBtn" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm7.2 4.6-.1-2.2 1.7-1.4-1.8-3.1-2.1.7-1.8-1-.4-2.2H9.1l-.5 2.2-1.8 1-2.1-.7-1.8 3.1 1.7 1.4v2.2l-1.7 1.4 1.8 3.1 2.1-.7 1.8 1 .5 2.2h3.6l.4-2.2 1.8-1 2.1.7 1.8-3.1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Files</button><span class="note" id="filesSum">No files yet</span></div>
+    <dialog id="filesDlg" class="setdlg" aria-labelledby="filesTitle"><div class="dlghead"><b id="filesTitle">Board files</b><button type="button" class="dlgx" data-close aria-label="Close">×</button></div><p class="note" style="margin:4px 0 0">What each file is. The role is guessed from the name; change it here if it is wrong.</p><ul id="files"></ul></dialog>
   </section>
 
   <details class="acc">
-    <summary>Machine and board</summary>
+    <summary>Machine</summary>
     <div class="grid">
       <label class="full">Machine<select id="machine"><option value="pnc10" selected>Pocket NC V2-10</option><option value="pnc50">Pocket NC V2-50</option><option value="linuxcnc">Other LinuxCNC machine</option><option value="grbl">GRBL (3018 and similar: Candle, UGS, bCNC)</option><option value="marlin">Marlin</option></select></label>
       <p class="note full" id="machNote"></p>
       <div class="full"><div class="seg" id="side"><button type="button" data-v="top" aria-pressed="true">Top side</button><button type="button" data-v="bottom">Bottom side (mirrored)</button></div></div>
-      <label class="full">X/Y zero (G54)<select id="origin"><option value="ll">Board lower-left corner</option><option value="center">Board center</option><option value="stock">Stock lower-left corner</option><option value="stockCenter">Stock center</option></select></label>
       <label>Safe Z (mm)<input id="safeZ" type="number" step="0.5" value="10"></label>
       <label>Travel Z (mm)<input id="travelZ" type="number" step="0.5" value="2"></label>
       <label>Spindle wait (s)<input id="dwell" type="number" step="1" value="3"></label>
@@ -118,6 +121,16 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label>Board thickness (mm)<input id="boardThick" type="number" step="0.1" min="0.1" value="1.6"></label>
       <label>Copper thickness (mm)<input id="cuThick" type="number" step="0.005" min="0.005" value="0.035"></label>
       <p class="note full" style="margin:0">The board thickness is the PCB bottom for drills, slots and the cutout. The copper thickness is where isolation cuts through: ½ oz = 0.018 mm, 1 oz = 0.035 mm, 2 oz = 0.070 mm.</p>
+      <hr class="full sep">
+      <label class="full">Origin (X0 Y0)<select id="originMode"><option value="box">PCB box point</option><option value="stock">Stock box point</option><option value="drag">Drag and drop</option></select></label>
+      <input id="origin" type="hidden" value="box:0,0"><input id="boardRot" type="hidden" value="0">
+      <div class="full opick" id="oBoxRow"><span class="olab" id="oLab">PCB origin point</span><button type="button" class="btn" id="oPickBtn" aria-expanded="false" aria-controls="oGrid"><span class="omini" aria-hidden="true"><i data-mf="0,1"></i><i data-mf="0.5,1"></i><i data-mf="1,1"></i><i data-mf="0,0.5"></i><i data-mf="0.5,0.5"></i><i data-mf="1,0.5"></i><i data-mf="0,0"></i><i data-mf="0.5,0"></i><i data-mf="1,0"></i></span><span id="oPickTxt">Lower left</span><span class="ocaret" aria-hidden="true">▾</span></button><div class="ogrid" id="oGrid" hidden><span class="ogl" id="oGridLab">PCB</span><button type="button" data-of="0,1" aria-pressed="false" title="Upper left" aria-label="Upper left" style="left:0%;top:0%"></button><button type="button" data-of="0.5,1" aria-pressed="false" title="Upper middle" aria-label="Upper middle" style="left:50%;top:0%"></button><button type="button" data-of="1,1" aria-pressed="false" title="Upper right" aria-label="Upper right" style="left:100%;top:0%"></button><button type="button" data-of="0,0.5" aria-pressed="false" title="Middle left" aria-label="Middle left" style="left:0%;top:50%"></button><button type="button" data-of="0.5,0.5" aria-pressed="false" title="Center" aria-label="Center" style="left:50%;top:50%"></button><button type="button" data-of="1,0.5" aria-pressed="false" title="Middle right" aria-label="Middle right" style="left:100%;top:50%"></button><button type="button" data-of="0,0" aria-pressed="false" title="Lower left" aria-label="Lower left" style="left:0%;top:100%"></button><button type="button" data-of="0.5,0" aria-pressed="false" title="Lower middle" aria-label="Lower middle" style="left:50%;top:100%"></button><button type="button" data-of="1,0" aria-pressed="false" title="Lower right" aria-label="Lower right" style="left:100%;top:100%"></button></div><p class="note" style="margin:0" id="oBoxNote">X0 Y0 is at this point of the board’s box; the X and Y arrows in the preview show it.</p></div>
+      <div class="full grid" id="oDragRow" style="margin:0" hidden>
+        <label>Origin X (mm)<input id="originX" type="number" step="0.1" value="0"></label>
+        <label>Origin Y (mm)<input id="originY" type="number" step="0.1" value="0"></label>
+        <p class="note full" style="margin:0"><span class="odot" aria-hidden="true"></span>Drag the violet circle in the preview, or type the point. Measured from the board’s lower-left corner.</p>
+      </div>
+      <hr class="full sep">
       <label class="chk full"><input id="stockOn" type="checkbox">Use a copper-clad blank as stock</label>
       <label class="stk">Stock width X (mm)<input id="stockW" type="number" step="1" min="1" value="50"></label>
       <label class="stk">Stock height Y (mm)<input id="stockH" type="number" step="1" min="1" value="40"></label>
@@ -132,12 +145,21 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
     <summary>Autoleveling</summary>
     <div class="grid">
       <label class="chk full"><input id="alOn" type="checkbox" checked>Probe the copper and follow its height</label>
-      <label class="full" id="lAlMode">How<select id="alMode"><option value="inline">Inside the isolation file (one file, LinuxCNC)</option><option value="paste">Separate probe file, then paste the results here</option></select></label>
       <label>Grid spacing (mm)<input id="probeSpacing" type="number" step="1" min="2" value="10"></label>
+      <p class="note" id="spacingNote" style="margin:0;align-self:end;padding-bottom:12px"></p>
+      <div class="full isoset" id="alSetRow"><button type="button" class="btn" id="alSetBtn" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm7.2 4.6-.1-2.2 1.7-1.4-1.8-3.1-2.1.7-1.8-1-.4-2.2H9.1l-.5 2.2-1.8 1-2.1-.7-1.8 3.1 1.7 1.4v2.2l-1.7 1.4 1.8 3.1 2.1-.7 1.8 1 .5 2.2h3.6l.4-2.2 1.8-1 2.1.7 1.8-3.1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Settings</button><span class="note" id="alSetSum"></span></div>
+      <dialog id="alSetDlg" class="setdlg" aria-labelledby="alSetTitle"><div class="dlghead"><b id="alSetTitle">Probing settings</b><button type="button" class="dlgx" data-close aria-label="Close">×</button></div><div class="grid">
+      <label class="full" id="lAlMode">How<select id="alMode"><option value="inline">Inside the isolation file (one file, LinuxCNC)</option><option value="paste">Separate probe file, then paste the results here</option></select></label>
       <label>Probe feed (mm/min)<input id="probeFeed" type="number" step="5" value="50"></label>
       <label>Max probe depth (mm)<input id="probeDepth" type="number" step="0.5" value="1"></label>
       <label>Lift between points (mm)<input id="probeClear" type="number" step="0.5" value="1"></label>
-      <label>First touch: search down up to (mm)<input id="probeSearch" type="number" step="1" min="1" value="15"></label>
+      <label class="full">First touch: search down up to (mm)<input id="probeSearch" type="number" step="1" min="1" value="15"></label>
+      <div class="full" id="alPaste">
+        <label>Probe results (paste the console output or the results file)<textarea id="probeText" rows="5" placeholder="[PRB:-12.000,-30.000,-21.437:1] …   or   X:0.00 Y:0.00 Z:0.00 …   or the lines of probe-results.txt"></textarea></label>
+        <div class="btnrow"><label class="btn" for="probeFile" style="flex-direction:row;align-items:center;color:var(--emd)">Load results file<input id="probeFile" type="file" hidden></label><button class="btn" id="probeClearBtn" type="button">Clear results</button></div>
+        <p class="note" id="alStatus"></p>
+      </div>
+      </div></dialog>
       <div class="calc" id="alCalc"></div>
       <hr class="full sep" id="levelSep">
       <label class="chk full" id="lLevelEach"><input id="levelEach" type="checkbox">Level Z on each tool at a reference point</label>
@@ -148,11 +170,6 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <input id="refOff" type="hidden" value="">
       <div class="full levelRow btnrow" style="margin-top:0"><button class="btn" id="refAuto" type="button">Pick it for me</button></div>
       <p class="note full" id="levelInfo"></p>
-      <div class="full" id="alPaste">
-        <label>Probe results (paste the console output or the results file)<textarea id="probeText" rows="5" placeholder="[PRB:-12.000,-30.000,-21.437:1] …   or   X:0.00 Y:0.00 Z:0.00 …   or the lines of probe-results.txt"></textarea></label>
-        <div class="btnrow"><label class="btn" for="probeFile" style="flex-direction:row;align-items:center;color:var(--emd)">Load results file<input id="probeFile" type="file" hidden></label><button class="btn" id="probeClearBtn" type="button">Clear results</button></div>
-        <p class="note" id="alStatus"></p>
-      </div>
       <p class="note full">Wiring: one wire from the controller's probe input to the board copper (a crocodile clip), the probe ground to the cutter through the spindle body. Spindle off while probing. Test it first: touch the clip to the cutter and check that the controller shows the probe triggered.</p>
       <p class="note full" id="alPnc">On the Pocket NC the probe input is the one its tool-length probe uses. Check with Penta how to connect a clip to it before wiring anything.</p>
     </div>
@@ -220,7 +237,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
         <label class="full">Direction<select id="maskClimb"><option value="1" selected>Climb</option><option value="0">Conventional</option></select></label>
         <div class="full grid" id="maskAdapt" style="margin:0"></div>
         <input id="maskToolNo" type="hidden" value="20"><input id="maskDepth" type="hidden" value="0.03"><div id="maskLeadFeeds" style="display:contents"></div>
-      </div></div><div class="tpane" data-tp="h" hidden><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 3.5H17" stroke="#e5484d" stroke-width="2.2"/></svg>Clearance height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="maskClearZ" type="number" step="0.5" min="0" value="" class="clrz"></label><p class="note">Moves between cuts at this height. Empty: Travel Z from Machine and board.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 7.5H17" stroke="#f5a524" stroke-width="2.2"/></svg>Retract height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="maskSlowZ" type="number" step="0.1" min="0" value="1"></label><p class="note">Fast plunge down to here, then the plunge feed.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="5" width="14" height="8" rx="1" fill="#c9a36a"/><rect x="2" y="5" width="14" height="1.4" fill="#d98a35"/><path d="M1 15H17" stroke="#7c5cff" stroke-width="2.2"/></svg>Bottom height</div><div class="hgr"><span>From</span><select id="maskBFrom" class="fromsel"><option value="top" selected>PCB top (Z0)</option><option value="bottom" class="thkopt">PCB bottom</option></select></div><label class="hgr"><span>Offset (mm)</span><input type="number" step="0.005" data-bz="maskDepth" data-canon="top" data-fsel="maskBFrom"></label><p class="note">Just through the mask, not into the copper.</p></div></div><div class="tpane" data-tp="l" hidden><div id="maskLeads"></div></div></div>
+      </div></div><div class="tpane" data-tp="h" hidden><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 3.5H17" stroke="#e5484d" stroke-width="2.2"/></svg>Clearance height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="maskClearZ" type="number" step="0.5" min="0" value="" class="clrz"></label><p class="note">Moves between cuts at this height. Empty: Travel Z from Setup → Machine.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 7.5H17" stroke="#f5a524" stroke-width="2.2"/></svg>Retract height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="maskSlowZ" type="number" step="0.1" min="0" value="1"></label><p class="note">Fast plunge down to here, then the plunge feed.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="5" width="14" height="8" rx="1" fill="#c9a36a"/><rect x="2" y="5" width="14" height="1.4" fill="#d98a35"/><path d="M1 15H17" stroke="#7c5cff" stroke-width="2.2"/></svg>Bottom height</div><div class="hgr"><span>From</span><select id="maskBFrom" class="fromsel"><option value="top" selected>PCB top (Z0)</option><option value="bottom" class="thkopt">PCB bottom</option></select></div><label class="hgr"><span>Offset (mm)</span><input type="number" step="0.005" data-bz="maskDepth" data-canon="top" data-fsel="maskBFrom"></label><p class="note">Just through the mask, not into the copper.</p></div></div><div class="tpane" data-tp="l" hidden><div id="maskLeads"></div></div></div>
       <p class="note full mk" id="maskNote"></p>
     </div>
   </details>
@@ -243,11 +260,12 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
         <div class="full grid" id="cutAdapt" style="margin:0"></div>
       </div>
       <div class="opts">
-        <div class="opt"><label class="chk hov"><input id="cutHelix" type="checkbox" checked>Helix<span class="hovpop" role="tooltip"><svg viewBox="0 0 300 150" width="300" height="150" aria-hidden="true"><text x="75" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#222">Helix (side view)</text><rect x="10" y="40" width="34" height="80" fill="#c9b57a" stroke="#8a7a45"/><rect x="106" y="40" width="34" height="80" fill="#c9b57a" stroke="#8a7a45"/><rect x="10" y="37" width="34" height="3" fill="#d98c3c"/><rect x="106" y="37" width="34" height="3" fill="#d98c3c"/><rect x="44" y="40" width="62" height="80" fill="#f3efe4"/><rect x="66" y="20" width="18" height="22" rx="2" fill="#9aa6ad" stroke="#4a5a62"/><path d="M101.0 44.0 L101.0 44.2 L100.9 44.4 L100.7 44.5 L100.5 44.7 L100.2 44.9 L99.8 45.1 L99.4 45.2 L98.9 45.4 L98.4 45.6 L97.8 45.8 L97.1 45.9 L96.4 46.1 L95.6 46.3 L94.8 46.5 L94.0 46.6 L93.0 46.8 L92.1 47.0 L91.1 47.2 L90.0 47.3 L88.9 47.5 L87.8 47.7 L86.7 47.9 L85.5 48.0 L84.3 48.2 L83.0 48.4 L81.8 48.6 L80.5 48.8 L79.2 48.9 L77.9 49.1 L76.6 49.3 L75.3 49.5 L74.0 49.6 L72.7 49.8 L71.4 50.0 L70.1 50.2 L68.9 50.3 L67.6 50.5 L66.3 50.7 L65.1 50.9 L63.9 51.0 L62.8 51.2 L61.6 51.4 L60.5 51.6 L59.5 51.7 L58.4 51.9 L57.4 52.1 L56.5 52.3 L55.6 52.4 L54.8 52.6 L54.0 52.8 L53.2 53.0 L52.5 53.2 L51.9 53.3 L51.3 53.5 L50.8 53.7 L50.4 53.9 L50.0 54.0 L49.7 54.2 L49.4 54.4 L49.2 54.6 L49.1 54.7 L49.0 54.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 54.9 L49.0 55.1 L49.1 55.3 L49.2 55.4 L49.4 55.6 L49.7 55.8 L50.0 56.0 L50.4 56.1 L50.8 56.3 L51.3 56.5 L51.9 56.7 L52.5 56.8 L53.2 57.0 L54.0 57.2 L54.8 57.4 L55.6 57.6 L56.5 57.7 L57.4 57.9 L58.4 58.1 L59.5 58.3 L60.5 58.4 L61.6 58.6 L62.8 58.8 L63.9 59.0 L65.1 59.1 L66.3 59.3 L67.6 59.5 L68.9 59.7 L70.1 59.8 L71.4 60.0 L72.7 60.2 L74.0 60.4 L75.3 60.5 L76.6 60.7 L77.9 60.9 L79.2 61.1 L80.5 61.2 L81.8 61.4 L83.0 61.6 L84.3 61.8 L85.5 62.0 L86.7 62.1 L87.8 62.3 L88.9 62.5 L90.0 62.7 L91.1 62.8 L92.1 63.0 L93.0 63.2 L94.0 63.4 L94.8 63.5 L95.6 63.7 L96.4 63.9 L97.1 64.1 L97.8 64.2 L98.4 64.4 L98.9 64.6 L99.4 64.8 L99.8 64.9 L100.2 65.1 L100.5 65.3 L100.7 65.5 L100.9 65.6 L101.0 65.8 L101.0 66.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 66.0 L101.0 66.2 L100.9 66.4 L100.7 66.5 L100.5 66.7 L100.2 66.9 L99.8 67.1 L99.4 67.2 L98.9 67.4 L98.4 67.6 L97.8 67.8 L97.1 67.9 L96.4 68.1 L95.6 68.3 L94.8 68.5 L94.0 68.6 L93.0 68.8 L92.1 69.0 L91.1 69.2 L90.0 69.3 L88.9 69.5 L87.8 69.7 L86.7 69.9 L85.5 70.0 L84.3 70.2 L83.0 70.4 L81.8 70.6 L80.5 70.8 L79.2 70.9 L77.9 71.1 L76.6 71.3 L75.3 71.5 L74.0 71.6 L72.7 71.8 L71.4 72.0 L70.1 72.2 L68.9 72.3 L67.6 72.5 L66.3 72.7 L65.1 72.9 L63.9 73.0 L62.8 73.2 L61.6 73.4 L60.5 73.6 L59.5 73.7 L58.4 73.9 L57.4 74.1 L56.5 74.3 L55.6 74.4 L54.8 74.6 L54.0 74.8 L53.2 75.0 L52.5 75.2 L51.9 75.3 L51.3 75.5 L50.8 75.7 L50.4 75.9 L50.0 76.0 L49.7 76.2 L49.4 76.4 L49.2 76.6 L49.1 76.7 L49.0 76.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 76.9 L49.0 77.1 L49.1 77.3 L49.2 77.4 L49.4 77.6 L49.7 77.8 L50.0 78.0 L50.4 78.1 L50.8 78.3 L51.3 78.5 L51.9 78.7 L52.5 78.8 L53.2 79.0 L54.0 79.2 L54.8 79.4 L55.6 79.6 L56.5 79.7 L57.4 79.9 L58.4 80.1 L59.5 80.3 L60.5 80.4 L61.6 80.6 L62.8 80.8 L63.9 81.0 L65.1 81.1 L66.3 81.3 L67.6 81.5 L68.9 81.7 L70.1 81.8 L71.4 82.0 L72.7 82.2 L74.0 82.4 L75.3 82.5 L76.6 82.7 L77.9 82.9 L79.2 83.1 L80.5 83.2 L81.8 83.4 L83.0 83.6 L84.3 83.8 L85.5 84.0 L86.7 84.1 L87.8 84.3 L88.9 84.5 L90.0 84.7 L91.1 84.8 L92.1 85.0 L93.0 85.2 L94.0 85.4 L94.8 85.5 L95.6 85.7 L96.4 85.9 L97.1 86.1 L97.8 86.2 L98.4 86.4 L98.9 86.6 L99.4 86.8 L99.8 86.9 L100.2 87.1 L100.5 87.3 L100.7 87.5 L100.9 87.6 L101.0 87.8 L101.0 88.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 88.0 L101.0 88.2 L100.9 88.4 L100.7 88.5 L100.5 88.7 L100.2 88.9 L99.8 89.1 L99.4 89.2 L98.9 89.4 L98.4 89.6 L97.8 89.8 L97.1 89.9 L96.4 90.1 L95.6 90.3 L94.8 90.5 L94.0 90.6 L93.0 90.8 L92.1 91.0 L91.1 91.2 L90.0 91.3 L88.9 91.5 L87.8 91.7 L86.7 91.9 L85.5 92.0 L84.3 92.2 L83.0 92.4 L81.8 92.6 L80.5 92.8 L79.2 92.9 L77.9 93.1 L76.6 93.3 L75.3 93.5 L74.0 93.6 L72.7 93.8 L71.4 94.0 L70.1 94.2 L68.9 94.3 L67.6 94.5 L66.3 94.7 L65.1 94.9 L63.9 95.0 L62.8 95.2 L61.6 95.4 L60.5 95.6 L59.5 95.7 L58.4 95.9 L57.4 96.1 L56.5 96.3 L55.6 96.4 L54.8 96.6 L54.0 96.8 L53.2 97.0 L52.5 97.2 L51.9 97.3 L51.3 97.5 L50.8 97.7 L50.4 97.9 L50.0 98.0 L49.7 98.2 L49.4 98.4 L49.2 98.6 L49.1 98.7 L49.0 98.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 98.9 L49.0 99.1 L49.1 99.3 L49.2 99.4 L49.4 99.6 L49.7 99.8 L50.0 100.0 L50.4 100.1 L50.8 100.3 L51.3 100.5 L51.9 100.7 L52.5 100.8 L53.2 101.0 L54.0 101.2 L54.8 101.4 L55.6 101.6 L56.5 101.7 L57.4 101.9 L58.4 102.1 L59.5 102.3 L60.5 102.4 L61.6 102.6 L62.8 102.8 L63.9 103.0 L65.1 103.1 L66.3 103.3 L67.6 103.5 L68.9 103.7 L70.1 103.8 L71.4 104.0 L72.7 104.2 L74.0 104.4 L75.3 104.5 L76.6 104.7 L77.9 104.9 L79.2 105.1 L80.5 105.2 L81.8 105.4 L83.0 105.6 L84.3 105.8 L85.5 106.0 L86.7 106.1 L87.8 106.3 L88.9 106.5 L90.0 106.7 L91.1 106.8 L92.1 107.0 L93.0 107.2 L94.0 107.4 L94.8 107.5 L95.6 107.7 L96.4 107.9 L97.1 108.1 L97.8 108.2 L98.4 108.4 L98.9 108.6 L99.4 108.8 L99.8 108.9 L100.2 109.1 L100.5 109.3 L100.7 109.5 L100.9 109.6 L101.0 109.8 L101.0 110.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 110.0 L101.0 110.2 L100.9 110.4 L100.7 110.5 L100.5 110.7 L100.2 110.9 L99.8 111.1 L99.4 111.2 L98.9 111.4 L98.4 111.6 L97.8 111.8 L97.1 111.9 L96.4 112.1 L95.6 112.3 L94.8 112.5 L94.0 112.6 L93.0 112.8 L92.1 113.0 L91.1 113.2 L90.0 113.3 L88.9 113.5 L87.8 113.7 L86.7 113.9 L85.5 114.0 L84.3 114.2 L83.0 114.4" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M118 44 H128 M118 66 H128 M124 44 V66" stroke="#d4380d" stroke-width="1.4"/><text x="131" y="59" font-size="11" fill="#d4380d">pitch</text><text x="232" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#222">One turn, unrolled</text><path d="M172 60 H292" stroke="#888" stroke-dasharray="4 3"/><path d="M172 60 L292 100" stroke="#0a7f55" stroke-width="2.2"/><path d="M292 60 V100" stroke="#d4380d" stroke-width="1.6"/><text x="287" y="86" text-anchor="end" font-size="11" fill="#d4380d">pitch</text><path d="M208 60 A36 36 0 0 1 206.2 71.4" fill="none" stroke="#18607a" stroke-width="1.6"/><text x="212" y="70" font-size="10.5" fill="#18607a">angle</text><text x="232" y="52" text-anchor="middle" font-size="10.5" fill="#555">π × path Ø (or one lap)</text><text x="232" y="116" text-anchor="middle" font-size="10.5" fill="#222">pitch = π × Ø × tan(angle)</text><text x="232" y="134" text-anchor="middle" font-size="10.5" fill="#555">no straight plunge</text></svg><span class="hovtxt"><b>Helix</b>: the end mill spirals down instead of plunging straight in, so it cuts with its side and the chips get out. <b>Pitch</b>: how much deeper each turn goes. <b>Ramp angle</b>: how steep the spiral is; the same angle gives a smaller pitch in a small hole. Round an outline, one turn is one lap.</span></span></label>
+        <div class="opt"><label class="chk hov"><input id="cutHelix" type="checkbox" checked>Helix<span class="hovpop" role="tooltip"><svg viewBox="0 0 300 150" width="300" height="150" aria-hidden="true"><text x="75" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#222">Helix (side view)</text><rect x="10" y="40" width="34" height="80" fill="#c9b57a" stroke="#8a7a45"/><rect x="106" y="40" width="34" height="80" fill="#c9b57a" stroke="#8a7a45"/><rect x="10" y="37" width="34" height="3" fill="#d98c3c"/><rect x="106" y="37" width="34" height="3" fill="#d98c3c"/><rect x="44" y="40" width="62" height="80" fill="#f3efe4"/><rect x="66" y="20" width="18" height="22" rx="2" fill="#9aa6ad" stroke="#4a5a62"/><path d="M101.0 44.0 L101.0 44.2 L100.9 44.4 L100.7 44.5 L100.5 44.7 L100.2 44.9 L99.8 45.1 L99.4 45.2 L98.9 45.4 L98.4 45.6 L97.8 45.8 L97.1 45.9 L96.4 46.1 L95.6 46.3 L94.8 46.5 L94.0 46.6 L93.0 46.8 L92.1 47.0 L91.1 47.2 L90.0 47.3 L88.9 47.5 L87.8 47.7 L86.7 47.9 L85.5 48.0 L84.3 48.2 L83.0 48.4 L81.8 48.6 L80.5 48.8 L79.2 48.9 L77.9 49.1 L76.6 49.3 L75.3 49.5 L74.0 49.6 L72.7 49.8 L71.4 50.0 L70.1 50.2 L68.9 50.3 L67.6 50.5 L66.3 50.7 L65.1 50.9 L63.9 51.0 L62.8 51.2 L61.6 51.4 L60.5 51.6 L59.5 51.7 L58.4 51.9 L57.4 52.1 L56.5 52.3 L55.6 52.4 L54.8 52.6 L54.0 52.8 L53.2 53.0 L52.5 53.2 L51.9 53.3 L51.3 53.5 L50.8 53.7 L50.4 53.9 L50.0 54.0 L49.7 54.2 L49.4 54.4 L49.2 54.6 L49.1 54.7 L49.0 54.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 54.9 L49.0 55.1 L49.1 55.3 L49.2 55.4 L49.4 55.6 L49.7 55.8 L50.0 56.0 L50.4 56.1 L50.8 56.3 L51.3 56.5 L51.9 56.7 L52.5 56.8 L53.2 57.0 L54.0 57.2 L54.8 57.4 L55.6 57.6 L56.5 57.7 L57.4 57.9 L58.4 58.1 L59.5 58.3 L60.5 58.4 L61.6 58.6 L62.8 58.8 L63.9 59.0 L65.1 59.1 L66.3 59.3 L67.6 59.5 L68.9 59.7 L70.1 59.8 L71.4 60.0 L72.7 60.2 L74.0 60.4 L75.3 60.5 L76.6 60.7 L77.9 60.9 L79.2 61.1 L80.5 61.2 L81.8 61.4 L83.0 61.6 L84.3 61.8 L85.5 62.0 L86.7 62.1 L87.8 62.3 L88.9 62.5 L90.0 62.7 L91.1 62.8 L92.1 63.0 L93.0 63.2 L94.0 63.4 L94.8 63.5 L95.6 63.7 L96.4 63.9 L97.1 64.1 L97.8 64.2 L98.4 64.4 L98.9 64.6 L99.4 64.8 L99.8 64.9 L100.2 65.1 L100.5 65.3 L100.7 65.5 L100.9 65.6 L101.0 65.8 L101.0 66.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 66.0 L101.0 66.2 L100.9 66.4 L100.7 66.5 L100.5 66.7 L100.2 66.9 L99.8 67.1 L99.4 67.2 L98.9 67.4 L98.4 67.6 L97.8 67.8 L97.1 67.9 L96.4 68.1 L95.6 68.3 L94.8 68.5 L94.0 68.6 L93.0 68.8 L92.1 69.0 L91.1 69.2 L90.0 69.3 L88.9 69.5 L87.8 69.7 L86.7 69.9 L85.5 70.0 L84.3 70.2 L83.0 70.4 L81.8 70.6 L80.5 70.8 L79.2 70.9 L77.9 71.1 L76.6 71.3 L75.3 71.5 L74.0 71.6 L72.7 71.8 L71.4 72.0 L70.1 72.2 L68.9 72.3 L67.6 72.5 L66.3 72.7 L65.1 72.9 L63.9 73.0 L62.8 73.2 L61.6 73.4 L60.5 73.6 L59.5 73.7 L58.4 73.9 L57.4 74.1 L56.5 74.3 L55.6 74.4 L54.8 74.6 L54.0 74.8 L53.2 75.0 L52.5 75.2 L51.9 75.3 L51.3 75.5 L50.8 75.7 L50.4 75.9 L50.0 76.0 L49.7 76.2 L49.4 76.4 L49.2 76.6 L49.1 76.7 L49.0 76.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 76.9 L49.0 77.1 L49.1 77.3 L49.2 77.4 L49.4 77.6 L49.7 77.8 L50.0 78.0 L50.4 78.1 L50.8 78.3 L51.3 78.5 L51.9 78.7 L52.5 78.8 L53.2 79.0 L54.0 79.2 L54.8 79.4 L55.6 79.6 L56.5 79.7 L57.4 79.9 L58.4 80.1 L59.5 80.3 L60.5 80.4 L61.6 80.6 L62.8 80.8 L63.9 81.0 L65.1 81.1 L66.3 81.3 L67.6 81.5 L68.9 81.7 L70.1 81.8 L71.4 82.0 L72.7 82.2 L74.0 82.4 L75.3 82.5 L76.6 82.7 L77.9 82.9 L79.2 83.1 L80.5 83.2 L81.8 83.4 L83.0 83.6 L84.3 83.8 L85.5 84.0 L86.7 84.1 L87.8 84.3 L88.9 84.5 L90.0 84.7 L91.1 84.8 L92.1 85.0 L93.0 85.2 L94.0 85.4 L94.8 85.5 L95.6 85.7 L96.4 85.9 L97.1 86.1 L97.8 86.2 L98.4 86.4 L98.9 86.6 L99.4 86.8 L99.8 86.9 L100.2 87.1 L100.5 87.3 L100.7 87.5 L100.9 87.6 L101.0 87.8 L101.0 88.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 88.0 L101.0 88.2 L100.9 88.4 L100.7 88.5 L100.5 88.7 L100.2 88.9 L99.8 89.1 L99.4 89.2 L98.9 89.4 L98.4 89.6 L97.8 89.8 L97.1 89.9 L96.4 90.1 L95.6 90.3 L94.8 90.5 L94.0 90.6 L93.0 90.8 L92.1 91.0 L91.1 91.2 L90.0 91.3 L88.9 91.5 L87.8 91.7 L86.7 91.9 L85.5 92.0 L84.3 92.2 L83.0 92.4 L81.8 92.6 L80.5 92.8 L79.2 92.9 L77.9 93.1 L76.6 93.3 L75.3 93.5 L74.0 93.6 L72.7 93.8 L71.4 94.0 L70.1 94.2 L68.9 94.3 L67.6 94.5 L66.3 94.7 L65.1 94.9 L63.9 95.0 L62.8 95.2 L61.6 95.4 L60.5 95.6 L59.5 95.7 L58.4 95.9 L57.4 96.1 L56.5 96.3 L55.6 96.4 L54.8 96.6 L54.0 96.8 L53.2 97.0 L52.5 97.2 L51.9 97.3 L51.3 97.5 L50.8 97.7 L50.4 97.9 L50.0 98.0 L49.7 98.2 L49.4 98.4 L49.2 98.6 L49.1 98.7 L49.0 98.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 98.9 L49.0 99.1 L49.1 99.3 L49.2 99.4 L49.4 99.6 L49.7 99.8 L50.0 100.0 L50.4 100.1 L50.8 100.3 L51.3 100.5 L51.9 100.7 L52.5 100.8 L53.2 101.0 L54.0 101.2 L54.8 101.4 L55.6 101.6 L56.5 101.7 L57.4 101.9 L58.4 102.1 L59.5 102.3 L60.5 102.4 L61.6 102.6 L62.8 102.8 L63.9 103.0 L65.1 103.1 L66.3 103.3 L67.6 103.5 L68.9 103.7 L70.1 103.8 L71.4 104.0 L72.7 104.2 L74.0 104.4 L75.3 104.5 L76.6 104.7 L77.9 104.9 L79.2 105.1 L80.5 105.2 L81.8 105.4 L83.0 105.6 L84.3 105.8 L85.5 106.0 L86.7 106.1 L87.8 106.3 L88.9 106.5 L90.0 106.7 L91.1 106.8 L92.1 107.0 L93.0 107.2 L94.0 107.4 L94.8 107.5 L95.6 107.7 L96.4 107.9 L97.1 108.1 L97.8 108.2 L98.4 108.4 L98.9 108.6 L99.4 108.8 L99.8 108.9 L100.2 109.1 L100.5 109.3 L100.7 109.5 L100.9 109.6 L101.0 109.8 L101.0 110.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 110.0 L101.0 110.2 L100.9 110.4 L100.7 110.5 L100.5 110.7 L100.2 110.9 L99.8 111.1 L99.4 111.2 L98.9 111.4 L98.4 111.6 L97.8 111.8 L97.1 111.9 L96.4 112.1 L95.6 112.3 L94.8 112.5 L94.0 112.6 L93.0 112.8 L92.1 113.0 L91.1 113.2 L90.0 113.3 L88.9 113.5 L87.8 113.7 L86.7 113.9 L85.5 114.0 L84.3 114.2 L83.0 114.4" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M118 44 H128 M118 66 H128 M124 44 V66" stroke="#d4380d" stroke-width="1.4"/><text x="131" y="59" font-size="11" fill="#d4380d">pitch</text><text x="232" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#222">One turn, unrolled</text><path d="M172 60 H292" stroke="#888" stroke-dasharray="4 3"/><path d="M172 60 L292 100" stroke="#0a7f55" stroke-width="2.2"/><path d="M292 60 V100" stroke="#d4380d" stroke-width="1.6"/><text x="287" y="86" text-anchor="end" font-size="11" fill="#d4380d">pitch</text><path d="M208 60 A36 36 0 0 1 206.2 71.4" fill="none" stroke="#18607a" stroke-width="1.6"/><text x="212" y="70" font-size="10.5" fill="#18607a">angle</text><text x="232" y="52" text-anchor="middle" font-size="10.5" fill="#555">π × path Ø (or one lap)</text><text x="232" y="116" text-anchor="middle" font-size="10.5" fill="#222">pitch = π × Ø × tan(angle)</text><text x="232" y="134" text-anchor="middle" font-size="10.5" fill="#555">no straight plunge</text></svg><span class="hovtxt"><b>Helix</b>: first a round hole (the <b>Bore diameter</b>) is spiralled down in the waste, beside where the cut starts; the end mill then goes into the cut from that hole, so it never plunges into solid material and the chips have somewhere to go. Each level: the hole one level deeper, then the cut round. <b>Pitch</b>: how much deeper each turn goes. <b>Ramp angle</b>: how steep the spiral is.</span></span></label>
+          <label class="chk hov"><input id="cutRamp" type="checkbox">Ramp<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Ramp</b>: no hole. The end mill goes down gradually while it moves along the cut itself, one lap per level (or more, to keep the ramp angle), then a flat lap at the bottom. Faster than Helix, but the tool enters the material at a slant along the path. Helix and Ramp: only one at a time.</span></span></label>
           <div class="sub grid" id="cutHelixSub"><label>Helix by<select id="cutHelixMode"><option value="pitch">Pitch</option><option value="angle">Ramp angle</option></select></label><label id="lCutAngle">Ramp angle (°)<input id="cutHelixAngle" type="number" step="0.5" min="0.5" max="45" value="3"></label>
-<label class="hov">Bore diameter (mm)<input id="cutBoreD" type="number" step="0.05" min="0.05" value="" placeholder="1.8 × tool"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore diameter</b>: the size of the hole the helix cuts, once, in the middle of each area it clears; every level then starts from that hole and cuts outwards. It must be bigger than the tool (a hole the size of the tool is just a plunge) and at most 2 × the tool (wider would leave a core standing in the middle). Where it does not fit, the tool ramps down along the middle ring. Empty: 1.8 × the tool.</span></span></label><p class="note full msize" id="boreErr" hidden></p>
+<label class="hov boreOnly">Bore diameter (mm)<input id="cutBoreD" type="number" step="0.05" min="0.05" value="" placeholder="1.8 × tool"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore diameter</b>: the size of the hole the helix cuts, once, in the middle of each area it clears; every level then starts from that hole and cuts outwards. It must be bigger than the tool (a hole the size of the tool is just a plunge) and at most 2 × the tool (wider would leave a core standing in the middle). Where it does not fit, the tool ramps down along the middle ring. Empty: 1.8 × the tool.</span></span></label><p class="note full msize boreOnly" id="boreErr" hidden></p>
             <label class="hov">Bore / ramp feed (mm/min)<input id="cutRampFeed" type="number" step="10" min="1" value="" placeholder="= Full-width"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore / ramp feed</b>: the feed while spiralling or ramping down into an area. Empty: the full-width feed (or Feed).</span></span></label>
-<p class="note full">Ramps down continuously around the outline, no plunge. By pitch: each lap goes down by the roughing stepdown (Multiple depths).</p></div></div>
+<p class="note full" id="cutEntryNote"></p></div></div>
         <div class="opt"><label class="chk hov"><input id="cutMulti" type="checkbox" checked>Multiple depths<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Multiple depths</b>: cuts through the board in levels instead of all at once. Each level is at most the <b>roughing stepdown</b> deep. Off: one pass at full depth.</span></span></label>
           <div class="sub grid" id="cutMultiSub">
             <label id="lCutStep" class="hov full">Maximum roughing stepdown (mm)<input id="cutStep" type="number" step="0.1" min="0.02" value="0.4"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Maximum roughing stepdown</b>: the deepest one level may go. With a helix by pitch, the depth of each lap.</span></span></label>
@@ -257,8 +275,8 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
         <div class="opt"><label class="chk"><input id="cutClear" type="checkbox" checked>Clear openings first</label>
           <div class="sub grid"><p class="note full">Clears the whole inside of openings and large holes of a board, middle first, then the edge, by the levels of Multiple depths. Cutting only around an opening leaves a loose piece that can catch and break the end mill; this turns it into chips. In a panel the openings and the waste between the rails are always cleared.</p></div></div>
         <div class="opt"><label class="chk"><input id="tabsOn" type="checkbox">Tabs</label>
-          <div class="sub grid"><label>How many<input id="tabs" type="number" step="1" min="1" value="4"></label><label>Tab height (mm)<input id="tabHeight" type="number" step="0.1" value="0.6"></label><label>Tab width (mm)<input id="tabWidth" type="number" step="0.5" value="2"></label><p class="note full">Small bridges that hold the board in the blank until you cut them by hand.</p></div></div>
-      </div></div><div class="tpane" data-tp="h" hidden><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 3.5H17" stroke="#e5484d" stroke-width="2.2"/></svg>Clearance height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="cutClearZ" type="number" step="0.5" min="0" value="" class="clrz"></label><p class="note">Moves between cuts at this height. Empty: Travel Z from Machine and board.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 7.5H17" stroke="#f5a524" stroke-width="2.2"/></svg>Retract height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="cutSlowZ" type="number" step="0.1" min="0" value="1"></label><p class="note">Fast plunge down to here, then the plunge feed.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="5" width="14" height="8" rx="1" fill="#c9a36a"/><rect x="2" y="5" width="14" height="1.4" fill="#d98a35"/><path d="M1 15H17" stroke="#7c5cff" stroke-width="2.2"/></svg>Bottom height</div><div class="hgr"><span>From</span><select id="cutBFrom" class="fromsel"><option value="top">PCB top (Z0)</option><option value="bottom" class="thkopt" selected>PCB bottom</option></select></div><label class="hgr"><span>Offset (mm)</span><input type="number" step="0.05" data-bz="cutExtra" data-canon="bottom" data-fsel="cutBFrom"></label><p class="note">How far below the board the end mill goes, so it cuts all the way through. Slots start from this too.</p></div></div></div>
+          <div class="sub grid"><label>How many<input id="tabs" type="number" step="1" min="1" value="4"></label><label>Tab height (mm)<input id="tabHeight" type="number" step="0.1" value="0.6"></label><label>Tab width (mm)<input id="tabWidth" type="number" step="0.5" value="2"></label><input id="tabPts" type="hidden" value=""><p class="note full">Small bridges that hold the board in the blank until you cut them by hand. <span id="tabsHand"></span></p></div></div>
+      </div></div><div class="tpane" data-tp="h" hidden><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 3.5H17" stroke="#e5484d" stroke-width="2.2"/></svg>Clearance height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="cutClearZ" type="number" step="0.5" min="0" value="" class="clrz"></label><p class="note">Moves between cuts at this height. Empty: Travel Z from Setup → Machine.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 7.5H17" stroke="#f5a524" stroke-width="2.2"/></svg>Retract height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="cutSlowZ" type="number" step="0.1" min="0" value="1"></label><p class="note">Fast plunge down to here, then the plunge feed.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="5" width="14" height="8" rx="1" fill="#c9a36a"/><rect x="2" y="5" width="14" height="1.4" fill="#d98a35"/><path d="M1 15H17" stroke="#7c5cff" stroke-width="2.2"/></svg>Bottom height</div><div class="hgr"><span>From</span><select id="cutBFrom" class="fromsel"><option value="top">PCB top (Z0)</option><option value="bottom" class="thkopt" selected>PCB bottom</option></select></div><label class="hgr"><span>Offset (mm)</span><input type="number" step="0.05" data-bz="cutExtra" data-canon="bottom" data-fsel="cutBFrom"></label><p class="note">How far below the board the end mill goes, so it cuts all the way through. Slots start from this too.</p></div></div></div>
       <label class="full">Margin without Edge.Cuts (mm)<input id="margin" type="number" step="0.5" value="1"></label>
     </div>
   </details>
@@ -268,15 +286,20 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
 <style>
 .right{display:flex;flex-direction:column;min-width:0}
 @media(max-width:900px){.right{order:-1}}
-.view{position:relative;background:#04140d;height:min(62vh,620px);min-height:340px}
+.view{position:relative;background:var(--dk);height:min(62vh,620px);min-height:340px}
 #cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.layers{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px}
-.layers label{flex-direction:row;align-items:center;gap:6px;background:rgba(4,20,13,.8);color:#e9f3ee;border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
-.layers input{accent-color:var(--em);width:18px;height:18px}
-.layers i{width:12px;height:12px;border-radius:3px;display:inline-block}
-.fit[aria-pressed=true]{background:#00a86b;color:#fff}
-.calcbtn{position:absolute;top:8px;right:10px;z-index:3;min-height:44px;border-radius:22px;border:2px solid #e5484d;background:rgba(4,20,13,.85);color:#ff8a8d;padding:0 20px;font-size:15px;font-weight:700;cursor:pointer}
-.calcbtn.stale{background:#e5484d;color:#fff;box-shadow:0 0 0 0 rgba(229,72,77,.7);animation:calcpulse 1.6s ease-out infinite}
+.esth{display:flex;align-items:center;gap:10px;font-size:14px}.esth b{font-weight:800}#estFoldSum{margin-left:auto;color:var(--dkmut);font-size:13px;display:none}
+#estFold{border:0;background:transparent;color:var(--dkink);width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;margin-left:auto;transition:transform .15s}#estFold:hover{background:rgba(255,255,255,.1)}
+.estov.folded .estbody{display:none}.estov.folded #estFoldSum{display:block}.estov.folded #estFold{margin-left:0;transform:rotate(180deg)}
+.ltab{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 10px}.ltab th{color:var(--dkmut);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.14)}
+.ltab td{padding:4px 6px;border:0;color:var(--dkink);font-variant-numeric:tabular-nums;white-space:nowrap}.ltab th:nth-child(n+2),.ltab td:nth-child(n+2){text-align:right}.ltab th:last-child,.ltab td:last-child{text-align:center}
+.ltab td:first-child i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:8px;vertical-align:-1px}.ltab tr.off td{opacity:.45}.ltab tr.off td:last-child{opacity:1}
+.ltab input{accent-color:var(--em);width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}.ltab tbody tr:hover td{background:rgba(255,255,255,.05)}
+.estov .estt{display:block;padding-top:8px;border-top:1px solid rgba(255,255,255,.14)}
+.fit[aria-pressed=true]{background:var(--em);color:#fff}
+.calcbtn{width:100%;min-height:52px;border-radius:8px;border:2px solid var(--em);background:transparent;color:var(--emd);padding:0 20px;font-size:17px;font-weight:800;cursor:pointer}
+.calcbtn:hover{background:rgba(var(--emrgb),.1)}
+.calcbtn.stale{background:#e5484d;border-color:#e5484d;color:#fff;box-shadow:0 0 0 0 rgba(229,72,77,.7);animation:calcpulse 1.6s ease-out infinite}
 @keyframes calcpulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.6)}70%{box-shadow:0 0 0 12px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
 #staleNote{display:none;background:#fde8e8;color:#8a1c1c;border:1px solid #f3b5b5;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px}
 body.stale #staleNote{display:block}
@@ -295,23 +318,36 @@ body.stale #estStale{display:block}
 .tabs button.dragging{position:relative;z-index:2;background:rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:grabbing;transition:none}
 .tabs.dragging button:not(.dragging){transition:transform .15s}
 .tabs button.off.dragging{opacity:.8}
-.fit{position:absolute;top:10px;right:10px;min-height:40px;border-radius:20px;border:0;background:rgba(4,20,13,.8);color:#e9f3ee;padding:0 14px;font-size:13px}
-#busy{position:absolute;inset:auto 0 0 0;background:rgba(4,20,13,.92);color:#fff;padding:8px 16px 10px;font-size:14px;display:none}
+.fit{position:absolute;top:10px;right:10px;min-height:40px;border-radius:20px;border:0;background:rgba(var(--dkrgb),.8);color:var(--dkink);padding:0 14px;font-size:13px}
+.vbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+.vbar .fit{position:static;min-width:64px}
+.vbar .fit:disabled{opacity:.35;cursor:not-allowed}
+.vbar .ic{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0 10px}
+.vbar [data-for]{display:none!important}
+body[data-acc=stock] .vbar [data-for=stock]:not([hidden]),body[data-acc=mask] .vbar [data-for=mask],body[data-acc=drill] .vbar [data-for=drill]:not([hidden]),body[data-acc=cut] .vbar [data-for=cut]:not([hidden]){display:inline-flex!important}
+#tabAdd[aria-pressed=true],#tabDel[aria-pressed=true]{background:#d9a400;color:#111}
+#drHoles[aria-pressed=true]{background:#7c4ddb}#drSlots[aria-pressed=true]{background:#d97a1f}
+#maskHide .eyex{display:none}#maskHide[aria-pressed=true] .eyex{display:inline}
+.estov{position:absolute;top:10px;right:10px;width:min(360px,48%);max-height:calc(100% - 70px);overflow:auto;background:rgba(var(--dkrgb),.9);color:var(--dkink);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 14px 8px;display:none;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.estov:has(.est){display:block}
+body.stale .estov,body.calculating .estov,body.partial .estov,body.alopen .estov{display:none!important}
+body[data-acc=cut] .estov,body[data-acc=stock] .estov,body[data-acc=mask] .estov,body[data-acc=drill] .estov,body[data-acc=other] .estov{display:none!important}
+.estt{font-size:14px;font-weight:800}.estov .est{font-size:13px;gap:3px 12px;margin-top:6px}.estov .est dt{color:var(--dkmut)}.estov .est dd small{color:var(--dkmut);font-size:11.5px}
+.estov .est .tot{font-size:15px;border-top-color:rgba(255,255,255,.14)}.estov .note{color:var(--dkmut);font-size:11.5px;line-height:1.4}
+#busy{position:absolute;inset:auto 0 0 0;background:rgba(var(--dkrgb),.92);color:#fff;padding:8px 16px 10px;font-size:14px;display:none}
 #busy .bbar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:6px;position:relative}
 #busy .bbar i{display:block;height:100%;width:8%;background:var(--em);border-radius:3px;transition:width .25s;position:relative;overflow:hidden}
 #busy .bbar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:bshim 1.1s linear infinite;will-change:transform}
 @keyframes bshim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb5aa;text-align:center;padding:20px;pointer-events:none}
-.dims{position:absolute;bottom:10px;left:10px;color:#e9f3ee;font-size:13px;background:rgba(4,20,13,.8);border-radius:20px;padding:6px 12px}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dkmut);text-align:center;padding:20px;pointer-events:none}
+.dims{position:absolute;bottom:10px;left:10px;color:var(--dkink);font-size:13px;background:rgba(var(--dkrgb),.8);border-radius:20px;padding:6px 12px}
 </style>
 <div class="right">
   <div class="view">
     <canvas id="cv"></canvas>
     <div id="empty">Load your KiCad files or press “Load example”.</div>
-    <div class="layers" id="layers"></div>
-    <button class="calcbtn" id="calcBtn" type="button" title="Compute the toolpaths and G-code with the settings as they are now">Calculate</button>
-    <button class="fit" id="moveBoard" type="button" aria-pressed="false" style="top:60px;right:10px" hidden title="Lock the board on the stock so it can’t be dragged by accident">Lock board</button>
-    <button class="fit" id="fit" type="button" style="right:140px">Fit</button>
+    <div class="estov" id="estBox"><div class="esth"><b>Cut result</b><span id="estFoldSum"></span><button type="button" id="estFold" aria-expanded="true" title="Fold / unfold"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div><div class="estbody"><table class="ltab"><thead><tr><th>Line type</th><th>Time</th><th>Percent</th><th>Display</th></tr></thead><tbody id="layers"></tbody></table><b class="estt">Total estimation</b><div id="est"></div></div></div>
+    <div class="vbar"><button class="fit" id="fit" type="button">Fit</button><button class="fit ic" id="moveBoard" data-for="stock" type="button" aria-pressed="false" hidden title="Move the board: shows X / Y arrows to drag"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2.6 3h-1.7v3.2h-1.8V5.5H9.4z"/><path d="M12 21.5l2.6-3h-1.7v-3.2h-1.8v3.2H9.4z"/><path d="M2.5 12l3-2.6v1.7h3.2v1.8H5.5v1.7z"/><path d="M21.5 12l-3-2.6v1.7h-3.2v1.8h3.2v1.7z"/><rect x="10.3" y="10.3" width="3.4" height="3.4" rx=".6"/></svg></button><button class="fit ic" id="rotBoard" data-for="stock" type="button" aria-pressed="false" title="Rotate the board: drag the dial round it (5° steps). Esc closes it"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M13.5 9.2l5.3 5.3-5.3 5.3-5.3-5.3z"/><path d="M4 12.5A8 8 0 0 1 16.8 5.4"/><path d="M17.6 2.4l-.6 3.2-3.2-.5"/></svg><span id="rotTxt">0°</span></button><button class="fit ic" id="lockBoard" data-for="stock" type="button" aria-pressed="false" hidden title="Lock the board on the stock so it can’t be moved or turned by accident">🔓 Lock board</button><button class="fit ic" id="tabAdd" data-for="cut" type="button" aria-pressed="false" title="Click on the cutout path to add a tab"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="3" y="7" width="14" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.5v4M8 3.5h4" stroke="currentColor" stroke-width="1.6"/></svg>Add tab</button><button class="fit ic" id="tabDel" data-for="cut" type="button" aria-pressed="false" title="Click a tab to remove it"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="3" y="7" width="14" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 3.5h4" stroke="currentColor" stroke-width="1.6"/></svg>Remove tab</button><button class="fit ic" id="tabAuto" data-for="cut" type="button" hidden title="Back to tabs spread evenly (How many)">Reset to automatic</button><button class="fit ic" id="drHoles" data-for="drill" type="button" aria-pressed="true" title="Show or hide the outline of the holes"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Holes</button><button class="fit ic" id="drSlots" data-for="drill" type="button" aria-pressed="true" title="Show or hide the outline of the slots"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="6.5" width="15" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Slots</button><button class="fit ic" id="maskHide" data-for="mask" type="button" aria-pressed="false" title="Show or hide the solder mask over the board"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eyex" d="M4 4l16 16"/></svg><span id="maskHideTxt">Hide mask</span></button></div>
     <div class="dims" id="dims" hidden></div>
     <div id="stockErr" hidden></div>
     <div id="busy"><span id="busyText">Computing toolpaths…</span><div class="bbar"><i id="busyBar"></i></div></div>
@@ -320,6 +356,8 @@ body.stale #estStale{display:block}
 <style>
 .out{padding:20px clamp(16px,3vw,32px) 48px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
 @media(max-width:1100px){.out{grid-template-columns:minmax(0,1fr)}}
+.actions{display:flex;flex-direction:column;gap:8px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.actions .btnrow{margin:0}.actions .btnrow > *{flex:1 1 0;justify-content:center}.actions .btn{font-size:15px;padding:0 8px;white-space:nowrap}
 .out h2{font-size:24px;font-weight:800;margin-bottom:10px}
 .job{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .job b.n{width:32px;height:32px;border-radius:50%;background:var(--em);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
@@ -362,9 +400,14 @@ th{font-weight:600;color:var(--mut)}
       <textarea id="code" readonly aria-label="G-code view"></textarea>
     </div>
     <div>
-      <h2>Total estimation</h2>
-      <div id="est"><p class="note">Press Calculate to see the estimate.</p></div>
-      <p class="note" id="estStale">Settings changed: press <b>Calculate</b> to see the new estimate.</p>
+      <div class="actions">
+        <button class="calcbtn" id="calcBtn" type="button" title="Compute the toolpaths and G-code with the settings as they are now">Calculate</button>
+        <div class="btnrow"><button class="btn" id="sample" type="button">Load example</button><button class="btn" id="clear" type="button">Clear</button></div>
+        <div class="btnrow projrow"><button class="btn" id="projSave" type="button">Save project</button><label class="btn" for="projOpen" style="flex-direction:row;align-items:center;color:var(--emd);cursor:pointer">Open project…</label><input id="projOpen" type="file" accept=".json,application/json" hidden></div>
+        <div class="btnrow"><button class="btn" id="paramSave" type="button">Save parameters</button><label class="btn" for="paramOpen" style="flex-direction:row;align-items:center;color:var(--emd);cursor:pointer">Load parameters…</label><input id="paramOpen" type="file" accept=".json,application/json" hidden></div>
+        <p class="note" style="margin:0">Project: the board files and Setup. Parameters: your tools and every setting, without the board.</p>
+      </div>
+      <p class="note" id="estStale" hidden></p>
       <p class="note">All G-code is in mm. Before cutting, check it in a simulator (for example Penta's for the Pocket NC, or ncviewer.com) or run it in the air with Z raised.</p>
     </div>
   </section>
@@ -379,7 +422,7 @@ th{font-weight:600;color:var(--mut)}
 #svOps{display:flex;flex-direction:column;gap:4px}
 #svOps button{display:flex;gap:10px;align-items:center;text-align:left;min-height:44px;border:1px solid #22313a;background:#131d23;color:#e6edf1;border-radius:6px;padding:6px 10px;font-size:14px}
 #svOps button b{width:24px;height:24px;border-radius:50%;background:#22313a;display:flex;align-items:center;justify-content:center;flex:none;font-size:12px}
-#svOps button[aria-current=true]{border-color:var(--em);background:#0f2a1f}
+#svOps button[aria-current=true]{border-color:var(--em);background:var(--deep)}
 #svOps button{position:relative;overflow:hidden}
 #svOps button .opp{position:absolute;left:0;bottom:0;height:3px;background:var(--em);transition:width .2s,opacity .4s;pointer-events:none}
 .svprep{position:absolute;top:56px;right:12px;width:280px;background:rgba(13,20,24,.92);border:1px solid #22313a;color:#e6edf1;border-radius:8px;padding:10px 12px;pointer-events:none;z-index:2}
@@ -410,7 +453,7 @@ th{font-weight:600;color:var(--mut)}
 #svCode{font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;background:#091014;border-radius:6px;padding:6px 0;overflow:hidden}
 #svCode div{padding:0 10px;white-space:pre;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:#a9bac4}
 #svCode div i{display:inline-block;width:52px;color:#4f6470;font-style:normal}
-#svCode div.on{background:#0f2a1f;color:#fff;box-shadow:inset 3px 0 0 var(--em)}
+#svCode div.on{background:var(--deep);color:#fff;box-shadow:inset 3px 0 0 var(--em)}
 .transport{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid #22313a;flex-wrap:wrap}
 .transport button{min-width:44px;min-height:44px;border:1px solid #2c3d47;background:#131d23;color:#e6edf1;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .transport button#svPlay{background:var(--em);border-color:var(--em);color:#fff;min-width:56px}
@@ -456,12 +499,12 @@ th{font-weight:600;color:var(--mut)}
 .pd .nm small{font-weight:400;color:var(--mut)}
 .pd button{min-height:44px;border:1px solid var(--line);background:transparent;border-radius:6px}
 .pd input,.pd select{height:44px}
-.pstage{position:relative;background:#04140d;min-width:0}
+.pstage{position:relative;background:var(--dk);min-width:0}
 #pnCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .pbar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.pbar button{min-height:40px;border-radius:20px;border:0;background:rgba(4,20,13,.85);color:#e9f3ee;padding:0 14px;font-size:13px}
+.pbar button{min-height:40px;border-radius:20px;border:0;background:rgba(var(--dkrgb),.85);color:var(--dkink);padding:0 14px;font-size:13px}
 .pbar button:disabled{opacity:.4}
-#pnSize{position:absolute;bottom:10px;left:10px;color:#e9f3ee;font-size:13px;background:rgba(4,20,13,.85);border-radius:20px;padding:6px 12px}
+#pnSize{position:absolute;bottom:10px;left:10px;color:var(--dkink);font-size:13px;background:rgba(var(--dkrgb),.85);border-radius:20px;padding:6px 12px}
 #pnSend{min-height:52px;font-size:17px}
 #pnTool button{font-size:13px;min-height:40px;padding:0 4px}
 #pnWarn{background:var(--pink);border-radius:8px;padding:10px 12px;font-size:14px}
@@ -490,9 +533,28 @@ th{font-weight:600;color:var(--mut)}
 #libList .lth .ltt{flex:1 1 120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 #libList .lbtns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .setcats{margin:0 0 14px}
+.opick{display:flex;flex-direction:column;gap:8px}.olab{font-size:13px;color:var(--mut)}
+#oPickBtn{display:flex;align-items:center;gap:12px;justify-content:flex-start;width:100%;color:var(--ink);border-color:var(--line);background:var(--field)}
+#oPickBtn[aria-expanded=true]{border-color:var(--em)}.ocaret{margin-left:auto;color:var(--mut)}
+.omini{display:grid;grid-template-columns:repeat(3,6px);gap:3px;padding:4px;border:1.5px solid var(--mut);border-radius:3px}
+.omini i{width:6px;height:6px;border-radius:50%;background:var(--line)}.omini i.on{background:var(--em)}
+.ogrid{position:relative;width:min(220px,80%);aspect-ratio:3/2;margin:14px auto 18px;border-radius:6px;background:#0b2a1c;border:2px solid #d98a35}
+.ogrid.stock{background:#2b2418;border-color:#e0a15a}
+.ogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.28);pointer-events:none}
+.ogrid button{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.ogrid button::before{content:"";width:12px;height:12px;border-radius:50%;background:#e9f3ee;opacity:.7;box-shadow:0 0 0 2px rgba(0,0,0,.4);transition:transform .1s}
+.ogrid button:hover::before{opacity:1;transform:scale(1.3)}
+.ogrid button[aria-pressed=true]::before{background:var(--em);opacity:1;width:16px;height:16px;box-shadow:0 0 0 3px #fff}
+#probeSpacing.bad{border-color:#d4380d;box-shadow:0 0 0 2px rgba(212,56,13,.25)}
+#spacingNote.bad{color:#d4380d;font-weight:700}
+.odot{display:inline-block;width:11px;height:11px;border-radius:50%;border:2.5px solid #b47cff;margin-right:6px;vertical-align:-1px}
+.palgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.pal{display:flex;align-items:center;gap:10px;min-height:52px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:6px 12px;font-weight:600;font-size:15px;text-align:left}
+.pal .sw{display:flex;gap:3px;flex:none}.pal i{width:16px;height:16px;border-radius:50%;display:block;box-shadow:0 0 0 1px rgba(127,127,127,.35)}
+.pal:hover{border-color:var(--emd)}.pal[aria-pressed=true]{border-color:var(--em);box-shadow:inset 0 0 0 2px var(--em)}
 .projrow{margin-top:6px}
 .profzone{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut);font-size:14px;margin-top:10px}
-#profDrop.over .profzone{border-color:var(--em);background:rgba(0,168,107,.1);color:var(--ink)}
+#profDrop.over .profzone{border-color:var(--em);background:rgba(var(--emrgb),.1);color:var(--ink)}
 .libbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}.libbar .libcats{flex:1}
 .libsort{flex-direction:row;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}.libsort select{height:38px;width:auto;font-size:14px}
 .lt{border:1px solid var(--line);border-left:4px solid var(--tc,var(--em));border-radius:8px;padding:10px 12px}
@@ -509,9 +571,9 @@ th{font-weight:600;color:var(--mut)}
 .coll > .th::after,.coll > .lth::after{content:"";flex:none;width:9px;height:9px;margin:0 4px 0 6px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s}
 .coll.open > .th::after,.coll.open > .lth::after{transform:rotate(45deg) translate(-2px,-2px)}
 .coll:not(.open){padding-bottom:10px}
-.coll > .th:hover,.coll > .lth:hover{background:rgba(0,168,107,.07)}
+.coll > .th:hover,.coll > .lth:hover{background:rgba(var(--emrgb),.07)}
 .isoset{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.isoset .btn{display:inline-flex;align-items:center;gap:6px}.isoset .note{margin:0;font-size:12.5px}
-dialog.setdlg{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;width:min(440px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+dialog.setdlg{max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;width:min(440px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 dialog.setdlg::backdrop{background:rgba(0,0,0,.35)}
 .dlghead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .dlgx{border:0;background:transparent;font-size:26px;line-height:1;color:var(--mut);cursor:pointer;min-width:40px;min-height:40px;border-radius:6px}.dlgx:hover{background:rgba(0,0,0,.06)}
@@ -519,7 +581,7 @@ dialog.setdlg::backdrop{background:rgba(0,0,0,.35)}
 .ttabs{display:flex;gap:4px;margin:10px 0 4px;border-bottom:1px solid var(--line)}
 .ttabs button{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 10px;white-space:nowrap;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent;color:var(--mut);font-size:14px;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0}
 .ttabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--tc,var(--em))}
-.ttabs button:hover{background:rgba(0,168,107,.1)}
+.ttabs button:hover{background:rgba(var(--emrgb),.1)}
 .ttabs button:focus-visible{outline:2px solid var(--em);outline-offset:-2px}
 .ttabs svg,.hgh > svg,.hgr .from svg{width:18px;height:18px;flex:none}
 .tpane[hidden]{display:none!important}
@@ -542,6 +604,7 @@ dialog.setdlg::backdrop{background:rgba(0,0,0,.35)}
 .opt > label.chk{font-weight:600}
 .opt .sub{display:none;padding:6px 0 2px 30px}
 .opt:has(> label input:checked) .sub{display:grid}
+.opt:has(#cutRamp:checked) .boreOnly{display:none!important}
 .hov{position:relative}
 .hov .hovpop{pointer-events:none;display:none;position:fixed;left:0;top:0;z-index:50;background:#fff;color:#222;border:1px solid #ccd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px;width:320px;font-weight:400;cursor:default}
 .hov.show .hovpop,.hov:has(input[type=checkbox]:focus-visible,select:focus-visible) .hovpop{display:block}
@@ -556,7 +619,7 @@ dialog.setdlg::backdrop{background:rgba(0,0,0,.35)}
 .est .tot{border-top:1px solid var(--line);padding-top:6px;font-size:17px}
 hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 .lt .lth button[aria-pressed=true]{background:var(--em);color:#fff;border-color:var(--em)}
-.sug{margin-top:8px;border:1px solid var(--em);border-radius:8px;padding:10px;background:rgba(0,168,107,.06)}
+.sug{margin-top:8px;border:1px solid var(--em);border-radius:8px;padding:10px;background:rgba(var(--emrgb),.06)}
 .sug .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px}
 .sug .seg button{flex:1;min-height:36px;border:0;background:transparent;font-size:13px;color:var(--ink)}
 .sug .seg button[aria-pressed=true]{background:var(--em);color:#fff;font-weight:600}
@@ -599,17 +662,17 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 .opttab{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
 .opttab th{text-align:left;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);padding:6px 8px}
 .opttab td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
-.opttab tr.best td{background:rgba(0,168,107,.12);font-weight:600}
+.opttab tr.best td{background:rgba(var(--emrgb),.12);font-weight:600}
 .opttab tbody tr{cursor:pointer}
-.opttab tbody tr:hover td,.opttab tbody tr:focus td{background:rgba(0,168,107,.2);outline:none}
+.opttab tbody tr:hover td,.opttab tbody tr:focus td{background:rgba(var(--emrgb),.2);outline:none}
 .opttab tr.bad td{color:var(--mut)}
 .opttab td.num{white-space:nowrap}
 .optprog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.optprog i{display:block;height:100%;background:var(--em);width:0}
-#optBox{background:rgba(0,168,107,.1);border:1px solid var(--em);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5}
+#optBox{background:rgba(var(--emrgb),.1);border:1px solid var(--em);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5}
 #optBox .linkbtn{font-size:14px}
 </style>
 <section id="msView" hidden>
-  <div class="libcats setcats" role="tablist" aria-label="Settings"><button type="button" role="tab" data-set="machine" aria-selected="true"><span>Machine</span></button><button type="button" role="tab" data-set="profile" aria-selected="false"><span>Export / Import</span></button></div>
+  <div class="libcats setcats" role="tablist" aria-label="Settings"><button type="button" role="tab" data-set="machine" aria-selected="true"><span>Machine</span></button><button type="button" role="tab" data-set="profile" aria-selected="false"><span>Export / Import</span></button><button type="button" role="tab" data-set="look" aria-selected="false"><span>Appearance</span></button></div>
   <div id="setMachine">
   <div class="tvhead">
     <div><h2>Machine</h2><p class="note">What your machine can do. Spindle speeds and feeds above these limits are lowered in every file (above the top spindle speed the feeds drop by the same ratio, so each tooth still takes the same chip), and Check lists what was changed. 0 means no limit. Saved in this browser.</p></div>
@@ -631,6 +694,13 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     <div class="msgrid">
       <div class="mscard"><h3>Export</h3><p class="note">Saves a .json file with everything above.</p><div class="btnrow"><button class="btn pri" type="button" id="profExport">Export profile</button></div></div>
       <div class="mscard" id="profDrop"><h3>Import</h3><p class="note">Replaces your tools and settings with the ones in the file. Export first if you want to keep the ones you have now.</p><div class="profzone">Drop a profile file here</div><div class="btnrow"><label class="btn" for="profImport" style="flex-direction:row;align-items:center;color:var(--emd);cursor:pointer">Import profile…</label><input id="profImport" type="file" accept=".json,application/json" hidden></div><p class="note" id="profMsg"></p></div>
+    </div>
+  </div>
+  <div id="setLook" hidden>
+    <div class="tvhead"><div><h2>Appearance</h2><p class="note">How the app looks. Saved in this browser, and in exported profiles.</p></div></div>
+    <div class="msgrid">
+      <div class="mscard"><h3>Page</h3><p class="note">The colours of the side panels, Setup, Tools and Settings. The 3D views stay dark.</p><div class="seg" id="lookTheme" style="margin-top:8px"><button type="button" data-theme-v="light" aria-pressed="false">White</button><button type="button" data-theme-v="dark" aria-pressed="false">Dark</button><button type="button" data-theme-v="auto" aria-pressed="false">Like the system</button></div></div>
+      <div class="mscard"><h3>Colour palette</h3><p class="note">The colour of the header, tabs, buttons and the board preview background.</p><div class="palgrid" id="lookPal"><button type="button" class="pal" data-pal="green" aria-pressed="false"><span class="sw"><i style="background:#00a86b"></i><i style="background:#007a4e"></i><i style="background:#04140d"></i></span>Green</button><button type="button" class="pal" data-pal="blue" aria-pressed="false"><span class="sw"><i style="background:#2f6fde"></i><i style="background:#1f4fa8"></i><i style="background:#050d1c"></i></span>Blue</button><button type="button" class="pal" data-pal="violet" aria-pressed="false"><span class="sw"><i style="background:#7c4ddb"></i><i style="background:#5a2fb0"></i><i style="background:#0e0820"></i></span>Violet</button><button type="button" class="pal" data-pal="graphite" aria-pressed="false"><span class="sw"><i style="background:#4f6475"></i><i style="background:#1e293b"></i><i style="background:#0b0f14"></i></span>Graphite</button></div></div>
     </div>
   </div>
 </section>
@@ -9156,7 +9226,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       if (need[0] > st.w + 1e-3 || need[1] > st.h + 1e-3) errors.push('The board does not fit on the stock: it needs ' + need[0].toFixed(1) + ' × ' + need[1].toFixed(1) + ' mm' + (o.doCutout ? ' with the cutout path' : '') + ', the stock is ' + st.w + ' × ' + st.h + ' mm.');
       else if (over > 1e-3) errors.push('The board' + (o.doCutout ? ' and its cutout path' : '') + ' runs ' + over.toFixed(2) + ' mm off the stock. Move it (Move board, or Center the board).');
     }
-    if (o.origin === 'center') { ox = midX; oy = (bb.minY + bb.maxY) / 2; }
+    const om = /^(box|stock):([\d.]+),([\d.]+)$/.exec(o.origin || '');
+    if (om && om[1] === 'box') { ox = bb.minX + +om[2] * bw; oy = bb.minY + +om[3] * bh; }
+    else if (om && om[1] === 'stock' && st) { ox = stockLL[0] + +om[2] * st.w; oy = stockLL[1] + +om[3] * st.h; }
+    else if (o.origin === 'drag') { ox = bb.minX + (+o.originX || 0); oy = bb.minY + (+o.originY || 0); }
+    else if (o.origin === 'center') { ox = midX; oy = (bb.minY + bb.maxY) / 2; }
     else if (st && o.origin === 'stock') { ox = stockLL[0]; oy = stockLL[1]; }
     else if (st && o.origin === 'stockCenter') { ox = stockLL[0] + st.w / 2; oy = stockLL[1] + st.h / 2; }
     else { ox = bb.minX; oy = bb.minY; }
@@ -9413,10 +9487,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 
     // tab markers along the outer cutout (same spacing as the G-code)
     const tabs = [];
+    const bpos = { x0: bb.minX - ox, y0: bb.minY - oy };
     if (o.doCutout && o.tabs > 0) for (const c of cutLoops.filter(c => c.keepInside && !c.open)) {
       const pts = c.pts.concat([c.pts[0]]), P = pathLen(pts, false);
-      for (let t = 0; t < o.tabs; t++) {
-        const target = (t + 0.5) * P / o.tabs; let acc = 0;
+      for (const target of tabCentersOf(pts, P, o, bpos)) {
+        let acc = 0;
         for (let k = 1; k < pts.length; k++) {
           const a = pts[k - 1], b = pts[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
           if (acc + L >= target) { const f = (target - acc) / (L || 1); tabs.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, ang: Math.atan2(b[1] - a[1], b[0] - a[0]), len: o.tabWidth + o.cutTool, w: o.cutTool }); break; }
@@ -9428,6 +9503,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       bbox: { w: bb.maxX - bb.minX, h: bb.maxY - bb.minY },
       stock: st ? { x0: stockLL[0] - ox, y0: stockLL[1] - oy, w: st.w, h: st.h } : null,
       boardPos: { x0: bb.minX - ox, y0: bb.minY - oy, w: bw, h: bh }, tabs,
+      maskShapes: input.mask && input.mask.paths && input.mask.paths.length ? input.mask.paths.map(p => tfPath(fromCl(p))) : null,
       vscores: input.edge && input.edge.panel ? input.edge.panel.vscores.map(l => { const ext = 1 + o.cutTool / 2, dx = l[2] - l[0], dy = l[3] - l[1], L = Math.hypot(dx, dy) || 1; return [tf([l[0] - dx / L * ext, l[1] - dy / L * ext]), tf([l[2] + dx / L * ext, l[3] + dy / L * ext])]; }) : [],
       copper: copperT, board: boardPaths,
       iso, maskOp, drillGroups, slotOps, millCircles, cutLoops, cutPockets, cutRings, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
@@ -10016,11 +10092,31 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     return { text: L.join('\n') + '\n', time, count: pts.length + group.slots.length, depth };
   }
 
-  function loopWithTabs(pts, z, tabs, tabW, tabZ) {
+  // Tab centres along a closed loop (distances from its first point). Placed by hand: o.tabPts, points from the
+  // board's lower-left corner (bp), each on the loop it is nearest to (within 4 mm). Otherwise o.tabs spread evenly.
+  function tabCentersOf(closed, P, o, bp) {
+    if (Array.isArray(o.tabPts)) {
+      const cs = [];
+      for (const t of o.tabPts) {
+        const q = [(bp ? bp.x0 : 0) + t[0], (bp ? bp.y0 : 0) + t[1]]; let best = Infinity, bs = 0, acc = 0;
+        for (let k = 1; k < closed.length; k++) {
+          const a = closed[k - 1], b = closed[k], vx = b[0] - a[0], vy = b[1] - a[1], L = Math.hypot(vx, vy);
+          const f = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / (L * L))) : 0;
+          const d = Math.hypot(a[0] + vx * f - q[0], a[1] + vy * f - q[1]);
+          if (d < best) { best = d; bs = acc + L * f; }
+          acc += L;
+        }
+        if (best < 4) cs.push(bs);
+      }
+      return cs.sort((u, v) => u - v);
+    }
+    const n = o.tabs > 0 ? o.tabs : 0, out = []; for (let t = 0; t < n; t++) out.push((t + 0.5) * P / n); return out;
+  }
+  function loopWithTabs(pts, z, centersIn, tabW, tabZ) {
     const closed = pts.concat([pts[0]]);
     const total = pathLen(closed, false);
-    if (!tabs || z >= tabZ || total < tabs * tabW * 2) return closed.map(p => [p[0], p[1], z]);
-    const centers = []; for (let t = 0; t < tabs; t++) centers.push((t + 0.5) * total / tabs);
+    const centers = typeof centersIn === 'function' ? centersIn(closed, total) : [];
+    if (!centers.length || z >= tabZ || total < centers.length * tabW * 2) return closed.map(p => [p[0], p[1], z]);
     const intervals = centers.map(c => [c - tabW / 2, c + tabW / 2]);
     const inTab = (s) => intervals.some(iv => s > iv[0] && s < iv[1]);
     const breaks = []; intervals.forEach(iv => breaks.push(iv[0], iv[1]));
@@ -10121,7 +10217,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       let curZ = null;
       for (let s = 1; s <= steps; s++) {
         const z = levels[s - 1];
-        const seq = useTabs ? loopWithTabs(pts, z, o.tabs, o.tabWidth + o.cutTool, tabZ) : pts.concat([pts[0]]).map(p => [p[0], p[1], z]);
+        const seq = useTabs ? loopWithTabs(pts, z, (cl, P) => tabCentersOf(cl, P, o, job.boardPos), o.tabWidth + o.cutTool, tabZ) : pts.concat([pts[0]]).map(p => [p[0], p[1], z]);
         if (s === 1) L.push(...plungeTo(o, seq[0][2], o.cutPlunge, o.cutFast)); else L.push('G1 Z' + f4(seq[0][2]) + ' F' + f4(o.cutPlunge));
         curZ = seq[0][2];
         let fset = false;
@@ -10138,8 +10234,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       const closed = pts.concat([pts[0]]), P = pathLen(closed, false);
       if (P < 1e-6) return;
       const laps = tanCut ? Math.max(1, Math.ceil((depth + 0.1) / Math.max(1e-4, P * tanCut) - 1e-9)) : steps; rampLaps = Math.max(rampLaps, laps);
-      const tabsN = useTabs ? o.tabs : 0, tabW = o.tabWidth + o.cutTool;
-      const iv = []; for (let t = 0; t < tabsN; t++) { const c = (t + 0.5) * P / tabsN; iv.push([c - tabW / 2, c + tabW / 2]); }
+      const tabW = o.tabWidth + o.cutTool, tcs = useTabs ? tabCentersOf(closed, P, o, job.boardPos) : [], tabsN = tcs.length;
+      const iv = tcs.map(c => [c - tabW / 2, c + tabW / 2]);
       const inTab = (sv) => iv.some(v => sv > v[0] + 1e-6 && sv < v[1] - 1e-6);
       // one lap: subdivided points with their distance along the loop, split at tab edges
       const lap = [{ x: closed[0][0], y: closed[0][1], s: 0 }];
@@ -10198,7 +10294,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     // the bore: a helix of the set diameter (tool centre path) going down from z0 to z1 around c, then one flat
     // turn at the bottom. Each turn goes down the roughing stepdown (helix by pitch) or keeps the ramp angle.
     // Bore diameter: the hole the helix makes. Its tool centre runs on a circle (bore − tool) wide.
-    const boreHole = +o.cutBoreD > 0 ? +o.cutBoreD : o.cutTool * 1.8, boreR = Math.min(o.cutTool * 0.5, Math.max(o.cutTool * 0.025, (boreHole - o.cutTool) / 2)) /* a hole between the tool and 2 × the tool: wider would leave a core standing */, boreD = 2 * boreR, useBore = o.cutHelix !== false;
+    const boreHole = +o.cutBoreD > 0 ? +o.cutBoreD : o.cutTool * 1.8, boreR = Math.min(o.cutTool * 0.5, Math.max(o.cutTool * 0.025, (boreHole - o.cutTool) / 2)) /* a hole between the tool and 2 × the tool: wider would leave a core standing */, boreD = 2 * boreR, useBore = o.cutHelix !== false && !o.cutRamp; // Helix: bore a hole first; Ramp: no hole
     const bore = (c, z0, z1, ccw, feed, perPitch) => {
       const n = Math.max(16, Math.min(72, Math.ceil(2 * Math.PI * boreR / 0.1))), C = 2 * Math.PI * boreR;
       const turns = tanCut ? Math.max(1, Math.ceil((z0 - z1) / Math.max(1e-4, C * tanCut) - 1e-9)) : Math.max(1, perPitch || 1);
@@ -10209,7 +10305,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const pstep = Math.max(0.05, o.cutTool * Math.min(0.9, Math.max(0.1, 1 - (o.cutOverlap >= 0 ? o.cutOverlap : 0.5))));
     const doPocket = (pts) => {
       const rings = pocketRings(pts, pstep, o.cutTool / 2).sort((a, b) => a.k - b.k);
-      if (rings.length === 1) { if (o.cutHelix) doRamp(pts, false); else doLoop(pts, false); return; } // no room for a loose piece
+      if (rings.length === 1) { if (o.cutRamp) doRamp(pts, false); else if (useBore) doBoreLoop(pts, false, true); else doLoop(pts, false); return; } // no room for a loose piece
       rings.reverse(); // middle first, the outline last
       // a ring with no ring inside it cuts with the whole cutter (full-width feed); the others cut beside a cleared ring
       const inRing = (p, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
@@ -10284,15 +10380,44 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       }
       L.push(G0z(o, o.travelZ));
     };
+    // Helix round a closed cut: first a hole (the bore diameter) beside the start of the cut, on the waste side, its
+    // edge on the cut's edge so nothing is taken from the board; then, level by level, the bore one level deeper and
+    // the cut from there. wasteIn: the waste is inside the loop (an opening), else outside (the board outline).
+    const doBoreLoop = (pts, useTabs, wasteIn) => {
+      if (pts.length < 2) return;
+      const closed = pts.concat([pts[0]]), P = pathLen(closed, false); if (P < 1e-6) return;
+      const p0 = pts[0], p1 = pts[1]; let dx = p1[0] - p0[0], dy = p1[1] - p0[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+      const inPolyL = (q) => { let w = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) w = !w; } return w; };
+      let nx = dy, ny = -dx; if (inPolyL([p0[0] + nx * 0.01, p0[1] + ny * 0.01]) !== !!wasteIn) { nx = -nx; ny = -ny; }
+      const cB = [p0[0] + nx * boreR, p0[1] + ny * boreR], b0 = [cB[0] + boreR, cB[1]], ccw = signedArea(pts) > 0;
+      { // the hole must fit in the waste: no closer to any part of the cut than its radius; else ramp along the cut
+        let dmin = Infinity; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy, t = l2 ? Math.max(0, Math.min(1, ((cB[0] - a[0]) * vx + (cB[1] - a[1]) * vy) / l2)) : 0; dmin = Math.min(dmin, Math.hypot(cB[0] - a[0] - t * vx, cB[1] - a[1] - t * vy)); }
+        if (dmin < boreR - 1e-3 || inPolyL(cB) !== !!wasteIn) { doRamp(pts, useTabs); return; }
+      }
+      let fset = false, cf = 0; const feed = (v) => { const t = fset && cf === v ? '' : ' F' + f4(v); fset = true; cf = v; return t; };
+      L.push(G0z(o, o.travelZ), G0xy(o, b0[0], b0[1]), ...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
+      let prevZ = 0.1;
+      for (let s = 1; s <= steps; s++) {
+        const z = levels[s - 1];
+        if (s > 1) { L.push('G1 X' + f4(b0[0]) + ' Y' + f4(b0[1]) + feed(FF)); } // back into the hole (open down to the last level)
+        bore(cB, prevZ, z, ccw, feed, 1);
+        L.push('G1 X' + f4(p0[0]) + ' Y' + f4(p0[1]) + feed(FF));
+        const seq = useTabs ? loopWithTabs(pts, z, (cl, PP) => tabCentersOf(cl, PP, o, job.boardPos), o.tabWidth + o.cutTool, tabZ) : closed.map(q => [q[0], q[1], z]);
+        for (let k = 1; k < seq.length; k++) L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1]) + ' Z' + f4(seq[k][2]) + feed(FF));
+        len += P; time += P / FF; prevZ = z;
+      }
+      L.push(G0z(o, o.travelZ));
+    };
     // an open path (the outline beside a rail, whose outside edge stays uncut): back and forth, one level each way
     const doOpen = (pts) => {
       const P = pathLen(pts, false); if (P < 1e-6) return;
       L.push(G0z(o, o.travelZ), G0xy(o, pts[0][0], pts[0][1]));
       let seq = pts, fset = false, prevZ = 0.1;
-      if (o.cutHelix) L.push(...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
+      const rampOpen = o.cutRamp || o.cutHelix;
+      if (rampOpen) L.push(...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
       for (let s = 1; s <= steps; s++) {
         const z = levels[s - 1];
-        if (o.cutHelix) { // ramp down along the path
+        if (rampOpen) { // ramp down along the path
           let acc = 0;
           for (let k = 1; k < seq.length; k++) { acc += Math.hypot(seq[k][0] - seq[k - 1][0], seq[k][1] - seq[k - 1][1]); L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1]) + ' Z' + f4(prevZ + (z - prevZ) * acc / P) + (fset ? '' : ' F' + f4(FF))); fset = true; }
         } else {
@@ -10302,7 +10427,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         }
         len += P; time += P / FF; prevZ = z; seq = seq.slice().reverse();
       }
-      if (o.cutHelix) { for (let k = 1; k < seq.length; k++) L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1])); len += P; time += P / FF; } // flat at full depth
+      if (rampOpen) { for (let k = 1; k < seq.length; k++) L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1])); len += P; time += P / FF; } // flat at full depth
       L.push(G0z(o, o.travelZ));
     };
     // waste that would come loose (in recesses between boards): cleared first, middle outwards
@@ -10312,8 +10437,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     for (const h of holeOrder) { if (o.cutClear) doPocket(h.pts); else if (o.helix) doHelix(h); else doLoop(h.pts, false); }
     const innerC = job.cutLoops.filter(c => !c.keepInside && !c.open && (o.cutClear || c.clear)).map(c => c.pts), inner = job.cutLoops.filter(c => !c.keepInside && !c.open && !(o.cutClear || c.clear)).map(c => c.pts);
     for (const c of orderLoops(innerC, [0, 0])) doPocket(c);
-    for (const c of orderLoops(inner, [0, 0])) { if (o.cutHelix) doRamp(c, false); else doLoop(c, false); }
-    for (const c of job.cutLoops.filter(c => c.keepInside && !c.open)) { if (o.cutHelix) doRamp(c.pts, o.tabs > 0); else doLoop(c.pts, o.tabs > 0); }
+    for (const c of orderLoops(inner, [0, 0])) { if (o.cutRamp) doRamp(c, false); else if (useBore) doBoreLoop(c, false, true); else doLoop(c, false); }
+    for (const c of job.cutLoops.filter(c => c.keepInside && !c.open)) { if (o.cutRamp) doRamp(c.pts, o.tabs > 0); else if (useBore) doBoreLoop(c.pts, o.tabs > 0, false); else doLoop(c.pts, o.tabs > 0); }
     for (const c of job.cutLoops.filter(c => c.open)) doOpen(c.pts);
     L.push(...footer(o));
     return { text: L.join('\n') + '\n', time, len, steps: rampLaps || steps };
@@ -12585,6 +12710,12 @@ if __name__ == "__main__":
 <script>
 {
 const $ = (id) => document.getElementById(id);
+// Stock → Origin (X0 Y0): used by the preview and the settings from the start
+const ORIGIN_C = '#b47cff', O_NAMES = { '0,1': 'Upper left', '0.5,1': 'Upper middle', '1,1': 'Upper right', '0,0.5': 'Middle left', '0.5,0.5': 'Center', '1,0.5': 'Middle right', '0,0': 'Lower left', '0.5,0': 'Lower middle', '1,0': 'Lower right' };
+let liveGrid = null, liveArea = null, liveRef = null;
+let rotMode = false, rotDrag = null, moveArrows = false; // Stock: the rotate dial, the X / Y move arrows
+let drillShow = { holes: true, slots: true }, tabTool = null; // Board cutout: 'add' or 'del' while placing tabs by hand // Drilling: highlight of holes and slots // Autoleveling open: where the probe points will be, worked out as you type
+let dragO = null, originShift = null, lastBP = null; // lastBP: where the board was in the last job (machine mm)
 // Setup sections: all closed at start, only one open at a time
 document.querySelectorAll('details.acc').forEach(d => d.addEventListener('toggle', () => {
   if (d.open) document.querySelectorAll('details.acc').forEach(o => { if (o !== d) o.open = false; });
@@ -12809,6 +12940,35 @@ for (const [id, pop] of Object.entries(AL_POPS)) { const l = $(id).closest('labe
 const CLIMB_POP = '<span class=\"hovpop\" role=\"tooltip\"><svg viewBox=\"0 0 300 156\" width=\"300\" height=\"156\" aria-hidden=\"true\"><text x=\"75\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"600\" fill=\"#222\">Climb</text><rect x=\"8\" y=\"22\" width=\"134\" height=\"50\" fill=\"#d98c3c\"/><rect x=\"8\" y=\"54\" width=\"67\" height=\"36\" fill=\"#c9b57a\"/><rect x=\"8\" y=\"72\" width=\"134\" height=\"28\" fill=\"#c9b57a\" opacity=\".55\"/><circle cx=\"75\" cy=\"72\" r=\"18\" fill=\"#9aa6ad\" stroke=\"#4a5a62\" stroke-width=\"1.2\"/><path d=\"M75 61 A11 11 0 1 1 64 72\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.6\"/><path d=\"M60 76 L64 71 L68 76\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.6\"/><path d=\"M66 50 L84 50\" stroke=\"#18a058\" stroke-width=\"2.2\"/><path d=\"M80 46 L85 50 L80 54\" fill=\"none\" stroke=\"#18a058\" stroke-width=\"2.2\"/><path d=\"M30 112 H120\" stroke=\"#18607a\" stroke-width=\"2.4\"/><path d=\"M112 106 L121 112 L112 118\" fill=\"none\" stroke=\"#18607a\" stroke-width=\"2.4\"/><text x=\"75\" y=\"132\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#18607a\">feed</text><text x=\"75\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"#18a058\">teeth move with the feed</text><text x=\"225\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"600\" fill=\"#222\">Conventional</text><rect x=\"158\" y=\"22\" width=\"134\" height=\"50\" fill=\"#d98c3c\"/><rect x=\"225\" y=\"54\" width=\"67\" height=\"36\" fill=\"#c9b57a\"/><rect x=\"158\" y=\"72\" width=\"134\" height=\"28\" fill=\"#c9b57a\" opacity=\".55\"/><circle cx=\"225\" cy=\"72\" r=\"18\" fill=\"#9aa6ad\" stroke=\"#4a5a62\" stroke-width=\"1.2\"/><path d=\"M225 61 A11 11 0 1 1 214 72\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.6\"/><path d=\"M210 76 L214 71 L218 76\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.6\"/><path d=\"M216 50 L234 50\" stroke=\"#d4380d\" stroke-width=\"2.2\"/><path d=\"M230 46 L235 50 L230 54\" fill=\"none\" stroke=\"#d4380d\" stroke-width=\"2.2\"/><path d=\"M270 112 H180\" stroke=\"#18607a\" stroke-width=\"2.4\"/><path d=\"M188 106 L179 112 L188 118\" fill=\"none\" stroke=\"#18607a\" stroke-width=\"2.4\"/><text x=\"225\" y=\"132\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#18607a\">feed</text><text x=\"225\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"#d4380d\">teeth move against it</text></svg><span class=\"hovtxt\">Seen from above, the spindle turns clockwise. <b>Climb</b>: where the teeth meet the copper they move the same way as the cutter travels, so each tooth starts with a thick chip and leaves a clean edge — usually best for PCBs. <b>Conventional</b>: the teeth move against the travel, start thin and rub; it can help on a machine with backlash.</span></span>';
 ['cutClimb', 'maskClimb'].forEach(id => { const l = $(id).closest('label'); l.classList.add('hov'); l.insertAdjacentHTML('beforeend', CLIMB_POP); });
 // Isolation settings: a small window
+// Autoleveling settings: a small window like Isolation's
+$('alSetBtn').addEventListener('click', () => { const d = $('alSetDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+$('alSetDlg').addEventListener('click', e => { const d = $('alSetDlg'); if (e.target === d || e.target.closest('[data-close]')) d.close ? d.close() : d.removeAttribute('open'); });
+$('alSetDlg').addEventListener('input', () => alSetSum());
+$('alSetDlg').addEventListener('close', () => alSetSum());
+function alSetSum() {
+  const v = (id) => $(id).value, parts = [];
+  if ($('lAlMode').style.display !== 'none') parts.push($('alMode').value === 'inline' ? 'one file' : 'separate probe file');
+  parts.push(v('probeFeed') + ' mm/min', v('probeDepth') + ' mm deep', 'lift ' + v('probeClear') + ' mm');
+  if ($('alPaste').style.display !== 'none') parts.push($('probeText').value.trim() ? 'results pasted' : 'no results yet');
+  $('alSetSum').textContent = parts.join(' · ');
+}
+// Board files: the list lives in a small window
+$('filesBtn').addEventListener('click', () => { const d = $('filesDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+$('filesDlg').addEventListener('click', e => { const d = $('filesDlg'); if (e.target === d || e.target.closest('[data-close]')) d.close ? d.close() : d.removeAttribute('open'); });
+function filesSumUpd() {
+  let t = 'No files yet';
+  try {
+    if (files.length) {
+      const ord = Object.keys(ROLES), roles = files.filter(f => f.role !== 'ignore').sort((a, b) => ord.indexOf(a.role) - ord.indexOf(b.role)).map(f => ROLES[f.role] || f.role);
+      t = (files.every(f => f.sample) ? 'Example board · ' : files.some(f => f.panel) ? 'Panel · ' : '') + files.length + (files.length === 1 ? ' file: ' : ' files: ') + roles.slice(0, 3).join(', ') + (roles.length > 3 ? ', +' + (roles.length - 3) : '');
+      if (!files.some(f => f.role === 'top' || f.role === 'bottom' || f.role === 'edge')) t += ' · no copper or outline';
+    }
+  } catch (e) {}
+  $('filesSum').textContent = t;
+}
+// Parameters: the same file as Settings → Export profile (tools and every setting, no board)
+$('paramSave').addEventListener('click', () => $('profExport').click());
+$('paramOpen').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importProfile(f); });
 $('isoSetBtn').addEventListener('click', () => { const d = $('isoSetDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
 $('isoSetDlg').addEventListener('click', e => { const d = $('isoSetDlg'); if (e.target === d || e.target.closest('[data-close]')) d.close ? d.close() : d.removeAttribute('open'); });
 function isoSetSum() {
@@ -12851,7 +13011,7 @@ function toggleCard(e) {
 }
 document.addEventListener('click', toggleCard);
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-card] > .th, [data-card] > .lth') && toggleCard(e)) e.preventDefault(); });
-const H_NOTE = { clear: 'Moves between cuts at this height. Empty: Travel Z from Machine and board.', retract: 'Fast plunge down to here, then the plunge feed.' };
+const H_NOTE = { clear: 'Moves between cuts at this height. Empty: Travel Z from Setup → Machine.', retract: 'Fast plunge down to here, then the plunge feed.' };
 document.addEventListener('click', e => {
   const b = e.target.closest('.ttabs [data-tt]'); if (!b) return;
   const bar = b.parentElement, v = b.dataset.tt; cardTab[bar.dataset.ck] = v;
@@ -12974,9 +13134,9 @@ $('maskLib').value = libMatch($('maskType').value, parseFloat($('maskTip').value
 $('cutLib').value = libMatch('flat', parseFloat($('cutTool').value)); libTitle($('cutLib'));
 renderDrillLib();
 
-const NUM = ['cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
-const CHK = ['tabsOn','levelEach','levelPause','cutClear','cutMulti','cutEven','cutKeepDown','maskOn','stockOn','cutHelix','drillTip','drillCanned','helix','alOn','toolChange','zeroAB'];
-const SEL = ['maskBFrom','cutBFrom','helixMode','cutHelixMode','maskOrder','refOff','pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','machine','alMode','origin','clearMode','cutClimb','maskClimb','drillBits'];
+const NUM = ['originX','originY','cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
+const CHK = ['tabsOn','levelEach','levelPause','cutClear','cutMulti','cutEven','cutKeepDown','maskOn','stockOn','cutHelix','cutRamp','drillTip','drillCanned','helix','alOn','toolChange','zeroAB'];
+const SEL = ['tabPts','boardRot','maskBFrom','cutBFrom','helixMode','cutHelixMode','maskOrder','refOff','pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','machine','alMode','origin','clearMode','cutClimb','maskClimb','drillBits'];
 const KEY = 'pcbcam-settings-v1';
 const defaults = {};
 NUM.concat(SEL).forEach(k => defaults[k] = $(k).value);
@@ -12989,7 +13149,7 @@ let job = null, outputs = [], paths2d = null;
 // Only what changed is made again: the isolation (its toolpaths, probe grid and G-code) and the mask removal are kept
 // from the last Calculate when none of the settings they use changed. Cutout, drilling and slots are quick and always made.
 let isoMemo = null;
-const MEMO_IGN = /^(cut|tabs$|tabHeight$|tabWidth$|drillCycle$|drillRetract$|drillDwell$|drillPeck$|drillChip$|drillTip$|drillCanned$|helix|slotMills$)/;
+const MEMO_IGN = /^(cut|tabs$|tabPts$|tabHeight$|tabWidth$|drillCycle$|drillRetract$|drillDwell$|drillPeck$|drillChip$|drillTip$|drillCanned$|helix|slotMills$)/;
 const memoIds = new WeakMap(); let memoNext = 1;
 const memoId = (x) => { if (!x || typeof x !== 'object') return '-'; if (!memoIds.has(x)) memoIds.set(x, memoNext++); return memoIds.get(x); };
 const memoHash = (s) => { let a = 0; for (let i = 0; i < s.length; i++) a = (a * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + a; };
@@ -13213,8 +13373,27 @@ function msFromMachine() {
 document.querySelector('.setcats').addEventListener('click', e => {
   const b = e.target.closest('[data-set]'); if (!b) return;
   document.querySelectorAll('.setcats [data-set]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-  $('setMachine').hidden = b.dataset.set !== 'machine'; $('setProfile').hidden = b.dataset.set !== 'profile';
+  $('setMachine').hidden = b.dataset.set !== 'machine'; $('setProfile').hidden = b.dataset.set !== 'profile'; $('setLook').hidden = b.dataset.set !== 'look';
 });
+// ---------- Settings → Appearance: white / dark page and the colour palette (kept in this browser as pcbcam-look)
+const LOOK_KEY = 'pcbcam-look', PAL_STAGE = { green: '#04140d', blue: '#050d1c', violet: '#0e0820', graphite: '#0b0f14' };
+let look = { theme: 'auto', palette: 'green' };
+try { const l = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}'); if (/^(light|dark|auto)$/.test(l.theme)) look.theme = l.theme; if (PAL_STAGE[l.palette]) look.palette = l.palette; } catch (e) {}
+let STAGE = PAL_STAGE[look.palette];
+const stageA = (a) => { const n = parseInt(STAGE.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+function applyLook(redraw) {
+  const r = document.documentElement;
+  if (look.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = look.theme;
+  if (look.palette === 'green') delete r.dataset.palette; else r.dataset.palette = look.palette;
+  STAGE = PAL_STAGE[look.palette];
+  document.querySelectorAll('#lookTheme [data-theme-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeV === look.theme)));
+  document.querySelectorAll('#lookPal [data-pal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pal === look.palette)));
+  if (redraw) { try { draw(); } catch (e) {} try { if (!$('panelView').hidden) pnDraw(); } catch (e) {} }
+}
+function setLook(patch) { Object.assign(look, patch); try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch (e) {} applyLook(true); }
+$('lookTheme').addEventListener('click', e => { const b = e.target.closest('[data-theme-v]'); if (b) setLook({ theme: b.dataset.themeV }); });
+$('lookPal').addEventListener('click', e => { const b = e.target.closest('[data-pal]'); if (b) setLook({ palette: b.dataset.pal }); });
+applyLook(false);
 // a profile: every pcbcam-… entry this browser keeps, except the probe results of a job
 const PROF_SKIP = [PKEY_NAME()];
 function PKEY_NAME() { return 'pcbcam-probe-v1'; }
@@ -13242,7 +13421,8 @@ async function importProfile(f) {
     old.forEach(k => localStorage.removeItem(k));
     keys.forEach(k => { if (typeof prof.data[k] === 'string') localStorage.setItem(k, prof.data[k]); });
   } catch (err) { $('profMsg').textContent = 'Could not store the profile in this browser: ' + err.message; return; }
-  $('profMsg').textContent = 'Profile loaded. Reloading…';
+  try { if (files.length && !files.every(f => f.sample)) sessionStorage.setItem('pcbcam-keepboard', JSON.stringify(files.map(f => ({ name: f.name, role: f.role, text: f.text || null, parsed: f.text ? null : f.parsed, panel: !!f.panel })))); } catch (err) {}
+  $('profMsg').textContent = 'Profile loaded. Reloading…'; say('Parameters loaded. Reloading…');
   setTimeout(() => location.reload(), 300);
 }
 $('msPreset').addEventListener('click', () => { msFromMachine(); msStore(); save(); updateCalc(); recompute(); });
@@ -13274,9 +13454,9 @@ function opts(cardsOv) {
     maskAdapt: (() => { const a = adaptGet('mask', $('maskLib').value); return [a.on, a.inc, (libGet($('maskLib').value) || {}).slotFeed || 0]; })(),
     alOn: $('alOn').checked, levelEach: $('alOn').checked && $('levelEach').checked, levelPause: $('levelPause').checked, levelMargin: parseFloat($('levelRoom').value) || 1.5,
     levelRefOff: (() => { const v = $('refOff').value.split(',').map(parseFloat); return v.length === 2 && v.every(isFinite) ? { dx: v[0], dy: v[1] } : null; })(), alInline: $('alMode').value === 'inline' && M.dialect === 'linuxcnc',
-    probeSpacing: n('probeSpacing') || 10, probeFeed: n('probeFeed') || 50, probeDepth: Math.abs(n('probeDepth')) || 1, probeClear: Math.abs(n('probeClear')) || 1, probeSearch: Math.abs(n('probeSearch')) || 15,
+    probeSpacing: spacingOk(n('probeSpacing') || 10), probeFeed: n('probeFeed') || 50, probeDepth: Math.abs(n('probeDepth')) || 1, probeClear: Math.abs(n('probeClear')) || 1, probeSearch: Math.abs(n('probeSearch')) || 15,
     doIso: $('doIso').checked, isoWidth, isoPasses: Math.max(1, Math.round(n('isoPasses'))), isoOverlap: Math.min(0.9, Math.max(0, n('isoOverlap') / 100)),
-    climb: true, cutClimb: $('cutClimb').value === '1', mirror: side === 'bottom', origin: $('origin').value, margin: n('margin'),
+    climb: true, cutClimb: $('cutClimb').value === '1', mirror: side === 'bottom', origin: $('origin').value, originX: n('originX'), originY: n('originY'), margin: n('margin'),
     doCutout: $('doCutout').checked, cutTool: n('cutTool') || 1,
     drillBits: $('drillBits').value.split(/[,;\s]+/).map(parseFloat).filter(v => v > 0), drillCycle: $('drillCycle').value, drillRetract: n('drillRetract'), drillDwell: n('drillDwell'), drillPeck: n('drillPeck') || 0.5, drillChip: n('drillChip') || 0.2, drillTip: $('drillTip').checked, drillCanned: $('drillCanned').checked, helix: $('helix').checked, helixPitch: n('helixPitch') || 0.3, helixMode: $('helixMode').value, helixAngle: n('helixAngle') || 3,
     safeZ: n('safeZ'), travelZ: n('travelZ'), dwell: n('dwell'), cutFast: { z: Math.max(0, n('cutSlowZ')), f: n('cutSlowFeed') || 0 },
@@ -13289,10 +13469,10 @@ function opts(cardsOv) {
       ? { id: t.id, dia: t.dia, toolNo: Math.round(n('cutToolNo')) || t.toolNo, rpm: n('cutRpm') || t.rpm, feed: n('cutFeed') || t.feed, plunge: n('cutPlunge') || t.plunge, step: n('cutStep') || t.step, slowZ: Math.max(0, n('cutSlowZ')), slowFeed: n('cutSlowFeed') || 0, hmode: $('cutHelixMode').value, angle: n('cutHelixAngle') || 3, clearZ: $('cutClearZ').value === '' ? '' : n('cutClearZ'), extra: n('cutExtra'), bfrom: 'bottom', climb: $('cutClimb').value, slotFeed: $('cutSlotFeed').value === '' ? '' : n('cutSlotFeed'), overlap: $('cutOverlap').value === '' ? 50 : n('cutOverlap') }
       : { id: t.id, dia: t.dia, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, step: t.step, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0, hmode: 'pitch', angle: 3, clearZ: '', extra: n('cutExtra'), bfrom: 'bottom', climb: '1', slotFeed: t.slotFeed ?? '', overlap: t.overlap ?? 40 })),
     drillMap, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
-    isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked, cutClear: $('cutClear').checked, cutMulti: $('cutMulti').checked, cutBoreD: (() => { const v = n('cutBoreD'), d = n('cutTool') || 1; return v > 0 ? Math.min(2 * d, Math.max(d * 1.05, v)) : 0; })(), cutRampFeed: n('cutRampFeed'), cutEven: $('cutEven').checked, cutKeepDown: $('cutKeepDown').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
+    isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked && !$('cutRamp').checked, cutRamp: $('cutRamp').checked, cutClear: $('cutClear').checked, cutMulti: $('cutMulti').checked, cutBoreD: (() => { const v = n('cutBoreD'), d = n('cutTool') || 1; return v > 0 ? Math.min(2 * d, Math.max(d * 1.05, v)) : 0; })(), cutRampFeed: n('cutRampFeed'), cutEven: $('cutEven').checked, cutKeepDown: $('cutKeepDown').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
     drillDepth: n('drillDepth'), drillPlunge: n('drillPlunge') || 30, drillRpm: n('drillRpm'), drillToolNo: Math.round(n('drillToolNo')),
     cutToolNo: Math.round(n('cutToolNo')), cutRpm: n('cutRpm'), cutClearZ: n('cutClearZ'), cutSlotFeed: n('cutSlotFeed'), cutOverlap: $('cutOverlap').value === '' ? 0.5 : Math.min(0.9, Math.max(0, n('cutOverlap') / 100)), cutHelixMode: $('cutHelixMode').value, cutHelixAngle: n('cutHelixAngle') || 3, boardThick: n('boardThick'), cutExtra: n('cutExtra'), cutStep: n('cutStep') || 0.3,
-    cutFeed: n('cutFeed') || 100, cutPlunge: n('cutPlunge') || 20, tabs: $('tabsOn').checked ? Math.max(1, Math.round(n('tabs')) || 4) : 0, tabHeight: n('tabHeight'), tabWidth: n('tabWidth'),
+    cutFeed: n('cutFeed') || 100, cutPlunge: n('cutPlunge') || 20, tabs: !$('tabsOn').checked ? 0 : tabHand() ? tabHand().length : Math.max(1, Math.round(n('tabs')) || 4), tabPts: $('tabsOn').checked && tabHand() ? tabHand() : undefined, tabHeight: n('tabHeight'), tabWidth: n('tabWidth'),
     toolChange: $('toolChange').checked, zeroAB: $('zeroAB').checked, aAngle: parseFloat($('aAngle').value), bAngle: parseFloat($('bAngle').value),
   };
   if (cardsOv) return o;
@@ -13317,6 +13497,7 @@ function toolHeads() {
     $('cutBoreD').setAttribute('aria-invalid', String(bad));
   }
   $('lCutAngle').style.display = ang ? '' : 'none';
+  $('cutEntryNote').textContent = $('cutRamp').checked ? 'No hole: ramps down along the cut itself, no plunge. By pitch: each lap goes down by the roughing stepdown (Multiple depths).' : 'A hole of the bore diameter in the waste beside the start, then the cut from it. By pitch: each turn of the hole goes down by the roughing stepdown (Multiple depths).';
   const ha = $('helixMode').value === 'angle';
   $('lPitch').style.display = ha ? 'none' : ''; $('lHAngle').style.display = ha ? '' : 'none';
   document.querySelectorAll('input.clrz').forEach(i => i.placeholder = travelZ());
@@ -13344,7 +13525,8 @@ function updateMachineUI() {
   inl.disabled = M.dialect !== 'linuxcnc';
   if (inl.disabled && $('alMode').value === 'inline') $('alMode').value = 'paste';
   const on = $('alOn').checked;
-  for (const id of ['lAlMode','alCalc','lLevelEach','levelInfo','levelSep']) $(id).style.display = on ? '' : 'none';
+  for (const id of ['lAlMode','alSetRow','alCalc','lLevelEach','levelInfo','levelSep']) $(id).style.display = on ? '' : 'none';
+  alSetSum();
   document.querySelectorAll('.levelRow').forEach(e => e.style.display = on && $('levelEach').checked ? '' : 'none');
   for (const id of ['probeSpacing','probeFeed','probeDepth','probeClear']) $(id).closest('label').style.display = on ? '' : 'none';
   $('alPaste').style.display = on && !(M.dialect === 'linuxcnc' && $('alMode').value === 'inline') ? '' : 'none';
@@ -13357,11 +13539,10 @@ function updateCalc() {
   $('maskNote').textContent = 'Clears the openings of the ' + (side === 'bottom' ? 'bottom' : 'top') + ' mask file. Run it after the mask is applied and cured, without moving the board or the zero, so the pads line up. Go just through the mask, not into the copper (about 0.02–0.04 mm). Cut width ' + o.maskTool.width.toFixed(3) + ' mm.';
   const sOn = $('stockOn').checked;
   document.querySelectorAll('.stk').forEach(e => e.style.display = sOn ? '' : 'none');
-  ['stock', 'stockCenter'].forEach(v => { const op = $('origin').querySelector('option[value=' + v + ']'); op.disabled = !sOn; });
-  if (!sOn && /^stock/.test($('origin').value)) $('origin').value = 'll';
-  $('moveBoard').hidden = !sOn;
+  syncOrigin(sOn);
+  $('rotTxt').textContent = boardRotDeg() + '°'; syncTabsUi();
+  $('moveBoard').hidden = !sOn; $('lockBoard').hidden = !sOn;
   $('stockNote').textContent = 'Thickness is the board thickness above. Drag the board on the stock in the preview; “Lock board” there stops it moving by accident.' + (side === 'bottom' ? ' Bottom side: the stock is flipped left-to-right, so the board moves to the mirrored spot.' : '');
-  $('moveBoard').style.display = sOn ? '' : 'none';
   toolHeads();
   const dc = $('drillCycle').value;
   $('lDwell').style.display = dc === 'dwell' ? '' : 'none';
@@ -13422,6 +13603,7 @@ function addFiles(list, sample) {
   renderFiles(); recompute('preview');
 }
 function renderFiles() {
+  filesSumUpd();
   $('files').innerHTML = (files.length && files.every(f => f.sample) ? '<li class="note">Example board loaded. Your own files replace it.</li>' : '') + (files.some(f => f.panel) ? '<li class="note">Panel from the Panelize tab. Change it there and send it again.</li>' : '') + files.map((f, i) => '<li><span>' + esc(f.name) + '</span>' + (f.panel ? '<span class="note" style="margin:0">' + ROLES[f.role] + '</span>' : '<select data-i="' + i + '" aria-label="File role">' +
     Object.keys(ROLES).map(r => '<option value="' + r + '"' + (r === f.role ? ' selected' : '') + '>' + ROLES[r] + '</option>').join('') + '</select>') + '</li>').join('');
 }
@@ -13486,7 +13668,71 @@ function placeMaskSection() {
 $('maskOrder').addEventListener('change', placeMaskSection);
 $('boardThick').addEventListener('input', () => { renderDrillLib(); renderTools(); toolHeads(); });
 $('cuThick').addEventListener('input', () => renderTools());
-$('calcBtn').addEventListener('click', () => recompute(false, true));
+$('calcBtn').addEventListener('click', () => { document.querySelectorAll('details.acc[open]').forEach(d => { d.open = false; }); recompute(false, true); });
+// the bottom bar of the preview shows the tools of the open section
+let maskHidden = false;
+function syncAcc() {
+  const d = document.querySelector('details.acc[open]');
+  document.body.dataset.acc = !d ? '' : d.querySelector('#stockOn') ? 'stock' : d.id === 'accMask' ? 'mask' : d.id === 'accDrill' ? 'drill' : d.querySelector('#cutLib') ? 'cut' : 'other';
+  if (document.body.dataset.acc !== 'cut' && tabTool) setTabTool(null);
+  if (rotMode && document.body.dataset.acc !== 'stock') { rotMode = false; $('rotBoard').setAttribute('aria-pressed', 'false'); }
+  if (moveArrows && document.body.dataset.acc !== 'stock') { moveArrows = false; showLock(); }
+  try { draw(); } catch (e) {}
+}
+document.querySelectorAll('details.acc').forEach(d => d.addEventListener('toggle', syncAcc));
+['holes', 'slots'].forEach(k => { const b = $(k === 'holes' ? 'drHoles' : 'drSlots'); b.addEventListener('click', () => { drillShow[k] = !drillShow[k]; b.setAttribute('aria-pressed', String(drillShow[k])); try { draw(); } catch (e) {} }); });
+// ---------- Board cutout → tabs by hand: Add tab / Remove tab, then click in the preview
+function tabHand() { const v = $('tabPts').value; if (!v) return null; try { const a = JSON.parse(v); return Array.isArray(a) ? a : null; } catch (e) { return null; } }
+function setTabTool(t) { tabTool = t; $('tabAdd').setAttribute('aria-pressed', String(t === 'add')); $('tabDel').setAttribute('aria-pressed', String(t === 'del')); cv.style.cursor = t ? 'crosshair' : 'grab'; }
+function syncTabsUi() {
+  const h = tabHand();
+  $('tabAuto').hidden = !h; $('tabs').disabled = !!h;
+  $('tabsHand').textContent = h ? 'Placed by hand: ' + h.length + (h.length === 1 ? ' tab' : ' tabs') + ' (Board cutout open: Add tab / Remove tab under the preview).' : 'Open Board cutout and use Add tab / Remove tab under the preview to place them by hand.';
+}
+function setTabHand(list) {
+  $('tabPts').value = list === null ? '' : JSON.stringify(list.map(p => [+p[0].toFixed(3), +p[1].toFixed(3)]));
+  if (list && !$('tabsOn').checked) $('tabsOn').checked = true;
+  syncTabsUi(); save(); updateCalc(); recompute(); recompute('still');
+}
+$('tabAdd').addEventListener('click', () => setTabTool(tabTool === 'add' ? null : 'add'));
+$('tabDel').addEventListener('click', () => setTabTool(tabTool === 'del' ? null : 'del'));
+$('tabAuto').addEventListener('click', () => { setTabTool(null); setTabHand(null); });
+// the outer cutout loops (where tabs can go) and the tabs as they are now
+const outerLoops = () => (job && job.cutLoops ? job.cutLoops.filter(c => c.keepInside && !c.open).map(c => c.pts) : []);
+function tabClick(e) {
+  if (document.body.dataset.acc !== 'cut' || !tabTool || !job || !job.boardPos) return false;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left - view.tx) / view.s, y = (view.ty - (e.clientY - r.top)) / view.s, bp = job.boardPos;
+  const cur = tabHand() || ($('tabsOn').checked ? (job.tabs || []).map(t => [t.x - bp.x0, t.y - bp.y0]) : []);
+  if (tabTool === 'add') {
+    let best = Infinity, bq = null;
+    for (const L of outerLoops()) for (let k = 0; k < L.length; k++) {
+      const a = L[k], b = L[(k + 1) % L.length], vx = b[0] - a[0], vy = b[1] - a[1], LL = vx * vx + vy * vy;
+      const f = LL ? Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / LL)) : 0, qx = a[0] + vx * f, qy = a[1] + vy * f, d = Math.hypot(qx - x, qy - y);
+      if (d < best) { best = d; bq = [qx, qy]; }
+    }
+    if (!bq || best * view.s > 24) { say('Click on the cutout path (the pink line) to add a tab there.'); return true; }
+    setTabHand(cur.concat([[bq[0] - bp.x0, bq[1] - bp.y0]])); return true;
+  }
+  // remove: the tab nearest the click
+  let bi = -1, bd = Infinity;
+  cur.forEach((t, i) => { const d = Math.hypot(bp.x0 + t[0] - x, bp.y0 + t[1] - y); if (d < bd) { bd = d; bi = i; } });
+  if (bi < 0 || bd * view.s > 20) { say('Click on a tab (yellow) to remove it.'); return true; }
+  cur.splice(bi, 1); setTabHand(cur); return true;
+}
+// what the board has: holes (drilled or milled round) and slots
+function drillFeatures() {
+  const H = [], S = [];
+  if (job) {
+    for (const g of job.drillGroups || []) { for (const h of g.holes) H.push({ c: h, d: g.bit }); for (const sl of g.slots || []) if (sl.a) S.push(sl); else if (sl.x1 !== undefined) S.push({ a: [sl.x1, sl.y1], b: [sl.x2, sl.y2], d: sl.d || g.bit }); }
+    for (const g of job.slotOps || []) for (const sl of g.slots) { if (sl.hole) H.push({ c: sl.a, d: sl.d }); else S.push(sl); }
+    for (const c of job.millCircles || []) H.push({ c: c.c, d: c.d });
+  }
+  return { H, S };
+}
+$('maskHide').addEventListener('click', () => { maskHidden = !maskHidden; $('maskHide').setAttribute('aria-pressed', String(maskHidden)); $('maskHideTxt').textContent = maskHidden ? 'Show mask' : 'Hide mask'; try { draw(); } catch (e) {} });
+// Helix and Ramp: only one at a time
+$('cutHelix').addEventListener('change', () => { if ($('cutHelix').checked) $('cutRamp').checked = false; save(); updateCalc(); });
+$('cutRamp').addEventListener('change', () => { if ($('cutRamp').checked) $('cutHelix').checked = false; save(); updateCalc(); });
 $('tabsOn').addEventListener('change', () => { if ($('tabsOn').checked && !(parseFloat($('tabs').value) >= 1)) $('tabs').value = 4; });
 function busyShow(pct, label) { $('busy').style.display = 'block'; $('busyText').textContent = label + ' ' + Math.round(pct) + '%'; $('busyBar').style.width = Math.max(4, Math.min(100, pct)) + '%'; }
 // Toolpaths are computed when you press Calculate (and when files are loaded); other changes only mark them out of date
@@ -13499,7 +13745,7 @@ function setStale(v) { stale = v; document.body.classList.remove('partial'); let
 setStale(false);
 // recompute('preview'): files loaded or changed — read them and show the board, but make no toolpaths until Calculate
 function recompute(refit, force) {
-  const preview = (refit === 'preview' || refit === 'remap') && !force;
+  const preview = (refit === 'preview' || refit === 'remap' || refit === 'still') && !force; // still: like preview, the view stays where it is
   if (!(refit === true || preview || force)) { setStale(true); return; }
   clearTimeout(timer);
   if (files.length) busyShow(8, preview ? 'Reading the files…' : 'Computing toolpaths…'); else $('busy').style.display = 'none';
@@ -13536,9 +13782,9 @@ function refProblems(r) {
   return p.join(', and ');
 }
 function setRefOff(x, y) {
-  if (!job || !job.boardPos) return;
-  $('refOff').value = x === null ? '' : (x - job.boardPos.x0).toFixed(2) + ',' + (y - job.boardPos.y0).toFixed(2);
-  save(); recompute();
+  const bp = (job && job.boardPos) || lastBP; if (!bp) return;
+  $('refOff').value = x === null ? '' : (x - bp.x0).toFixed(2) + ',' + (y - bp.y0).toFixed(2);
+  save(); recompute(); updateLiveGrid(); try { draw(); } catch (e) {}
 }
 ['refX', 'refY'].forEach(id => $(id).addEventListener('change', () => {
   const x = parseFloat($('refX').value), y = parseFloat($('refY').value);
@@ -13556,9 +13802,10 @@ function updateAlStatus(o) {
   $('alCalc').textContent = t;
   let li = '';
   if (o.alOn && $('levelEach').checked) {
-    if (!grid) li = 'The reference point appears once the board is loaded.';
-    else if (!grid.ref) li = 'No reference point: ' + grid.refWhy + '.';
-    else li = (grid.ref.auto ? 'Picked for you: ' : 'Your point: ') + 'X ' + grid.ref.x.toFixed(2) + ' Y ' + grid.ref.y.toFixed(2) + (grid.ref.onBoard ? ', on the board' : ', on the blank next to the board') + '. The dashed circle (widest cutter Ø' + (2 * (grid.ref.touchR || 0)).toFixed(1) + ' mm + ' + (parseFloat($('levelRoom').value) || 1.5) + ' mm room each side) ' + (grid.ref.clear >= grid.ref.margin - 0.01 ? (grid.ref.clear - grid.ref.margin < 0.3 ? 'just touches the outermost cut, with nothing cut inside it.' : 'has no cut inside it.') : 'overlaps a cut.') + ' Drag the red circle in the preview or type the coordinates. ' + (refProblems(grid.ref) ? '⚠ It ' + refProblems(grid.ref) + '. ' : '') + 'The mesh stays as it is; probing measures the reference point once more at the end, to know its height against the mesh' + (level && level.refMeasured === false ? ' (these results have no such point, so it is estimated from the mesh: probe again for the exact value)' : '') + '. Every file starts by touching the copper there with its cutter (spindle off, search from Safe Z down to ' + ((o.safeZ || 10) + (o.probeDepth || 1)).toFixed(1) + ' mm) and sets that height, so every cutter matches the mesh. Not for mask removal: the mask covers the copper.';
+    const RR = (alOpen() && liveRef) || (grid && grid.ref);
+    if (!RR && !grid && !job) li = 'The reference point appears once the board is loaded.';
+    else if (!RR) li = grid && grid.refWhy ? 'No reference point: ' + grid.refWhy + '.' : '';
+    else li = (RR.clear >= RR.margin - 0.01 ? '' : '⚠ The dashed circle overlaps a cut: drag the red circle in the preview to a clear spot. ') + (refProblems(RR) ? '⚠ It ' + refProblems(RR) + '.' : '');
   }
   $('levelInfo').textContent = li;
   $('refAuto').disabled = !$('refOff').value;
@@ -13583,7 +13830,23 @@ function jobInput(withMask) {
   const edge = pick('edge');
   const drills = files.filter(f => f.role === 'drill').map(parsedOf).filter(p => { if (p.error) { errs.push(p.error); return false; } return true; });
   const mask = withMask ? pick(side === 'bottom' ? 'botMask' : 'topMask') : null;
-  return { copper, edge, drills, mask, errs };
+  const deg = side === 'bottom' ? (360 - boardRotDeg()) % 360 : boardRotDeg();
+  return { copper: rotParsed(copper, deg), edge: rotParsed(edge, deg), drills: drills.map(d => rotParsed(d, deg)), mask: rotParsed(mask, deg), errs };
+}
+// Stock → rotate: the board turned by 90° steps before anything is worked out (not for a panel from Panelize)
+const rotCache = new WeakMap();
+function boardRotDeg() { const v = ((parseInt($('boardRot').value, 10) || 0) % 360 + 360) % 360; return files.some(f => f.panel) ? 0 : v; }
+function rotParsed(p, deg) {
+  if (!p || !deg || p.panel) return p;
+  let m = rotCache.get(p); if (!m) rotCache.set(p, m = {}); if (m[deg]) return m[deg];
+  const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const R = deg === 90 ? (x, y) => [-y, x] : deg === 180 ? (x, y) => [-x, -y] : deg === 270 ? (x, y) => [y, -x] : (x, y) => [x * ca - y * sa, x * sa + y * ca];
+  const q = Object.assign({}, p);
+  if (p.paths) q.paths = p.paths.map(poly => poly.map(pt => { const r = R(pt.X, pt.Y); return { X: Math.round(r[0]), Y: Math.round(r[1]) }; }));
+  if (p.centerlines) q.centerlines = p.centerlines.map(L => L.map(pt => R(pt[0], pt[1])));
+  if (p.holes) q.holes = p.holes.map(h => { const r = R(h.x, h.y); return Object.assign({}, h, { x: r[0], y: r[1] }); });
+  if (p.slots) q.slots = p.slots.map(sl => { const a = R(sl.x1, sl.y1), b = R(sl.x2, sl.y2); return Object.assign({}, sl, { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); });
+  return (m[deg] = q);
 }
 // ---------- Optimized isolation tools (Settings): the tool set that finishes first, tool changes included
 let optRes = null, optRun = null;
@@ -13879,7 +14142,7 @@ async function run(refit, preview, isoOnly) {
   const notes = limNotes.slice(); limNotes = [];
   let outs = [], sigNow = null, reuse = false; job = null;
   const memo = { g: {} }; // what this run makes, kept for the next one
-  const { copper, edge, drills, mask, errs } = jobInput(o.maskOn);
+  const { copper, edge, drills, mask, errs } = jobInput(true);
   $('empty').style.display = files.length ? 'none' : 'flex';
   if (files.length && !copper && !drills.length && !edge) errs.push('No copper layer for the ' + (side === 'bottom' ? 'bottom' : 'top') + ' side. Set the file role.');
   if (copper || edge || drills.length) {
@@ -13900,6 +14163,9 @@ async function run(refit, preview, isoOnly) {
     } catch (err) { if (err === RUN_ABORT) throw err; errs.push('Computation error: ' + err.message); }
     if (job && job.error) { errs.push(job.error); job = null; }
   }
+  if (job && originShift && job.boardPos && !keepStock) { view.tx += (originShift.x0 - job.boardPos.x0) * view.s; view.ty += (job.boardPos.y0 - originShift.y0) * view.s; }
+  if (job) { originShift = null; if (job.boardPos) lastBP = { x0: job.boardPos.x0, y0: job.boardPos.y0 }; }
+  updateLiveGrid();
   await tick(55, 'Writing G-code…');
   const base = ((files.find(f => f.role === 'top' || f.role === 'bottom' || f.role === 'edge') || files[0] || { name: 'pcb' }).name)
     .replace(/[-_.](F|B)[._]Cu.*$|[-_.]Edge[._]Cuts.*$|\.[^.]+$/i, '').replace(/[^\p{L}\p{N}._-]+/gu, '_') || 'pcb';
@@ -14057,6 +14323,16 @@ function renderEst() {
     if (/^Drill /.test(o.title)) drill += o.time || 0; else cut += o.time || 0;
   }
   const prep = changes * change + probe, total = prep + cut + drill;
+  // per line type, like a slicer's result: which file belongs to which layer of the preview
+  const kind = (ti) => /^Probe/.test(ti) ? 'probe' : /^Solder mask/.test(ti) ? 'mask' : /cutout|V-score/i.test(ti) ? 'cut' : /^Drill |Holes and slots|Milled holes|^Slots/.test(ti) ? 'drill' : 'iso';
+  const per = { copper: null, iso: 0, drill: 0, cut: 0, probe: 0, mask: 0 }; let run = 0;
+  for (const o of outputs) { const k = kind(o.title); per[k] += o.time || 0; run += o.time || 0; }
+  const tt = (m) => m === null ? '—' : m <= 0 ? '0' : m < 1 ? '< 1 min' : fmtTime(m).replace(/^(\d+) min$/, '$1m').replace(/^(\d+) h (\d+) min$/, '$1h$2m');
+  for (const k in per) {
+    const a = document.querySelector('[data-lt="' + k + '"]'), b = document.querySelector('[data-lp="' + k + '"]'); if (!a) continue;
+    a.textContent = tt(per[k]); b.textContent = per[k] === null || !run ? '' : (per[k] / run * 100 < 0.1 && per[k] > 0 ? '<0.1%' : (per[k] / run * 100).toFixed(1) + '%');
+  }
+  $('estFoldSum').textContent = 'Total ~' + fmtTime(total);
   const t = (m) => (m > 0 && m < 1 ? '< 1 min' : m === 0 ? '0 min' : '~' + fmtTime(m));
   el.innerHTML = '<dl class="est">' +
     '<dt>Prepare time</dt><dd>' + t(prep) + '<small>' + changes + (changes === 1 ? ' tool' : ' tools') + ' × ' + fmt(change) + ' min to change and touch off' + (probe ? ' + probing ' + t(probe) : '') + '</small></dd>' +
@@ -14065,6 +14341,8 @@ function renderEst() {
     '<dt class="tot">Total time</dt><dd class="tot">' + t(total) + '</dd></dl>' +
     '<p class="note" style="margin-top:6px">Tool-change time is set in Settings. Estimates from the feeds; the machine’s acceleration adds a little.</p>';
 }
+// the preview follows the stale state (toolpaths shown or hidden)
+{ const f0 = setStale; setStale = function (v) { f0(v); try { draw(); } catch (e) {} }; }
 function renderJobs() {
   renderEst();
   $('code').style.display = 'none';
@@ -14143,19 +14421,25 @@ $('jobs').addEventListener('click', async e => {
 
 // ---------- preview
 const cv = $('cv'), ctx = cv.getContext('2d');
-$('layers').innerHTML = layerDefs.map(l => { show[l[0]] = l[3]; return '<label><input type="checkbox" data-l="' + l[0] + '" checked><i style="background:' + l[2] + '"></i>' + l[1] + '</label>'; }).join('');
-$('layers').addEventListener('change', e => { show[e.target.dataset.l] = e.target.checked; draw(); });
+$('layers').innerHTML = layerDefs.map(l => { show[l[0]] = l[3]; return '<tr data-row="' + l[0] + '"><td><i style="background:' + l[2] + '"></i>' + l[1] + '</td><td data-lt="' + l[0] + '">—</td><td data-lp="' + l[0] + '"></td><td><input type="checkbox" data-l="' + l[0] + '" checked aria-label="Show ' + l[1] + '"></td></tr>'; }).join('');
+$('layers').addEventListener('change', e => { show[e.target.dataset.l] = e.target.checked; const tr = e.target.closest('tr'); if (tr) tr.classList.toggle('off', !e.target.checked); draw(); });
+$('estFold').addEventListener('click', () => { const b = $('estBox'), f = !b.classList.contains('folded'); b.classList.toggle('folded', f); $('estFold').setAttribute('aria-expanded', String(!f)); });
 function mkPath(list, close) {
   const p = new Path2D();
   for (const pts of list) { if (!pts.length) continue; p.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) p.lineTo(pts[k][0], pts[k][1]); if (close) p.closePath(); }
   return p;
 }
 function build2d(o) {
+  // every hole and slot of the board, however it is made (drill, end mill, cutout): shown open from the start
   const drill = new Path2D();
+  const circ = (c, d) => { drill.moveTo(c[0] + d / 2, c[1]); drill.arc(c[0], c[1], d / 2, 0, 2 * Math.PI); };
+  const caps = (a, b, d) => { const r = d / 2, an = Math.atan2(b[1] - a[1], b[0] - a[0]); drill.moveTo(b[0] + r * Math.cos(an - Math.PI / 2), b[1] + r * Math.sin(an - Math.PI / 2)); drill.arc(b[0], b[1], r, an - Math.PI / 2, an + Math.PI / 2); drill.arc(a[0], a[1], r, an + Math.PI / 2, an + 3 * Math.PI / 2); drill.closePath(); };
   for (const g of job.drillGroups) {
-    for (const h of g.holes) { drill.moveTo(h[0] + g.bit / 2, h[1]); drill.arc(h[0], h[1], g.bit / 2, 0, 2 * Math.PI); }
-    for (const s of g.slots) { drill.moveTo(s[0][0], s[0][1]); drill.lineTo(s[1][0], s[1][1]); }
+    for (const h of g.holes) circ(h, g.bit);
+    for (const sl of g.slots || []) { if (Array.isArray(sl) && sl.length === 2) caps(sl[0], sl[1], g.bit); else if (sl && sl.a) caps(sl.a, sl.b, sl.d || g.bit); }
   }
+  for (const g of job.slotOps || []) for (const sl of g.slots) { if (sl.hole) circ(sl.a, sl.d); else caps(sl.a, sl.b, sl.d); }
+  for (const c of job.millCircles || []) circ(c.c, c.d);
   paths2d = {
     board: mkPath(job.board, true), copper: mkPath(job.copper, true), iso: mkPath(job.iso.loops, true), narrow: mkPath(job.iso.narrow, true), residual: mkPath(job.iso.residual || [], true), leftover: mkPath(job.iso.leftover || [], true),
     stock: job.stock, boardPos: job.boardPos, tabs: job.tabs || [], maskP: job.maskOp && job.maskOp.loops.length ? mkPath(job.maskOp.loops, true) : null, maskW: o.maskTool ? o.maskTool.width : 0.3, vs: job.vscores || [],
@@ -14178,7 +14462,7 @@ function fit() {
 }
 function draw() {
   const d = size();
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#04140d'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = STAGE; ctx.fillRect(0, 0, cv.width, cv.height);
   if (!paths2d) return;
   const s = view.s;
   ctx.setTransform(d * s, 0, 0, -d * s, d * view.tx, d * view.ty);
@@ -14190,10 +14474,21 @@ function draw() {
     // while dragging, the board and everything on it follows the pointer; the stock stays put
     if (dragStock) ctx.translate(dragStock.dx, dragStock.dy);
   }
+  if (rotDrag) { const B = boardBox(), da = (rotDrag.deg - rotDrag.base) * Math.PI / 180; if (B) { ctx.translate(B.cx, B.cy); ctx.rotate(da); ctx.translate(-B.cx, -B.cy); } }
   ctx.fillStyle = '#0b2a1c'; ctx.fill(paths2d.board);
   if (show.copper) { ctx.fillStyle = '#d98a35'; ctx.fill(paths2d.copper); }
+  // Solder mask removal open: the mask over the board (green), with its openings, from the mask file
+  if (document.body.dataset.acc === 'mask' && !maskHidden && job && job.maskShapes) {
+    if (job._maskP !== job.maskShapes) { const pm = new Path2D(); for (const q of job.maskShapes) { if (!q.length) continue; pm.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) pm.lineTo(q[i][0], q[i][1]); pm.closePath(); } job._maskPath = pm; job._maskP = job.maskShapes; }
+    ctx.save(); ctx.fillStyle = 'rgba(29,107,60,.55)'; ctx.fill(paths2d.board); ctx.restore();
+    // the openings: bare copper shows through, outlined in mint
+    ctx.save(); ctx.clip(job._maskPath); ctx.fillStyle = '#0b2a1c'; ctx.fill(job._maskPath); if (show.copper) { ctx.fillStyle = '#e9a04a'; ctx.fill(paths2d.copper); } ctx.restore();
+    ctx.strokeStyle = '#7bed9f'; ctx.lineWidth = 1.5 * px; ctx.stroke(job._maskPath);
+  }
+  // toolpaths only while they belong to these settings: hidden once something changed (Calculate shows them again)
+  const fresh = !document.body.classList.contains('stale') && !dragStock;
   const H = level && level.H, G = grid;
-  if (show.probe && G && H) {
+  if (fresh && show.probe && G && H) {
     const mn = Math.min(...H), mx = Math.max(...H), rg = (mx - mn) || 1;
     const sub = 4;
     for (let j = 0; j < (G.ny - 1) * sub; j++) for (let i = 0; i < (G.nx - 1) * sub; i++) {
@@ -14203,7 +14498,7 @@ function draw() {
       ctx.fillRect(G.x0 + i * G.dx / sub, G.y0 + j * G.dy / sub, G.dx / sub + px * 0.5, G.dy / sub + px * 0.5);
     }
   }
-  if (show.iso) {
+  if (fresh && show.iso) {
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const op of paths2d.ops) { ctx.strokeStyle = 'rgba(11,42,28,0.95)'; ctx.lineWidth = op.w; ctx.stroke(op.path); }
     for (const op of paths2d.ops) { ctx.strokeStyle = op.color; ctx.lineWidth = 1.1 * px; ctx.stroke(op.path); }
@@ -14211,34 +14506,143 @@ function draw() {
     ctx.fillStyle = 'rgba(255,214,0,0.55)'; ctx.fill(paths2d.leftover);
     ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2.5 * px; ctx.stroke(paths2d.narrow);
   }
-  if (show.mask && paths2d.maskP) { ctx.strokeStyle = 'rgba(123,237,159,0.45)'; ctx.lineWidth = paths2d.maskW; ctx.stroke(paths2d.maskP); ctx.strokeStyle = '#7bed9f'; ctx.lineWidth = 1 * px; ctx.stroke(paths2d.maskP); }
-  if (paths2d.vs.length) { ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#ff5c5c'; ctx.lineWidth = 2 * px; ctx.beginPath(); for (const l of paths2d.vs) { ctx.moveTo(l[0][0], l[0][1]); ctx.lineTo(l[1][0], l[1][1]); } ctx.stroke(); ctx.restore(); }
-  if (show.drill) { ctx.fillStyle = 'rgba(4,20,13,0.85)'; ctx.fill(paths2d.drill); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 * px; ctx.stroke(paths2d.drill); }
-  if (show.cut) {
+  if (fresh && show.mask && paths2d.maskP) { ctx.strokeStyle = 'rgba(123,237,159,0.45)'; ctx.lineWidth = paths2d.maskW; ctx.stroke(paths2d.maskP); ctx.strokeStyle = '#7bed9f'; ctx.lineWidth = 1 * px; ctx.stroke(paths2d.maskP); }
+  if (fresh && paths2d.vs.length) { ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#ff5c5c'; ctx.lineWidth = 2 * px; ctx.beginPath(); for (const l of paths2d.vs) { ctx.moveTo(l[0][0], l[0][1]); ctx.lineTo(l[1][0], l[1][1]); } ctx.stroke(); ctx.restore(); }
+  if (show.drill) { ctx.fillStyle = stageA(0.85); ctx.fill(paths2d.drill); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 * px; ctx.stroke(paths2d.drill); }
+  if (fresh && show.cut) {
     ctx.strokeStyle = 'rgba(255,92,225,0.25)'; ctx.lineWidth = paths2d.cutW; ctx.stroke(paths2d.cut); ctx.strokeStyle = '#ff5ce1'; ctx.lineWidth = 1.5 * px; ctx.stroke(paths2d.cut);
     for (const t of paths2d.tabs) { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.ang); ctx.fillStyle = '#ffd34d'; ctx.fillRect(-t.len / 2, -t.w * 0.8, t.len, t.w * 1.6); ctx.restore(); }
   }
-  if (show.probe && G) {
-    ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#04140d'; ctx.lineWidth = 1.5 * px;
-    G.pts.forEach((p, k) => { ctx.beginPath(); ctx.arc(p.x, p.y, (k ? 3.5 : 6) * px, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); });
+  // Board cutout open: the outer cutout path and where the tabs go (shown with the toolpaths after Calculate)
+  if (document.body.dataset.acc === 'cut' && job) {
+    const L = outerLoops();
+    if (L.length) {
+      ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#ff5ce1'; ctx.lineWidth = 1.6 * px; ctx.beginPath();
+      for (const q of L) { ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); }
+      ctx.stroke(); ctx.restore();
+    }
+    for (const t of job.tabs || []) {
+      ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.ang);
+      ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = STAGE; ctx.lineWidth = 1.5 * px;
+      const w = Math.max(t.w, 6 * px), l = Math.max(t.len, 8 * px); ctx.fillRect(-l / 2, -w / 2, l, w); ctx.strokeRect(-l / 2, -w / 2, l, w); ctx.restore();
+    }
+  }
+  // Drilling open: every hole outlined in violet, every slot in orange (the buttons below hide them)
+  if (document.body.dataset.acc === 'drill') {
+    const F = drillFeatures();
+    $('drHoles').hidden = !F.H.length; $('drSlots').hidden = !F.S.length;
+    if (drillShow.holes && F.H.length) {
+      ctx.beginPath(); for (const h of F.H) { ctx.moveTo(h.c[0] + h.d / 2, h.c[1]); ctx.arc(h.c[0], h.c[1], h.d / 2, 0, 2 * Math.PI); }
+      ctx.fillStyle = 'rgba(177,140,255,.25)'; ctx.fill(); ctx.strokeStyle = STAGE; ctx.lineWidth = 4.5 * px; ctx.stroke(); ctx.strokeStyle = '#b18cff'; ctx.lineWidth = 2.2 * px; ctx.stroke();
+    }
+    if (drillShow.slots && F.S.length) {
+      ctx.beginPath();
+      for (const sl of F.S) {
+        const [ax, ay] = sl.a, [bx, by] = sl.b, r = sl.d / 2, an = Math.atan2(by - ay, bx - ax);
+        ctx.moveTo(bx + r * Math.cos(an - Math.PI / 2), by + r * Math.sin(an - Math.PI / 2));
+        ctx.arc(bx, by, r, an - Math.PI / 2, an + Math.PI / 2); ctx.arc(ax, ay, r, an + Math.PI / 2, an + 3 * Math.PI / 2); ctx.closePath();
+      }
+      ctx.fillStyle = 'rgba(255,159,67,.25)'; ctx.fill(); ctx.strokeStyle = STAGE; ctx.lineWidth = 4.5 * px; ctx.stroke(); ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 2.2 * px; ctx.stroke();
+    }
+  }
+  // probe points: while Autoleveling is open, the grid as you set it (live); otherwise the one from Calculate,
+  // and only while it still matches the settings
+  const alOpenNow = alOpen(), LG = alOpenNow && liveGrid ? liveGrid : null;
+  if (LG) {
+    ctx.save(); ctx.setLineDash([4 * px, 4 * px]); ctx.strokeStyle = 'rgba(255,211,77,.45)'; ctx.lineWidth = 1 * px; ctx.beginPath();
+    for (let i = 0; i < LG.nx; i++) { ctx.moveTo(LG.x0 + i * LG.dx, LG.y0); ctx.lineTo(LG.x0 + i * LG.dx, LG.y0 + (LG.ny - 1) * LG.dy); }
+    for (let j = 0; j < LG.ny; j++) { ctx.moveTo(LG.x0, LG.y0 + j * LG.dy); ctx.lineTo(LG.x0 + (LG.nx - 1) * LG.dx, LG.y0 + j * LG.dy); }
+    ctx.stroke(); ctx.restore();
+  }
+  const GP = LG || (fresh && show.probe && G && !alOpenNow && sameGrid(G, liveGrid) ? G : null);
+  if (GP) {
+    ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = STAGE; ctx.lineWidth = 1.5 * px;
+    GP.pts.forEach((p, k) => { ctx.beginPath(); ctx.arc(p.x, p.y, (k ? 3.5 : 6) * px, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); });
   }
   // reference point for "Level Z on each tool": red circle with a cross
-  if (G && G.ref && $('alOn').checked && $('levelEach').checked) {
-    const R = dragRef ? dragRef.p : G.ref, r = 11 * px;
+  // the red circle and X0 Y0 stay on the stock while the board is dragged: undo the drag offset for them
+  ctx.setTransform(d * s, 0, 0, -d * s, d * view.tx, d * view.ty);
+  const REF = curRef();
+  if (REF || dragRef) {
+    const R = dragRef ? dragRef.p : REF, r = 11 * px, RM = REF || (G && G.ref) || {};
     // the touch-off circle: widest cutter + room on each side; it must stay clear of every cut
-    if (G.ref.margin > 0) { ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 1.5 * px; ctx.beginPath(); ctx.arc(R.x, R.y, G.ref.margin, 0, 2 * Math.PI); ctx.stroke(); ctx.restore(); }
-    ctx.strokeStyle = '#04140d'; ctx.lineWidth = 5 * px;
+    if (RM.margin > 0) { ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 1.5 * px; ctx.beginPath(); ctx.arc(R.x, R.y, RM.margin, 0, 2 * Math.PI); ctx.stroke(); ctx.restore(); }
+    ctx.strokeStyle = STAGE; ctx.lineWidth = 5 * px;
     ctx.beginPath(); ctx.arc(R.x, R.y, r, 0, 2 * Math.PI); ctx.moveTo(R.x - r * 1.6, R.y); ctx.lineTo(R.x + r * 1.6, R.y); ctx.moveTo(R.x, R.y - r * 1.6); ctx.lineTo(R.x, R.y + r * 1.6); ctx.stroke();
     ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 2.5 * px; ctx.stroke();
   }
-  // origin
-  ctx.strokeStyle = '#00d18a'; ctx.lineWidth = 2 * px;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18 * px, 0); ctx.moveTo(0, 0); ctx.lineTo(0, 18 * px); ctx.stroke();
-  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#00d18a'; ctx.font = '12px "Schibsted Grotesk",sans-serif';
-  ctx.fillText('X0 Y0', view.tx + 6, view.ty + 16);
-  if (show.probe && G && H && Math.min(G.dx, G.dy) * s > 46) {
+  // origin: the X and Y arrows at X0 Y0, always; in Drag and drop also the violet circle you move
+  {
+    const O = dragO ? dragO.p : { x: 0, y: 0 }, L = 30 * px, hd = 7 * px;
+    if ($('originMode').value === 'drag') {
+      ctx.beginPath(); ctx.arc(O.x, O.y, 18 * px, 0, 2 * Math.PI); ctx.fillStyle = 'rgba(180,124,255,.3)'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 7 * px; ctx.stroke(); ctx.strokeStyle = ORIGIN_C; ctx.lineWidth = 4 * px; ctx.stroke();
+    }
+    const arr = (dx, dy, col) => {
+      const tx = O.x + dx * L, ty = O.y + dy * L;
+      ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(tx, ty);
+      ctx.moveTo(tx - dx * hd + dy * hd * 0.55, ty - dy * hd + dx * hd * 0.55); ctx.lineTo(tx, ty); ctx.lineTo(tx - dx * hd - dy * hd * 0.55, ty - dy * hd - dx * hd * 0.55);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = STAGE; ctx.lineWidth = 5.5 * px; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2.4 * px; ctx.stroke();
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    };
+    arr(1, 0, '#ff5c5c'); arr(0, 1, '#3ddc84');
+    ctx.beginPath(); ctx.arc(O.x, O.y, 2.8 * px, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    const sx = view.tx + O.x * s, sy = view.ty - O.y * s;
+    const lab = (t, x, y, col) => { ctx.lineWidth = 3; ctx.strokeStyle = STAGE; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+    ctx.font = '700 12px "Schibsted Grotesk",sans-serif'; lab('X', sx + 35, sy + 4, '#ff5c5c'); lab('Y', sx - 4, sy - 37, '#3ddc84');
+    ctx.font = '12px "Schibsted Grotesk",sans-serif'; if ($('originMode').value === 'drag') lab('X0 Y0', sx + 16, sy + 30, '#e9f3ee'); else lab('X0 Y0', sx + 7, sy + 17, '#e9f3ee');
+    if (LG) {
+      const n = LG.nx * LG.ny, t = 'Probe grid: ' + LG.nx + ' × ' + LG.ny + ' = ' + n + ' points, ' + fmt(+LG.dx.toFixed(2)) + ' × ' + fmt(+LG.dy.toFixed(2)) + ' mm apart' + (LG.approx ? ' · exact after Calculate' : '');
+      ctx.font = '600 13px "Schibsted Grotesk",sans-serif'; const w = ctx.measureText(t).width;
+      ctx.fillStyle = 'rgba(' + getComputedStyle(document.documentElement).getPropertyValue('--dkrgb') + ',.85)'; ctx.beginPath(); const ly = 10;
+      ctx.roundRect ? ctx.roundRect(10, ly, w + 24, 28, 14) : ctx.rect(10, ly, w + 24, 28); ctx.fill();
+      ctx.fillStyle = '#ffd34d'; ctx.fillText(t, 22, ly + 19);
+    }
+  }
+  {
+    const M = moveGizmo();
+    if (M) {
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      const ax = (dx, dy, col, dim) => {
+        const ex = M.sx + dx * M.L, ey = M.sy + dy * M.L;
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = dim ? 'rgba(255,255,255,.25)' : col; ctx.beginPath(); ctx.moveTo(M.sx, M.sy); ctx.lineTo(ex - dx * 12, ey - dy * 12); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - dx * 16 + dy * 7, ey - dy * 16 + dx * 7); ctx.lineTo(ex - dx * 16 - dy * 7, ey - dy * 16 - dx * 7); ctx.closePath();
+        ctx.fillStyle = dim ? 'rgba(255,255,255,.25)' : col; ctx.fill(); ctx.strokeStyle = STAGE; ctx.lineWidth = 1.5; ctx.stroke();
+      };
+      const ax0 = dragStock && dragStock.axis;
+      ax(1, 0, '#ff4d4d', ax0 === 'y'); ax(0, -1, '#3ddc84', ax0 === 'x');
+      ctx.beginPath(); ctx.arc(M.sx, M.sy, 7, 0, 2 * Math.PI); ctx.fillStyle = '#2f6fde'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      if (dragStock && (dragStock.dx || dragStock.dy)) {
+        const t = 'ΔX ' + fmt(dragStock.dx) + '  ΔY ' + fmt(dragStock.dy) + ' mm'; ctx.font = '600 12px "Schibsted Grotesk",sans-serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = STAGE; ctx.strokeText(t, M.sx + 12, M.sy + 22); ctx.fillStyle = '#fff'; ctx.fillText(t, M.sx + 12, M.sy + 22);
+      }
+    }
+  }
+  if (rotMode) {
+    const D = rotDial();
+    if (D) {
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      const deg = rotDrag ? rotDrag.deg : boardRotDeg(), A = -deg * Math.PI / 180;
+      ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(D.sx, D.sy, D.r, 0, 2 * Math.PI); ctx.stroke();
+      for (let t = 0; t < 360; t += 5) {
+        const a = -t * Math.PI / 180, L = t % 45 === 0 ? 16 : t % 15 === 0 ? 10 : 6, cs = Math.cos(a), sn = Math.sin(a);
+        ctx.beginPath(); ctx.moveTo(D.sx + cs * D.r, D.sy + sn * D.r); ctx.lineTo(D.sx + cs * (D.r + L), D.sy + sn * (D.r + L)); ctx.lineWidth = t % 45 === 0 ? 2 : 1.2; ctx.stroke();
+      }
+      // spokes inside, like a protractor
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2;
+      for (let t = 0; t < 360; t += 45) { const a = -t * Math.PI / 180; ctx.beginPath(); ctx.moveTo(D.sx + Math.cos(a) * D.r * 0.35, D.sy + Math.sin(a) * D.r * 0.35); ctx.lineTo(D.sx + Math.cos(a) * D.r * 0.7, D.sy + Math.sin(a) * D.r * 0.7); ctx.stroke(); }
+      // the handle at the board's angle, and the angle
+      const hx = D.sx + Math.cos(A) * D.r, hy = D.sy + Math.sin(A) * D.r;
+      ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(D.sx, D.sy); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy, 9, 0, 2 * Math.PI); ctx.fillStyle = '#ffd34d'; ctx.fill(); ctx.strokeStyle = STAGE; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = '700 14px "Schibsted Grotesk",sans-serif'; const t = deg + '°', tw = ctx.measureText(t).width, lx = hx + Math.cos(A) * 26 - tw / 2, ly = hy + Math.sin(A) * 26 + 5;
+      ctx.lineWidth = 4; ctx.strokeStyle = STAGE; ctx.strokeText(t, lx, ly); ctx.fillStyle = '#ffd34d'; ctx.fillText(t, lx, ly);
+    }
+  }
+  if (fresh && show.probe && G && H && Math.min(G.dx, G.dy) * s > 46) {
     ctx.font = '600 11px "Schibsted Grotesk",sans-serif'; ctx.textAlign = 'center';
-    G.pts.forEach(p => { const v = H[p.iy * G.nx + p.ix], X = view.tx + p.x * s, Y = view.ty - p.y * s - 9; const t = (v >= 0 ? '+' : '') + (v * 1000).toFixed(0) + ' µm'; ctx.strokeStyle = '#04140d'; ctx.lineWidth = 3; ctx.strokeText(t, X, Y); ctx.fillStyle = '#fff'; ctx.fillText(t, X, Y); });
+    G.pts.forEach(p => { const v = H[p.iy * G.nx + p.ix], X = view.tx + p.x * s, Y = view.ty - p.y * s - 9; const t = (v >= 0 ? '+' : '') + (v * 1000).toFixed(0) + ' µm'; ctx.strokeStyle = STAGE; ctx.lineWidth = 3; ctx.strokeText(t, X, Y); ctx.fillStyle = '#fff'; ctx.fillText(t, X, Y); });
     ctx.textAlign = 'start';
   }
 }
@@ -14246,12 +14650,114 @@ let drag = null;
 // the board can be dragged on the stock (like a board in Panelize) unless it is locked
 let boardLocked = false, dragStock = null, keepStock = null;
 try { boardLocked = localStorage.getItem('pcbcam-board-lock') === '1'; } catch (e) {}
-function showLock() { const b = $('moveBoard'); b.setAttribute('aria-pressed', String(boardLocked)); b.textContent = boardLocked ? '🔒 Board locked' : '🔓 Lock board'; }
+function showLock() {
+  const l = $('lockBoard'); l.setAttribute('aria-pressed', String(boardLocked)); l.textContent = boardLocked ? '🔒 Board locked' : '🔓 Lock board';
+  const b = $('moveBoard'); b.setAttribute('aria-pressed', String(moveArrows)); b.disabled = boardLocked; $('rotBoard').disabled = boardLocked;
+  b.title = boardLocked ? 'The board is locked' : moveArrows ? 'Drag the red arrow (X only), the green one (Y only), the blue dot or the board. Click again to hide the arrows' : 'Move the board: shows X / Y arrows to drag';
+  try { draw(); } catch (e) {}
+}
 showLock();
-$('moveBoard').addEventListener('click', () => { boardLocked = !boardLocked; try { localStorage.setItem('pcbcam-board-lock', boardLocked ? '1' : '0'); } catch (e) {} showLock(); });
+$('moveBoard').addEventListener('click', () => { if (boardLocked) return; moveArrows = !moveArrows; if (moveArrows && rotMode) setRotMode(false); showLock(); });
+// ---------- Stock → rotate: a dial round the board; drag it, 5° steps
+function setRotMode(on) { rotMode = !!on && !files.some(f => f.panel) && !boardLocked; if (rotMode && moveArrows) { moveArrows = false; showLock(); } $('rotBoard').setAttribute('aria-pressed', String(rotMode)); try { draw(); } catch (e) {} }
+$('rotBoard').addEventListener('click', () => {
+  if (files.some(f => f.panel)) { say('A panel from Panelize is turned in Panelize, not here.'); return; }
+  setRotMode(!rotMode);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && rotMode) setRotMode(false); });
+function boardBox() {
+  if (!job || !job.board || !job.board.length) return null;
+  let a = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of job.board) for (const q of p) { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); }
+  return { x0: a[0], y0: a[1], x1: a[2], y1: a[3], cx: (a[0] + a[2]) / 2, cy: (a[1] + a[3]) / 2 };
+}
+function rotDial() { const B = boardBox(); if (!B) return null; const s = view.s; return { B, sx: view.tx + B.cx * s, sy: view.ty - B.cy * s, r: Math.max(70, Math.hypot(B.x1 - B.x0, B.y1 - B.y0) / 2 * s + 18) }; }
+// the board's corner moved by d on the stock (drag or turn): X0 Y0 and the reference point stay put,
+// so their offsets from the board change the other way. bp: the board's lower-left corner before (machine mm)
+function keepOnStock(d, bp) {
+  if (!bp) return;
+  const mode = $('originMode').value;
+  if (mode === 'drag') { $('originX').value = +((parseFloat($('originX').value) || 0) - d.dx).toFixed(2); $('originY').value = +((parseFloat($('originY').value) || 0) - d.dy).toFixed(2); }
+  else if (mode === 'box') { $('originX').value = +(-bp.x0 - d.dx).toFixed(2); $('originY').value = +(-bp.y0 - d.dy).toFixed(2); $('origin').value = 'drag'; syncOrigin(); }
+  if ($('alOn').checked && $('levelEach').checked) {
+    const R = curRef() || (grid && grid.ref) || liveRef, ov = $('refOff').value.split(',').map(parseFloat);
+    if (R) $('refOff').value = (R.x - bp.x0 - d.dx).toFixed(2) + ',' + (R.y - bp.y0 - d.dy).toFixed(2);
+    else if (ov.length === 2 && ov.every(isFinite)) $('refOff').value = (ov[0] - d.dx).toFixed(2) + ',' + (ov[1] - d.dy).toFixed(2);
+  }
+}
+function commitRot(newDeg) {
+  const old = boardRotDeg(); newDeg = ((newDeg % 360) + 360) % 360;
+  const delta = ((newDeg - old) % 360 + 360) % 360; if (!delta) { try { draw(); } catch (e) {} return; }
+  const B = boardBox(), bp = lastBP;
+  // with a stock the board turns about its middle: the box corner moves, the stock offset follows
+  if (B && bp && $('stockOn').checked) {
+    const a = delta * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); let mx = Infinity, my = Infinity;
+    for (const p of job.board) for (const q of p) { const x = B.cx + (q[0] - B.cx) * c - (q[1] - B.cy) * sn, y = B.cy + (q[0] - B.cx) * sn + (q[1] - B.cy) * c; if (x < mx) mx = x; if (y < my) my = y; }
+    const d = { dx: mx - B.x0, dy: my - B.y0 }, mir = side === 'bottom' ? -1 : 1;
+    $('stockX').value = +(parseFloat($('stockX').value) + mir * d.dx).toFixed(2); $('stockY').value = +(parseFloat($('stockY').value) + d.dy).toFixed(2);
+    // X0 Y0 and the Level Z reference point stay where they are on the stock
+    keepOnStock({ dx: d.dx, dy: d.dy }, { x0: B.x0, y0: B.y0 });
+  }
+  { // tabs placed by hand turn with the board
+    const h = tabHand(), B2 = B || boardBox();
+    if (h && B2 && job && job.boardPos) {
+      const a = delta * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), bp0 = job.boardPos;
+      let mx = Infinity, my = Infinity; for (const p of job.board) for (const q of p) { const x = B2.cx + (q[0] - B2.cx) * c - (q[1] - B2.cy) * sn, y = B2.cy + (q[0] - B2.cx) * sn + (q[1] - B2.cy) * c; if (x < mx) mx = x; if (y < my) my = y; }
+      const nb = [bp0.x0 + (mx - B2.x0), bp0.y0 + (my - B2.y0)];
+      $('tabPts').value = JSON.stringify(h.map(t => { const x = bp0.x0 + t[0], y = bp0.y0 + t[1], rx = B2.cx + (x - B2.cx) * c - (y - B2.cy) * sn, ry = B2.cy + (x - B2.cx) * sn + (y - B2.cy) * c; return [+(rx - nb[0]).toFixed(3), +(ry - nb[1]).toFixed(3)]; }));
+    }
+  }
+  $('boardRot').value = newDeg; $('rotTxt').textContent = newDeg + '°';
+  save(); recompute(); recompute('still');
+}
+cv.addEventListener('pointerdown', e => { if (e.button === 0 && tabClick(e)) e.stopImmediatePropagation(); }, true);
+cv.addEventListener('pointerdown', e => {
+  if (!rotMode || e.button !== 0) return; const D = rotDial(); if (!D) return;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left - D.sx, y = e.clientY - r.top - D.sy;
+  if (Math.abs(Math.hypot(x, y) - D.r) > 26) return;
+  cv.setPointerCapture(e.pointerId); rotDrag = { a0: Math.atan2(-y, x), base: boardRotDeg(), deg: boardRotDeg() }; e.stopImmediatePropagation();
+}, true);
+cv.addEventListener('pointermove', e => {
+  if (!rotMode) return; const D = rotDial(); if (!D) return;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left - D.sx, y = e.clientY - r.top - D.sy;
+  if (rotDrag) {
+    const da = (Math.atan2(-y, x) - rotDrag.a0) * 180 / Math.PI;
+    rotDrag.deg = (((Math.round((rotDrag.base + da) / 5) * 5) % 360) + 360) % 360;
+    $('rotTxt').textContent = rotDrag.deg + '°'; draw(); e.stopImmediatePropagation(); return;
+  }
+  if (Math.abs(Math.hypot(x, y) - D.r) <= 26) { cv.style.cursor = 'grab'; e.stopImmediatePropagation(); }
+}, true);
+cv.addEventListener('pointerup', e => {
+  if (!rotDrag) return; const deg = rotDrag.deg; rotDrag = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab'; commitRot(deg);
+}, true);
+$('lockBoard').addEventListener('click', () => {
+  boardLocked = !boardLocked; try { localStorage.setItem('pcbcam-board-lock', boardLocked ? '1' : '0'); } catch (e) {}
+  if (boardLocked) { moveArrows = false; if (rotMode) setRotMode(false); }
+  showLock();
+});
+// the move arrows: at the board's lower-left corner, X red and Y green, a blue dot to move freely
+function moveGizmo() {
+  if (!moveArrows || boardLocked || document.body.dataset.acc !== 'stock' || !paths2d || !paths2d.stock || !$('stockOn').checked) return null;
+  const B = boardBox(); if (!B) return null;
+  const ox = dragStock ? dragStock.dx : 0, oy = dragStock ? dragStock.dy : 0;
+  return { sx: view.tx + (B.x0 + ox) * view.s, sy: view.ty - (B.y0 + oy) * view.s, L: 80 };
+}
+function gizmoHit(e) {
+  const G = moveGizmo(); if (!G) return null;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left - G.sx, y = e.clientY - r.top - G.sy;
+  if (Math.hypot(x, y) < 12) return 'free';
+  if (x > 8 && x < G.L + 12 && Math.abs(y) < 11) return 'x';
+  if (-y > 8 && -y < G.L + 12 && Math.abs(x) < 11) return 'y';
+  return null;
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; const h = gizmoHit(e); if (!h) return;
+  cv.setPointerCapture(e.pointerId); dragStock = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: h }; cv.style.cursor = 'grabbing'; e.stopImmediatePropagation();
+}, true);
+cv.addEventListener('pointermove', e => { if (!dragStock && gizmoHit(e)) { const h = gizmoHit(e); cv.style.cursor = h === 'x' ? 'ew-resize' : h === 'y' ? 'ns-resize' : 'move'; e.stopImmediatePropagation(); } }, true);
 // is the pointer on the board (inside its outline's box) with a stock to move it on?
 function onBoard(e) {
-  if (boardLocked || !paths2d || !paths2d.stock || !job || !job.board || !job.board.length) return false;
+  if (boardLocked || !moveArrows || rotMode || document.body.dataset.acc !== 'stock' || !paths2d || !paths2d.stock || !job || !job.board || !job.board.length) return false;
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left - view.tx) / view.s, y = (view.ty - (e.clientY - r.top)) / view.s;
   let a = [Infinity, Infinity, -Infinity, -Infinity];
   for (const p of job.board) for (const q of p) { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); }
@@ -14262,13 +14768,20 @@ cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); 
 cv.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
 // the reference point for Level Z on each tool can be dragged
 let dragRef = null;
+// the red circle: the live one while Autoleveling is open, else the one from Calculate (while it still matches)
+function curRef() {
+  if (!$('alOn').checked || !$('levelEach').checked) return null;
+  if (alOpen()) return liveRef;
+  return !document.body.classList.contains('stale') && grid && grid.ref ? grid.ref : null;
+}
 function onRef(e) {
-  if (!grid || !grid.ref || !$('alOn').checked || !$('levelEach').checked) return null;
+  if (!alOpen()) return null; // placed from Autoleveling only
+  const R = curRef(); if (!R) return null;
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left - view.tx) / view.s, y = (view.ty - (e.clientY - r.top)) / view.s;
-  return Math.hypot(x - grid.ref.x, y - grid.ref.y) * view.s < 16 ? [x, y] : null;
+  return Math.hypot(x - R.x, y - R.y) * view.s < 16 ? [x, y] : null;
 }
 cv.addEventListener('pointerdown', e => {
-  if (e.button === 0 && onRef(e)) { cv.setPointerCapture(e.pointerId); dragRef = { p: { x: grid.ref.x, y: grid.ref.y } }; e.stopImmediatePropagation(); }
+  if (e.button === 0 && onRef(e)) { const R = curRef(); cv.setPointerCapture(e.pointerId); dragRef = { p: { x: R.x, y: R.y } }; e.stopImmediatePropagation(); }
 }, true);
 cv.addEventListener('pointermove', e => {
   if (dragRef) {
@@ -14284,6 +14797,144 @@ cv.addEventListener('pointerup', e => {
   const p = dragRef.p; dragRef = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
   setRefOff(p.x, p.y);
 }, true);
+// ---------- Stock → Origin (X0 Y0): a point of the PCB box or the stock box (3×3), or a point you drag
+function syncOrigin(sOn) {
+  if (sOn === undefined) sOn = $('stockOn').checked;
+  let v = $('origin').value;
+  const legacy = { ll: 'box:0,0', center: 'box:0.5,0.5', stock: 'stock:0,0', stockCenter: 'stock:0.5,0.5' };
+  if (legacy[v]) v = legacy[v];
+  if (!/^(box|stock):(0|0\.5|1),(0|0\.5|1)$/.test(v) && v !== 'drag') v = 'box:0,0';
+  if (!sOn && /^stock/.test(v)) v = 'box:' + v.slice(6);
+  $('origin').value = v;
+  const mode = v === 'drag' ? 'drag' : v.slice(0, v.indexOf(':'));
+  $('originMode').value = mode; $('originMode').querySelector('option[value=stock]').disabled = !sOn;
+  $('oBoxRow').hidden = mode === 'drag'; $('oDragRow').hidden = mode !== 'drag';
+  if (mode === 'drag') { $('oGrid').hidden = true; $('oPickBtn').setAttribute('aria-expanded', 'false'); return; }
+  const f = v.slice(v.indexOf(':') + 1);
+  $('oLab').textContent = mode === 'stock' ? 'Stock origin point' : 'PCB origin point';
+  $('oBoxNote').textContent = 'X0 Y0 is at this point of the ' + (mode === 'stock' ? 'stock' : 'board’s box') + '; the X and Y arrows in the preview show it.';
+  $('oGridLab').textContent = mode === 'stock' ? 'STOCK' : 'PCB'; $('oGrid').classList.toggle('stock', mode === 'stock');
+  $('oPickTxt').textContent = O_NAMES[f] || f;
+  $('oGrid').querySelectorAll('[data-of]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.of === f)));
+  $('oPickBtn').querySelectorAll('[data-mf]').forEach(i => i.classList.toggle('on', i.dataset.mf === f));
+}
+// ---------- Autoleveling: show the probe grid while you set it
+function alOpen() { const dd = $('alOn').closest('details'); return !!(dd && dd.open && $('alOn').checked); }
+const gridGeo = (g) => g ? [g.nx, g.ny, g.x0, g.y0, g.dx, g.dy].map(v => (+v).toFixed(3)).join(',') : '';
+function sameGrid(a, b) { return !b || gridGeo(a) === gridGeo(b); }
+// Grid spacing limits for this board: above the longest side the grid stays 2 × 2 (only the corners);
+// below the minimum it would need more than 400 points (the most the probe file takes)
+function spacingLimits() {
+  const r = { min: 2, max: 500 };
+  if (!liveArea) return r;
+  const { w, h } = liveArea, pts = (sp) => (Math.max(2, Math.ceil(w / sp - 1e-9) + 1)) * (Math.max(2, Math.ceil(h / sp - 1e-9) + 1));
+  r.max = Math.max(r.min, Math.floor(Math.max(w, h) * 2) / 2);
+  while (r.min < r.max && pts(r.min) > 400) r.min += 0.5;
+  return r;
+}
+function spacingOk(v) { const L = spacingLimits(); return Math.min(L.max, Math.max(L.min, v)); }
+function checkSpacing() {
+  const el = $('probeSpacing'), L = spacingLimits(), v = parseFloat(el.value), note = $('spacingNote');
+  el.min = L.min; el.max = L.max;
+  const big = isFinite(v) && v > L.max, small = isFinite(v) && v < L.min, bad = big || small || !isFinite(v);
+  el.classList.toggle('bad', bad); note.classList.toggle('bad', bad);
+  note.textContent = !isFinite(v) ? 'Type a spacing.' :
+    big ? 'Too big: at most ' + fmt(L.max) + ' mm' + (liveArea ? ' (the copper to probe is ' + fmt(+liveArea.w.toFixed(1)) + ' × ' + fmt(+liveArea.h.toFixed(1)) + ' mm; more only probes its corners)' : '') + '.' :
+    small ? 'Too small: at least ' + fmt(L.min) + ' mm' + (L.min > 2 ? ' (smaller needs more than 400 points)' : '') + '.' :
+    liveArea ? fmt(L.min) + '–' + fmt(L.max) + ' mm for this board.' : '';
+  return bad;
+}
+$('probeSpacing').addEventListener('change', () => {
+  const el = $('probeSpacing'), v = parseFloat(el.value);
+  if (!checkSpacing()) return;
+  el.value = isFinite(v) ? spacingOk(v) : spacingOk(10); checkSpacing();
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+function updateLiveGrid() {
+  liveGrid = null; liveRef = null;
+  try {
+    if (!job || !$('alOn').checked) { checkSpacing(); return; }
+    let loops, approx = false;
+    if (job.iso && job.iso.loops && job.iso.loops.length) {
+      let b = [Infinity, Infinity, -Infinity, -Infinity]; job.iso.loops.forEach(L => L.forEach(q => { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }));
+      liveArea = { w: b[2] - b[0], h: b[3] - b[1] }; loops = job.iso.loops;
+    } else {
+      // before Calculate: the copper, widened by the isolation cuts round it
+      let a = [Infinity, Infinity, -Infinity, -Infinity];
+      const add = (L) => (L || []).forEach(p => p.forEach(q => { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); }));
+      add(job.copper); if (a[0] === Infinity) add(job.board); if (a[0] === Infinity) { checkSpacing(); return; }
+      const o = opts(), w = (o.isoWidth || 0.2) / 2 + Math.max(0, (o.isoPasses || 1) - 1) * (o.isoWidth || 0.2) * (1 - (o.isoOverlap || 0));
+      liveArea = { w: a[2] - a[0] + 2 * w, h: a[3] - a[1] + 2 * w }; loops = [[[a[0] - w, a[1] - w], [a[2] + w, a[3] + w]]]; approx = true;
+    }
+    checkSpacing();
+    const sp = spacingOk(parseFloat($('probeSpacing').value) || 10);
+    liveGrid = PCBCAM.probeGrid({ iso: { loops }, board: [] }, { probeSpacing: sp, levelEach: false });
+    if (liveGrid) liveGrid.approx = approx;
+    // Level Z on each tool: the reference point, live, so you can place it while Autoleveling is open
+    if ($('levelEach').checked && alOpen()) {
+      const o = opts(), touchR = Math.max((o.cutTool || 1) / 2, ...(o.isoTools || []).map(t => (t.width || 0.2) / 2));
+      const src = Object.assign({}, job, { iso: { loops, ops: (job.iso && job.iso.ops) || [] } });
+      const g = PCBCAM.probeGrid(src, { probeSpacing: sp, levelEach: true, levelRefOff: o.levelRefOff, levelMargin: o.levelMargin, levelTouchR: touchR, cutTool: o.cutTool });
+      liveRef = g && g.ref ? g.ref : null;
+      if (liveRef && !dragRef && document.activeElement !== $('refX') && document.activeElement !== $('refY')) { $('refX').value = liveRef.x.toFixed(2); $('refY').value = liveRef.y.toFixed(2); }
+    }
+  } catch (e) { liveGrid = null; liveRef = null; }
+}
+
+{
+  const dd = $('alOn').closest('details');
+  // while Autoleveling is open the estimate steps aside, so the grid and the red circle stay in view
+  const sync = () => { document.body.classList.toggle('alopen', alOpen()); updateLiveGrid(); try { draw(); } catch (e) {} };
+  dd.addEventListener('toggle', sync);
+  dd.addEventListener('input', sync);
+}
+function originChanged() { if (!originShift && lastBP) originShift = { x0: lastBP.x0, y0: lastBP.y0 }; }
+// the preview moves at once (like Top / Bottom side); the G-code waits for Calculate
+function originCommit() { syncOrigin(); save(); updateCalc(); recompute(); recompute('still'); }
+$('oPickBtn').addEventListener('click', () => { const g = $('oGrid'); g.hidden = !g.hidden; $('oPickBtn').setAttribute('aria-expanded', String(!g.hidden)); });
+$('oGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-of]'); if (!b) return;
+  const v = $('originMode').value + ':' + b.dataset.of;
+  $('oGrid').hidden = true; $('oPickBtn').setAttribute('aria-expanded', 'false');
+  if (v === $('origin').value) return;
+  originChanged(); $('origin').value = v; originCommit();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('oGrid').hidden) { $('oGrid').hidden = true; $('oPickBtn').setAttribute('aria-expanded', 'false'); $('oPickBtn').focus(); } });
+// the menu: runs before the Setup panel's own input handler, which then saves and recalculates
+$('originMode').addEventListener('input', () => {
+  const m = $('originMode').value, cur = $('origin').value;
+  originChanged();
+  if (m === 'drag') {
+    // start the circle where X0 Y0 is now, so nothing moves until you drag it
+    if (lastBP) { $('originX').value = +(-lastBP.x0).toFixed(2); $('originY').value = +(-lastBP.y0).toFixed(2); }
+    $('origin').value = 'drag';
+  } else $('origin').value = m + ':' + (/^(box|stock):/.test(cur) ? cur.slice(cur.indexOf(':') + 1) : '0,0');
+  syncOrigin(); setTimeout(() => recompute('still'), 0);
+});
+['originX', 'originY'].forEach(id => $(id).addEventListener('input', () => { originChanged(); setTimeout(() => recompute('still'), 0); }));
+function onOrigin(e) {
+  if ($('originMode').value !== 'drag' || document.body.dataset.acc !== 'stock' || !paths2d || !job) return false; // moved from Stock only
+  const r = cv.getBoundingClientRect();
+  return Math.hypot(e.clientX - r.left - view.tx, e.clientY - r.top - view.ty) < 24;
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button === 0 && !dragRef && onOrigin(e)) { cv.setPointerCapture(e.pointerId); dragO = { p: { x: 0, y: 0 }, x0: parseFloat($('originX').value) || 0, y0: parseFloat($('originY').value) || 0 }; cv.style.cursor = 'grabbing'; e.stopImmediatePropagation(); }
+}, true);
+cv.addEventListener('pointermove', e => {
+  if (dragO) {
+    const r = cv.getBoundingClientRect(), sn = (v) => Math.round(v * 10) / 10;
+    dragO.p = { x: sn((e.clientX - r.left - view.tx) / view.s), y: sn((view.ty - (e.clientY - r.top)) / view.s) };
+    $('originX').value = +(dragO.x0 + dragO.p.x).toFixed(2); $('originY').value = +(dragO.y0 + dragO.p.y).toFixed(2);
+    draw(); e.stopImmediatePropagation(); return;
+  }
+  if (onOrigin(e)) { cv.style.cursor = 'move'; e.stopImmediatePropagation(); }
+}, true);
+cv.addEventListener('pointerup', e => {
+  if (!dragO) return;
+  const moved = dragO.p.x || dragO.p.y; dragO = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
+  if (!moved) { draw(); return; }
+  originChanged(); originCommit();
+}, true);
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
   if (e.button === 1) { const now = performance.now(); if (now - midLast2 < 400) { midLast2 = 0; fit(); draw(); return; } midLast2 = now; }
@@ -14295,7 +14946,7 @@ cv.addEventListener('pointermove', e => {
   if (dragStock) {
     // board moves on the stock, snapped to 0.5 mm
     const snap = (v) => Math.round(v * 2) / 2;
-    dragStock.dx = snap((e.clientX - dragStock.x) / view.s); dragStock.dy = snap(-(e.clientY - dragStock.y) / view.s);
+    dragStock.dx = dragStock.axis === 'y' ? 0 : snap((e.clientX - dragStock.x) / view.s); dragStock.dy = dragStock.axis === 'x' ? 0 : snap(-(e.clientY - dragStock.y) / view.s);
     draw(); return;
   }
   if (!drag) return; view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; draw();
@@ -14308,9 +14959,11 @@ cv.addEventListener('pointerup', () => {
       // after the new job is built, keep the stock where it is on screen so the board stays where it was dropped
       $('stockX').value = +(parseFloat($('stockX').value) + mir * d.dx).toFixed(2);
       $('stockY').value = +(parseFloat($('stockY').value) + d.dy).toFixed(2);
-      // no new calculation: the stock moves under the board in the preview, and the board stays where it was dropped
-      paths2d.stock.x0 -= d.dx; paths2d.stock.y0 -= d.dy; view.tx += d.dx * view.s; view.ty -= d.dy * view.s;
-      save(); recompute();
+      // X0 Y0 and the Level Z reference point stay where they are on the stock: only their own menus move them.
+      // The board moves under them, so their offsets from the board change by the same amount the other way.
+      keepOnStock(d, lastBP);
+      // the stock and X0 Y0 stay put on screen; the board is redrawn where it was dropped
+      save(); recompute(); recompute('still');
     }
     draw(); return;
   }
@@ -14442,7 +15095,7 @@ function pnFitView() {
 function pnPoly(list) { const p = new Path2D(); for (const q of list) { if (!q.length) continue; p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); } return p; }
 function pnDraw() {
   const d = window.devicePixelRatio || 1;
-  pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = '#04140d'; pctx.fillRect(0, 0, pcv.width, pcv.height);
+  pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = STAGE; pctx.fillRect(0, 0, pcv.width, pcv.height);
   if (!pn.res || pn.res.error) { pctx.setTransform(d, 0, 0, d, 0, 0); pctx.fillStyle = '#9fb5aa'; pctx.font = '15px "Schibsted Grotesk",sans-serif'; pctx.textAlign = 'center'; pctx.fillText('Drop the files of a board on the left, or add the board from Setup.', pcv.width / d / 2, pcv.height / d / 2); pctx.textAlign = 'start'; return; }
   const s = pnView.s, px = 1 / s, pv = pn.res.preview;
   pctx.setTransform(d * s, 0, 0, -d * s, d * pnView.tx, d * pnView.ty);
@@ -14460,7 +15113,7 @@ function pnDraw() {
   pctx.fillStyle = 'rgba(255,211,77,0.85)'; pctx.fill(pnPoly(pv.bridges));
   const manB = pv.bridges.filter((q, k) => pv.bridgeMeta && pv.bridgeMeta[k] && pv.bridgeMeta[k].man);
   if (manB.length) { pctx.strokeStyle = '#ffffff'; pctx.lineWidth = 1.5 * px; pctx.stroke(pnPoly(manB)); }
-  pctx.fillStyle = '#04140d'; for (const hl of pv.holes) { pctx.beginPath(); pctx.arc(hl.x, hl.y, hl.d / 2, 0, 2 * Math.PI); pctx.fill(); }
+  pctx.fillStyle = STAGE; for (const hl of pv.holes) { pctx.beginPath(); pctx.arc(hl.x, hl.y, hl.d / 2, 0, 2 * Math.PI); pctx.fill(); }
   pctx.strokeStyle = '#ff5c5c'; pctx.lineWidth = 2 * px; pctx.setLineDash([6 * px, 4 * px]); pctx.beginPath(); for (const l of pv.vscores) { pctx.moveTo(l[0], l[1]); pctx.lineTo(l[2], l[3]); } pctx.stroke(); pctx.setLineDash([]);
   pv.boards.forEach((b, i) => {
     pctx.strokeStyle = b.bad ? '#ff3b3b' : i === pn.sel ? '#00d18a' : 'rgba(233,243,238,0.35)'; pctx.lineWidth = (i === pn.sel || b.bad ? 2.5 : 1) * px;
@@ -14842,7 +15495,7 @@ function mcRenderStatus() {
   const ml = msg && msg.match(/line (\d+)/i);
   if (ml && mc.hintKey !== key && mc.run && +ml[1] > mc.run.total && /limit/i.test(msg)) {
     mc.hintKey = key;
-    mcLog('Hint: line ' + ml[1] + ' is not in ' + mc.run.file + ' (' + mc.run.total + ' lines). It is in the machine’s own tool-change routine: M6 measures the tool on the tool setter and runs out of Z travel. Either turn off “T… M6 and G43 H…” in Setup → Machine and board and use Touch off Z for every tool, or let the cutter stick out further so the tool setter can reach it.', true);
+    mcLog('Hint: line ' + ml[1] + ' is not in ' + mc.run.file + ' (' + mc.run.total + ' lines). It is in the machine’s own tool-change routine: M6 measures the tool on the tool setter and runs out of Z travel. Either turn off “T… M6 and G43 H…” in Setup → Machine and use Touch off Z for every tool, or let the cutter stick out further so the tool setter can reach it.', true);
   }
   mcControlsUi();
 }
@@ -14918,7 +15571,7 @@ $('mcSpOff').addEventListener('click', () => mcDo('Spindle off', () => link.mdi(
 // operations
 function mcRenderOps() {
   const M = MACHINES[$('machine').value] || {};
-  if (!M.pocket) { $('mcOps').innerHTML = '<div class="hmbox">Running files from here works with the Pocket NC. Choose it in Setup → Machine and board.</div>'; $('mcRunAll').disabled = true; return; }
+  if (!M.pocket) { $('mcOps').innerHTML = '<div class="hmbox">Running files from here works with the Pocket NC. Choose it in Setup → Machine.</div>'; $('mcRunAll').disabled = true; return; }
   if (!outputs.length) { $('mcOps').innerHTML = '<div class="hmbox">No operations yet. Load your board in Setup.</div>'; mcControlsUi(); return; }
   const r = mc.run;
   $('mcOps').innerHTML = outputs.map((o, i) => {
@@ -15334,6 +15987,11 @@ try {
 if (libFresh) saveLib();
 updateCalc();
 addFiles(Object.keys(SAMPLE).map(n => ({ name: n, text: SAMPLE[n] })), true);
+// the board you had before Load parameters reloaded the page
+try {
+  const kb = JSON.parse(sessionStorage.getItem('pcbcam-keepboard') || 'null'); sessionStorage.removeItem('pcbcam-keepboard');
+  if (Array.isArray(kb) && kb.length) { files = kb.map(r => ({ name: r.name, text: r.text || '', role: r.role, parsed: r.text ? null : r.parsed, panel: !!r.panel, sample: false })); renderFiles(); recompute('preview'); say('Parameters loaded. Your board is still here: press Calculate to make the files.'); }
+} catch (e) {}
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
