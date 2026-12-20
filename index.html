@@ -218,6 +218,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
         <label>Plunge (mm/min)<input id="maskPlunge" type="number" step="5" value="30"></label>
         <label>Fast plunge feed (mm/min)<input id="maskSlowFeed" type="number" step="50" min="0" value="300"></label>
         <label class="full">Direction<select id="maskClimb"><option value="1" selected>Climb</option><option value="0">Conventional</option></select></label>
+        <div class="full grid" id="maskAdapt" style="margin:0"></div>
         <input id="maskToolNo" type="hidden" value="20"><input id="maskDepth" type="hidden" value="0.03"><div id="maskLeadFeeds" style="display:contents"></div>
       </div></div><div class="tpane" data-tp="h" hidden><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 3.5H17" stroke="#e5484d" stroke-width="2.2"/></svg>Clearance height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="maskClearZ" type="number" step="0.5" min="0" value="" class="clrz"></label><p class="note">Moves between cuts at this height. Empty: Travel Z from Machine and board.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 7.5H17" stroke="#f5a524" stroke-width="2.2"/></svg>Retract height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="maskSlowZ" type="number" step="0.1" min="0" value="1"></label><p class="note">Fast plunge down to here, then the plunge feed.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="5" width="14" height="8" rx="1" fill="#c9a36a"/><rect x="2" y="5" width="14" height="1.4" fill="#d98a35"/><path d="M1 15H17" stroke="#7c5cff" stroke-width="2.2"/></svg>Bottom height</div><div class="hgr"><span>From</span><select id="maskBFrom" class="fromsel"><option value="top" selected>PCB top (Z0)</option><option value="bottom" class="thkopt">PCB bottom</option></select></div><label class="hgr"><span>Offset (mm)</span><input type="number" step="0.005" data-bz="maskDepth" data-canon="top" data-fsel="maskBFrom"></label><p class="note">Just through the mask, not into the copper.</p></div></div><div class="tpane" data-tp="l" hidden><div id="maskLeads"></div></div></div>
       <p class="note full mk" id="maskNote"></p>
@@ -238,14 +239,23 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
         <label class="hov">Clearing overlap (%)<input id="cutOverlap" type="number" step="5" min="0" max="90" value="50"></label>
         <label>Plunge (mm/min)<input id="cutPlunge" type="number" step="5" value="40"></label>
         <label>Fast plunge feed (mm/min)<input id="cutSlowFeed" type="number" step="50" min="0" value="300"></label>
-        <label id="lCutStep">Depth per pass (mm)<input id="cutStep" type="number" step="0.1" value="0.4"></label>
         <label class="full">Direction<select id="cutClimb"><option value="1" selected>Climb</option><option value="0">Conventional</option></select></label>
+        <div class="full grid" id="cutAdapt" style="margin:0"></div>
       </div>
       <div class="opts">
         <div class="opt"><label class="chk hov"><input id="cutHelix" type="checkbox" checked>Helix<span class="hovpop" role="tooltip"><svg viewBox="0 0 300 150" width="300" height="150" aria-hidden="true"><text x="75" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#222">Helix (side view)</text><rect x="10" y="40" width="34" height="80" fill="#c9b57a" stroke="#8a7a45"/><rect x="106" y="40" width="34" height="80" fill="#c9b57a" stroke="#8a7a45"/><rect x="10" y="37" width="34" height="3" fill="#d98c3c"/><rect x="106" y="37" width="34" height="3" fill="#d98c3c"/><rect x="44" y="40" width="62" height="80" fill="#f3efe4"/><rect x="66" y="20" width="18" height="22" rx="2" fill="#9aa6ad" stroke="#4a5a62"/><path d="M101.0 44.0 L101.0 44.2 L100.9 44.4 L100.7 44.5 L100.5 44.7 L100.2 44.9 L99.8 45.1 L99.4 45.2 L98.9 45.4 L98.4 45.6 L97.8 45.8 L97.1 45.9 L96.4 46.1 L95.6 46.3 L94.8 46.5 L94.0 46.6 L93.0 46.8 L92.1 47.0 L91.1 47.2 L90.0 47.3 L88.9 47.5 L87.8 47.7 L86.7 47.9 L85.5 48.0 L84.3 48.2 L83.0 48.4 L81.8 48.6 L80.5 48.8 L79.2 48.9 L77.9 49.1 L76.6 49.3 L75.3 49.5 L74.0 49.6 L72.7 49.8 L71.4 50.0 L70.1 50.2 L68.9 50.3 L67.6 50.5 L66.3 50.7 L65.1 50.9 L63.9 51.0 L62.8 51.2 L61.6 51.4 L60.5 51.6 L59.5 51.7 L58.4 51.9 L57.4 52.1 L56.5 52.3 L55.6 52.4 L54.8 52.6 L54.0 52.8 L53.2 53.0 L52.5 53.2 L51.9 53.3 L51.3 53.5 L50.8 53.7 L50.4 53.9 L50.0 54.0 L49.7 54.2 L49.4 54.4 L49.2 54.6 L49.1 54.7 L49.0 54.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 54.9 L49.0 55.1 L49.1 55.3 L49.2 55.4 L49.4 55.6 L49.7 55.8 L50.0 56.0 L50.4 56.1 L50.8 56.3 L51.3 56.5 L51.9 56.7 L52.5 56.8 L53.2 57.0 L54.0 57.2 L54.8 57.4 L55.6 57.6 L56.5 57.7 L57.4 57.9 L58.4 58.1 L59.5 58.3 L60.5 58.4 L61.6 58.6 L62.8 58.8 L63.9 59.0 L65.1 59.1 L66.3 59.3 L67.6 59.5 L68.9 59.7 L70.1 59.8 L71.4 60.0 L72.7 60.2 L74.0 60.4 L75.3 60.5 L76.6 60.7 L77.9 60.9 L79.2 61.1 L80.5 61.2 L81.8 61.4 L83.0 61.6 L84.3 61.8 L85.5 62.0 L86.7 62.1 L87.8 62.3 L88.9 62.5 L90.0 62.7 L91.1 62.8 L92.1 63.0 L93.0 63.2 L94.0 63.4 L94.8 63.5 L95.6 63.7 L96.4 63.9 L97.1 64.1 L97.8 64.2 L98.4 64.4 L98.9 64.6 L99.4 64.8 L99.8 64.9 L100.2 65.1 L100.5 65.3 L100.7 65.5 L100.9 65.6 L101.0 65.8 L101.0 66.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 66.0 L101.0 66.2 L100.9 66.4 L100.7 66.5 L100.5 66.7 L100.2 66.9 L99.8 67.1 L99.4 67.2 L98.9 67.4 L98.4 67.6 L97.8 67.8 L97.1 67.9 L96.4 68.1 L95.6 68.3 L94.8 68.5 L94.0 68.6 L93.0 68.8 L92.1 69.0 L91.1 69.2 L90.0 69.3 L88.9 69.5 L87.8 69.7 L86.7 69.9 L85.5 70.0 L84.3 70.2 L83.0 70.4 L81.8 70.6 L80.5 70.8 L79.2 70.9 L77.9 71.1 L76.6 71.3 L75.3 71.5 L74.0 71.6 L72.7 71.8 L71.4 72.0 L70.1 72.2 L68.9 72.3 L67.6 72.5 L66.3 72.7 L65.1 72.9 L63.9 73.0 L62.8 73.2 L61.6 73.4 L60.5 73.6 L59.5 73.7 L58.4 73.9 L57.4 74.1 L56.5 74.3 L55.6 74.4 L54.8 74.6 L54.0 74.8 L53.2 75.0 L52.5 75.2 L51.9 75.3 L51.3 75.5 L50.8 75.7 L50.4 75.9 L50.0 76.0 L49.7 76.2 L49.4 76.4 L49.2 76.6 L49.1 76.7 L49.0 76.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 76.9 L49.0 77.1 L49.1 77.3 L49.2 77.4 L49.4 77.6 L49.7 77.8 L50.0 78.0 L50.4 78.1 L50.8 78.3 L51.3 78.5 L51.9 78.7 L52.5 78.8 L53.2 79.0 L54.0 79.2 L54.8 79.4 L55.6 79.6 L56.5 79.7 L57.4 79.9 L58.4 80.1 L59.5 80.3 L60.5 80.4 L61.6 80.6 L62.8 80.8 L63.9 81.0 L65.1 81.1 L66.3 81.3 L67.6 81.5 L68.9 81.7 L70.1 81.8 L71.4 82.0 L72.7 82.2 L74.0 82.4 L75.3 82.5 L76.6 82.7 L77.9 82.9 L79.2 83.1 L80.5 83.2 L81.8 83.4 L83.0 83.6 L84.3 83.8 L85.5 84.0 L86.7 84.1 L87.8 84.3 L88.9 84.5 L90.0 84.7 L91.1 84.8 L92.1 85.0 L93.0 85.2 L94.0 85.4 L94.8 85.5 L95.6 85.7 L96.4 85.9 L97.1 86.1 L97.8 86.2 L98.4 86.4 L98.9 86.6 L99.4 86.8 L99.8 86.9 L100.2 87.1 L100.5 87.3 L100.7 87.5 L100.9 87.6 L101.0 87.8 L101.0 88.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 88.0 L101.0 88.2 L100.9 88.4 L100.7 88.5 L100.5 88.7 L100.2 88.9 L99.8 89.1 L99.4 89.2 L98.9 89.4 L98.4 89.6 L97.8 89.8 L97.1 89.9 L96.4 90.1 L95.6 90.3 L94.8 90.5 L94.0 90.6 L93.0 90.8 L92.1 91.0 L91.1 91.2 L90.0 91.3 L88.9 91.5 L87.8 91.7 L86.7 91.9 L85.5 92.0 L84.3 92.2 L83.0 92.4 L81.8 92.6 L80.5 92.8 L79.2 92.9 L77.9 93.1 L76.6 93.3 L75.3 93.5 L74.0 93.6 L72.7 93.8 L71.4 94.0 L70.1 94.2 L68.9 94.3 L67.6 94.5 L66.3 94.7 L65.1 94.9 L63.9 95.0 L62.8 95.2 L61.6 95.4 L60.5 95.6 L59.5 95.7 L58.4 95.9 L57.4 96.1 L56.5 96.3 L55.6 96.4 L54.8 96.6 L54.0 96.8 L53.2 97.0 L52.5 97.2 L51.9 97.3 L51.3 97.5 L50.8 97.7 L50.4 97.9 L50.0 98.0 L49.7 98.2 L49.4 98.4 L49.2 98.6 L49.1 98.7 L49.0 98.9" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M49.0 98.9 L49.0 99.1 L49.1 99.3 L49.2 99.4 L49.4 99.6 L49.7 99.8 L50.0 100.0 L50.4 100.1 L50.8 100.3 L51.3 100.5 L51.9 100.7 L52.5 100.8 L53.2 101.0 L54.0 101.2 L54.8 101.4 L55.6 101.6 L56.5 101.7 L57.4 101.9 L58.4 102.1 L59.5 102.3 L60.5 102.4 L61.6 102.6 L62.8 102.8 L63.9 103.0 L65.1 103.1 L66.3 103.3 L67.6 103.5 L68.9 103.7 L70.1 103.8 L71.4 104.0 L72.7 104.2 L74.0 104.4 L75.3 104.5 L76.6 104.7 L77.9 104.9 L79.2 105.1 L80.5 105.2 L81.8 105.4 L83.0 105.6 L84.3 105.8 L85.5 106.0 L86.7 106.1 L87.8 106.3 L88.9 106.5 L90.0 106.7 L91.1 106.8 L92.1 107.0 L93.0 107.2 L94.0 107.4 L94.8 107.5 L95.6 107.7 L96.4 107.9 L97.1 108.1 L97.8 108.2 L98.4 108.4 L98.9 108.6 L99.4 108.8 L99.8 108.9 L100.2 109.1 L100.5 109.3 L100.7 109.5 L100.9 109.6 L101.0 109.8 L101.0 110.0" fill="none" stroke="#0a7f55" stroke-width="1.2" opacity=".35"/><path d="M101.0 110.0 L101.0 110.2 L100.9 110.4 L100.7 110.5 L100.5 110.7 L100.2 110.9 L99.8 111.1 L99.4 111.2 L98.9 111.4 L98.4 111.6 L97.8 111.8 L97.1 111.9 L96.4 112.1 L95.6 112.3 L94.8 112.5 L94.0 112.6 L93.0 112.8 L92.1 113.0 L91.1 113.2 L90.0 113.3 L88.9 113.5 L87.8 113.7 L86.7 113.9 L85.5 114.0 L84.3 114.2 L83.0 114.4" fill="none" stroke="#0a7f55" stroke-width="2"/><path d="M118 44 H128 M118 66 H128 M124 44 V66" stroke="#d4380d" stroke-width="1.4"/><text x="131" y="59" font-size="11" fill="#d4380d">pitch</text><text x="232" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#222">One turn, unrolled</text><path d="M172 60 H292" stroke="#888" stroke-dasharray="4 3"/><path d="M172 60 L292 100" stroke="#0a7f55" stroke-width="2.2"/><path d="M292 60 V100" stroke="#d4380d" stroke-width="1.6"/><text x="287" y="86" text-anchor="end" font-size="11" fill="#d4380d">pitch</text><path d="M208 60 A36 36 0 0 1 206.2 71.4" fill="none" stroke="#18607a" stroke-width="1.6"/><text x="212" y="70" font-size="10.5" fill="#18607a">angle</text><text x="232" y="52" text-anchor="middle" font-size="10.5" fill="#555">π × path Ø (or one lap)</text><text x="232" y="116" text-anchor="middle" font-size="10.5" fill="#222">pitch = π × Ø × tan(angle)</text><text x="232" y="134" text-anchor="middle" font-size="10.5" fill="#555">no straight plunge</text></svg><span class="hovtxt"><b>Helix</b>: the end mill spirals down instead of plunging straight in, so it cuts with its side and the chips get out. <b>Pitch</b>: how much deeper each turn goes. <b>Ramp angle</b>: how steep the spiral is; the same angle gives a smaller pitch in a small hole. Round an outline, one turn is one lap.</span></span></label>
-          <div class="sub grid" id="cutHelixSub"><label>Helix by<select id="cutHelixMode"><option value="pitch">Pitch</option><option value="angle">Ramp angle</option></select></label><label id="lCutAngle">Ramp angle (°)<input id="cutHelixAngle" type="number" step="0.5" min="0.5" max="45" value="3"></label><p class="note full">Ramps down continuously around the outline: no plunge, no step-downs.</p></div></div>
+          <div class="sub grid" id="cutHelixSub"><label>Helix by<select id="cutHelixMode"><option value="pitch">Pitch</option><option value="angle">Ramp angle</option></select></label><label id="lCutAngle">Ramp angle (°)<input id="cutHelixAngle" type="number" step="0.5" min="0.5" max="45" value="3"></label>
+<label class="hov">Bore diameter (mm)<input id="cutBoreD" type="number" step="0.05" min="0.05" value="" placeholder="1.8 × tool"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore diameter</b>: the size of the hole the helix cuts, once, in the middle of each area it clears; every level then starts from that hole and cuts outwards. It must be bigger than the tool (a hole the size of the tool is just a plunge) and at most 2 × the tool (wider would leave a core standing in the middle). Where it does not fit, the tool ramps down along the middle ring. Empty: 1.8 × the tool.</span></span></label><p class="note full msize" id="boreErr" hidden></p>
+            <label class="hov">Bore / ramp feed (mm/min)<input id="cutRampFeed" type="number" step="10" min="1" value="" placeholder="= Full-width"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore / ramp feed</b>: the feed while spiralling or ramping down into an area. Empty: the full-width feed (or Feed).</span></span></label>
+<p class="note full">Ramps down continuously around the outline, no plunge. By pitch: each lap goes down by the roughing stepdown (Multiple depths).</p></div></div>
+        <div class="opt"><label class="chk hov"><input id="cutMulti" type="checkbox" checked>Multiple depths<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Multiple depths</b>: cuts through the board in levels instead of all at once. Each level is at most the <b>roughing stepdown</b> deep. Off: one pass at full depth.</span></span></label>
+          <div class="sub grid" id="cutMultiSub">
+            <label id="lCutStep" class="hov full">Maximum roughing stepdown (mm)<input id="cutStep" type="number" step="0.1" min="0.02" value="0.4"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Maximum roughing stepdown</b>: the deepest one level may go. With a helix by pitch, the depth of each lap.</span></span></label>
+            <label class="chk hov full"><input id="cutEven" type="checkbox" checked>Even stepdowns<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Even stepdowns</b>: all levels the same size, as close to the maximum as fits (1.7 mm with 0.6 max: 3 × 0.567). Off: full steps of the maximum and a thinner last one (0.6 + 0.6 + 0.5).</span></span></label>
+            <label class="chk hov full"><input id="cutKeepDown" type="checkbox" checked>Keep tool down<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Keep tool down</b>: when clearing an area, the tool stays at depth from one ring to the next and ramps down in the middle for the next level. Off: it lifts between rings and ramps back in.</span></span></label>
+            <p class="note full">Openings and waste are cleared level by level: down in the middle (a bore with Helix on, else straight down), then ring by ring outwards to the edge.</p></div></div>
         <div class="opt"><label class="chk"><input id="cutClear" type="checkbox" checked>Clear openings first</label>
-          <div class="sub grid"><p class="note full">Clears the whole inside of openings and large holes, middle first, then the edge. Cutting only around an opening leaves a loose piece that can catch and break the end mill; this turns it into chips. Takes longer.</p></div></div>
+          <div class="sub grid"><p class="note full">Clears the whole inside of openings and large holes of a board, middle first, then the edge, by the levels of Multiple depths. Cutting only around an opening leaves a loose piece that can catch and break the end mill; this turns it into chips. In a panel the openings and the waste between the rails are always cleared.</p></div></div>
         <div class="opt"><label class="chk"><input id="tabsOn" type="checkbox">Tabs</label>
           <div class="sub grid"><label>How many<input id="tabs" type="number" step="1" min="1" value="4"></label><label>Tab height (mm)<input id="tabHeight" type="number" step="0.1" value="0.6"></label><label>Tab width (mm)<input id="tabWidth" type="number" step="0.5" value="2"></label><p class="note full">Small bridges that hold the board in the blank until you cut them by hand.</p></div></div>
       </div></div><div class="tpane" data-tp="h" hidden><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 3.5H17" stroke="#e5484d" stroke-width="2.2"/></svg>Clearance height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="cutClearZ" type="number" step="0.5" min="0" value="" class="clrz"></label><p class="note">Moves between cuts at this height. Empty: Travel Z from Machine and board.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="11" width="14" height="5" rx="1" fill="#c9a36a"/><rect x="2" y="11" width="14" height="1.4" fill="#d98a35"/><path d="M1 7.5H17" stroke="#f5a524" stroke-width="2.2"/></svg>Retract height</div><div class="hgr"><span>From</span><span class="from"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="6" width="14" height="7" rx="1" fill="#c9a36a" opacity=".7"/><path d="M1 6H17" stroke="#00a86b" stroke-width="2.4"/></svg>PCB top (Z0)</span></div><label class="hgr"><span>Offset (mm)</span><input id="cutSlowZ" type="number" step="0.1" min="0" value="1"></label><p class="note">Fast plunge down to here, then the plunge feed.</p></div><div class="hgt"><div class="hgh"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="5" width="14" height="8" rx="1" fill="#c9a36a"/><rect x="2" y="5" width="14" height="1.4" fill="#d98a35"/><path d="M1 15H17" stroke="#7c5cff" stroke-width="2.2"/></svg>Bottom height</div><div class="hgr"><span>From</span><select id="cutBFrom" class="fromsel"><option value="top">PCB top (Z0)</option><option value="bottom" class="thkopt" selected>PCB bottom</option></select></div><label class="hgr"><span>Offset (mm)</span><input type="number" step="0.05" data-bz="cutExtra" data-canon="bottom" data-fsel="cutBFrom"></label><p class="note">How far below the board the end mill goes, so it cuts all the way through. Slots start from this too.</p></div></div></div>
@@ -533,7 +543,7 @@ dialog.setdlg::backdrop{background:rgba(0,0,0,.35)}
 .opt .sub{display:none;padding:6px 0 2px 30px}
 .opt:has(> label input:checked) .sub{display:grid}
 .hov{position:relative}
-.hov .hovpop{display:none;position:fixed;left:0;top:0;z-index:50;background:#fff;color:#222;border:1px solid #ccd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px;width:320px;font-weight:400;cursor:default}
+.hov .hovpop{pointer-events:none;display:none;position:fixed;left:0;top:0;z-index:50;background:#fff;color:#222;border:1px solid #ccd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px;width:320px;font-weight:400;cursor:default}
 .hov.show .hovpop,.hov:has(input[type=checkbox]:focus-visible,select:focus-visible) .hovpop{display:block}
 .hovtxt{display:block;font-size:12px;line-height:1.45;margin-top:6px;color:#333}
 .dcard{margin-top:8px}
@@ -835,8 +845,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       <label class="chk full"><input id="pnFrame" type="checkbox" checked>Rails around the boards</label>
       <label class="pf">Width (mm)<input id="pnFrameW" type="number" step="0.5" min="1" value="5"></label>
       <label class="pf">Sides<select id="pnSides"><option value="all">All four</option><option value="tb">Top and bottom</option><option value="lr">Left and right</option></select></label>
-      <label class="chk full pf pb pc"><input id="pnCutFrame" type="checkbox">Also cut around the outside of the frame</label>
-      <p class="note full pf pb" style="margin-top:0">Off: only the gaps inside the frame are milled. The rails stay in the stock and you break the boards out.</p>
+      <label class="pf pe">Rails longer by, each end (mm)<input id="pnRailExt" type="number" step="0.5" min="0" value="0"></label>
+      <label class="chk full pf pc"><input id="pnCutFrame" type="checkbox">Also cut around the outside of the frame</label><p class="note full pf">Off: the outside edges of the rails stay joined to the stock, which holds the panel. Everything between the rails that is not board is milled away, from the middle out, then you break the boards out.</p>
     </div>
 
     <h3>Layout</h3>
@@ -9047,6 +9057,33 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     return a / 2;
   }
 
+  // rings for clearing a closed area: the outline, then inwards every `step` mm (same direction as the outline)
+  // rings for clearing a closed area: the outline, then inwards every `step` mm (same direction as the outline).
+  // Where the area narrows, a step wider than the cutter radius can stop the last ring short of the middle and
+  // leave a thin strip standing: then the step is made smaller for this area (down to the cutter radius, which
+  // always reaches) until nothing is left.
+  function pocketRings(pts, step, rad) {
+    const sign = Math.sign(signedArea(pts)) || 1, region = [positive(toCl(pts))];
+    const toC = (q) => q.map(v => ({ X: Math.round(v[0] * SCALE), Y: Math.round(v[1] * SCALE) }));
+    const make = (st) => {
+      const first = pts.slice(); first.k = 0; const rings = [first];
+      for (let k = 1; k < 2000; k++) {
+        const inn = offset(region, -k * st, undefined, 0.005).map(fromCl).filter(q => q.length > 2);
+        if (!inn.length) break;
+        inn.forEach(q => { const r = Math.sign(signedArea(q)) === sign ? q : q.slice().reverse(); r.k = k; rings.push(r); });
+      }
+      return rings;
+    };
+    const leftOver = (rings) => {
+      if (!(rad > 0) || rings.length < 2) return false;
+      const left = difference(offset(region, rad), offset(rings.map(toC), rad, CL.EndType.etClosedLine)).filter(q => Math.abs(CL.Clipper.Area(q)) > 0.002 * SCALE * SCALE);
+      return left.length > 0 && intersect(left, region).some(q => Math.abs(CL.Clipper.Area(q)) > 1e-5 * SCALE * SCALE);
+    };
+    const tries = [step]; if (rad > 0 && step > rad) tries.push((step + rad) / 2, rad * 0.98);
+    let rings = null;
+    for (const st of tries) { rings = make(st); if (!leftOver(rings)) break; }
+    return rings;
+  }
   // Board outline from an Edge.Cuts layer
   function outlineFromEdge(edge, toolDia) {
     const w = edge.strokeWidths.length ? Math.max.apply(null, edge.strokeWidths) : 0;
@@ -9343,16 +9380,40 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     });
 
     // ---- cutout
-    const cutLoops = [];
+    const cutLoops = [], cutPockets = [];
     if (outline && o.doCutout) {
-      for (const c of outline.cuts) cutLoops.push({ pts: orient(tfPath(c.pts), c.keepInside), keepInside: c.keepInside });
+      for (const c of outline.cuts) {
+        const P = tfPath(c.pts), O = orient(P, c.keepInside);
+        if (!c.skip) { cutLoops.push({ pts: O, keepInside: c.keepInside, clear: !!c.clear }); continue; }
+        // a loop with parts left uncut: the parts that are cut, as open paths. Each one reaches a little
+        // (up to the cutter radius) into the uncut part so nothing is left standing where they end.
+        const sk = O === P ? c.skip : c.skip.slice().reverse(), n = O.length, ext = o.cutTool / 2;
+        const toward = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), f = L > ext ? ext / L : 1; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+        const i0 = sk.indexOf(true);
+        let run = null;
+        for (let s = 1; s <= n; s++) {
+          const i = (i0 + s) % n, prev = (i0 + s - 1) % n;
+          if (!sk[i]) { if (!run) run = [toward(O[i], O[prev])]; run.push(O[i]); }
+          else if (run) { run.push(toward(O[prev], O[i])); if (run.length > 2) cutLoops.push({ pts: run, keepInside: c.keepInside, open: true }); run = null; }
+        }
+      }
+      for (const pk of outline.pockets || []) cutPockets.push({ pts: orient(tfPath(pk.pts), false), always: !!pk.always });
+    }
+    // the rings of every area that is cleared (for the preview; the G-code makes the same ones)
+    const cutRings = [];
+    if (o.doCutout) {
+      const cstep = Math.max(0.05, o.cutTool * Math.min(0.9, Math.max(0.1, 1 - (o.cutOverlap >= 0 ? o.cutOverlap : 0.5))));
+      const add = (pts) => { const r = pocketRings(pts, cstep, o.cutTool / 2); if (r.length > 1) cutRings.push(...r.slice(1)); };
+      cutPockets.filter(c => o.cutClear || c.always).forEach(c => add(c.pts));
+      cutLoops.filter(c => !c.keepInside && !c.open && (o.cutClear || c.clear)).forEach(c => add(c.pts));
+      if (o.cutClear) millCircles.forEach(c => add(c.pts));
     }
     const boardPaths = outline ? outline.boardRegion.map(p => tfPath(fromCl(p))) : [];
     const copperT = copper.map(p => tfPath(fromCl(p)));
 
     // tab markers along the outer cutout (same spacing as the G-code)
     const tabs = [];
-    if (o.doCutout && o.tabs > 0) for (const c of cutLoops.filter(c => c.keepInside)) {
+    if (o.doCutout && o.tabs > 0) for (const c of cutLoops.filter(c => c.keepInside && !c.open)) {
       const pts = c.pts.concat([c.pts[0]]), P = pathLen(pts, false);
       for (let t = 0; t < o.tabs; t++) {
         const target = (t + 0.5) * P / o.tabs; let acc = 0;
@@ -9369,7 +9430,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       boardPos: { x0: bb.minX - ox, y0: bb.minY - oy, w: bw, h: bh }, tabs,
       vscores: input.edge && input.edge.panel ? input.edge.panel.vscores.map(l => { const ext = 1 + o.cutTool / 2, dx = l[2] - l[0], dy = l[3] - l[1], L = Math.hypot(dx, dy) || 1; return [tf([l[0] - dx / L * ext, l[1] - dy / L * ext]), tf([l[2] + dx / L * ext, l[3] + dy / L * ext])]; }) : [],
       copper: copperT, board: boardPaths,
-      iso, maskOp, drillGroups, slotOps, millCircles, cutLoops, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
+      iso, maskOp, drillGroups, slotOps, millCircles, cutLoops, cutPockets, cutRings, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
     };
   }
 
@@ -9511,7 +9572,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const segDist = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy; let t = L2 ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(a[0] + t * vx - p[0], a[1] + t * vy - p[1]); };
     const cuts = [];
     for (const op of job.iso.ops || []) for (const lp of op.loops) cuts.push([lp, true, (op.tool.width || 0.2) / 2]);
-    for (const c of job.cutLoops || []) cuts.push([c.pts, true, (o.cutTool || 1) / 2]);
+    for (const c of (job.cutLoops || []).concat(job.cutPockets || [])) cuts.push([c.pts, !c.open, (o.cutTool || 1) / 2]);
     for (const c of job.millCircles || []) cuts.push([c.pts, true, (o.cutTool || 1) / 2]);
     for (const g of job.slotOps || []) for (const sl of g.slots) cuts.push([[sl.a, sl.b], false, sl.d / 2]);
     const holes = []; for (const g of job.drillGroups || []) for (const h of g.holes) holes.push([h, g.bit / 2]);
@@ -9533,7 +9594,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const segs = given ? given.slice() : [];
     if (!given) {
     for (const op of job.iso.ops || []) for (const lp of op.loops) for (let i = 0; i < lp.length; i++) segs.push([lp[i], lp[(i + 1) % lp.length], (op.tool.width || 0.2) / 2]);
-    for (const c of (job.cutLoops || []).concat(job.millCircles || [])) for (let i = 0; i < c.pts.length; i++) segs.push([c.pts[i], c.pts[(i + 1) % c.pts.length], (o.cutTool || 1) / 2]);
+    for (const c of (job.cutLoops || []).concat(job.millCircles || [], job.cutPockets || [])) for (let i = 0; i < c.pts.length - (c.open ? 1 : 0); i++) segs.push([c.pts[i], c.pts[(i + 1) % c.pts.length], (o.cutTool || 1) / 2]);
     for (const g of job.slotOps || []) for (const sl of g.slots) segs.push([sl.a, sl.b, sl.d / 2]);
     for (const g of job.drillGroups || []) for (const h of g.holes) segs.push([h, h, g.bit / 2]);
     if (job.maskOp) for (const lp of job.maskOp.loops) for (let i = 0; i < lp.length; i++) segs.push([lp[i], lp[(i + 1) % lp.length], ((o.maskTool && o.maskTool.width) || 0.3) / 2]);
@@ -9567,7 +9628,36 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     // (reachable from the edge of the area without crossing one)
     const step = 0.5, NX = Math.floor((rx1 - rx0) / step) + 1, NY = Math.floor((ry1 - ry0) / step) + 1;
     const CL_ = new Float32Array(NX * NY), outside = new Uint8Array(NX * NY), q = [];
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) CL_[j * NX + i] = clear([rx0 + i * step, ry0 + j * step]);
+    // clearance of every spot from a fine raster of where the cuts reach and its distance transform
+    // (checking every spot against every nearby cut segment took seconds on big jobs)
+    {
+      const hpx = 0.1, pad = CAP + rmax + 0.5, ox = rx0 - pad, oy = ry0 - pad;
+      const GX = Math.ceil((rx1 - rx0 + 2 * pad) / hpx) + 1, GY = Math.ceil((ry1 - ry0 + 2 * pad) / hpx) + 1;
+      const INF = 1e20, D = new Float64Array(GX * GY).fill(INF);
+      for (const sg of segs) {
+        const a = sg[0], b = sg[1], r = sg[2];
+        const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - r - ox) / hpx)), i1 = Math.min(GX - 1, Math.ceil((Math.max(a[0], b[0]) + r - ox) / hpx));
+        const j0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - r - oy) / hpx)), j1 = Math.min(GY - 1, Math.ceil((Math.max(a[1], b[1]) + r - oy) / hpx));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GX + i; if (D[k] === 0) continue; if (segDist([ox + i * hpx, oy + j * hpx], a, b) <= r) D[k] = 0; }
+      }
+      // exact squared Euclidean distance transform (Felzenszwalb & Huttenlocher), in pixels
+      const dt1 = (f, n, out, v, z) => {
+        let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+        for (let q = 1; q < n; q++) {
+          let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+          while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+          k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+        }
+        k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; out[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+      };
+      const nmax = Math.max(GX, GY), f = new Float64Array(nmax), out = new Float64Array(nmax), v = new Int32Array(nmax), z = new Float64Array(nmax + 1);
+      for (let i = 0; i < GX; i++) { for (let j = 0; j < GY; j++) f[j] = D[j * GX + i]; dt1(f, GY, out, v, z); for (let j = 0; j < GY; j++) D[j * GX + i] = out[j]; }
+      for (let j = 0; j < GY; j++) { for (let i = 0; i < GX; i++) f[i] = D[j * GX + i]; dt1(f, GX, out, v, z); for (let i = 0; i < GX; i++) D[j * GX + i] = out[i]; }
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const gi = Math.round((rx0 + i * step - ox) / hpx), gj = Math.round((ry0 + j * step - oy) / hpx), d2 = D[gj * GX + gi];
+        CL_[j * NX + i] = d2 >= INF / 2 ? CAP : Math.min(CAP, d2 === 0 ? -hpx : Math.sqrt(d2) * hpx - hpx * 0.5);
+      }
+    }
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if ((i === 0 || j === 0 || i === NX - 1 || j === NY - 1) && CL_[j * NX + i] > 0) { outside[j * NX + i] = 1; q.push(j * NX + i); }
     while (q.length) { const k = q.pop(), i = k % NX, j = (k - i) / NX; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b2 = j + dj; if (a < 0 || b2 < 0 || a >= NX || b2 >= NY) continue; const kk = b2 * NX + a; if (!outside[kk] && CL_[kk] > 0) { outside[kk] = 1; q.push(kk); } } }
     // the touch-off circle (widest cutter + room) sits right against the outermost cut, as close to the board as it can
@@ -10012,12 +10102,17 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 
   function gcodeCut(job, o) {
     if (+o.cutClearZ > 0) o = Object.assign({}, o, { travelZ: +o.cutClearZ }); // this end mill's clearance height
-    if (o.cutClimb === false) { const rv = (c) => Object.assign({}, c, { pts: c.pts.slice().reverse() }); job = Object.assign({}, job, { cutLoops: job.cutLoops.map(rv), millCircles: job.millCircles.map(rv) }); } // conventional
+    if (o.cutClimb === false) { const rv = (c) => Object.assign({}, c, { pts: c.pts.slice().reverse() }); job = Object.assign({}, job, { cutLoops: job.cutLoops.map(rv), millCircles: job.millCircles.map(rv), cutPockets: (job.cutPockets || []).map(rv) }); } // conventional
     const tanCut = o.cutHelixMode === 'angle' && +o.cutHelixAngle > 0 ? Math.tan(Math.min(45, +o.cutHelixAngle) * Math.PI / 180) : 0;
     const tanHole = o.helixMode === 'angle' && +o.helixAngle > 0 ? Math.tan(Math.min(45, +o.helixAngle) * Math.PI / 180) : 0;
     const L = header('Milled holes and board cutout', o.cutToolNo, 'end mill ' + o.cutTool + ' mm', o.cutRpm, o);
     const depth = o.boardThick + o.cutExtra;
-    const steps = Math.max(1, Math.ceil(depth / o.cutStep - 1e-9));
+    // Multiple depths: levels at most the roughing stepdown apart; even = all the same size, else full steps
+    // and what is left at the bottom. Off: everything in one pass at full depth.
+    const multi = o.cutMulti !== false, maxStep = multi ? Math.max(0.02, +o.cutStep || 0.4) : depth, levels = [];
+    if (o.cutEven !== false || !multi) { const n = Math.max(1, Math.ceil(depth / maxStep - 1e-9)); for (let s = 1; s <= n; s++) levels.push(-depth * s / n); }
+    else { for (let d = maxStep; d < depth - 1e-6; d += maxStep) levels.push(-d); levels.push(-depth); }
+    const steps = levels.length, keepDown = o.cutKeepDown !== false;
     const tabZ = -(o.boardThick - o.tabHeight);
     let len = 0, time = 0, rampLaps = 0;
     const FF = +o.cutSlotFeed > 0 ? +o.cutSlotFeed : o.cutFeed; // full-width feed: the outline, helix holes and the first ring of a pocket cut with the whole cutter
@@ -10025,7 +10120,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       L.push(G0z(o, o.travelZ), G0xy(o, pts[0][0], pts[0][1]));
       let curZ = null;
       for (let s = 1; s <= steps; s++) {
-        const z = -depth * s / steps;
+        const z = levels[s - 1];
         const seq = useTabs ? loopWithTabs(pts, z, o.tabs, o.tabWidth + o.cutTool, tabZ) : pts.concat([pts[0]]).map(p => [p[0], p[1], z]);
         if (s === 1) L.push(...plungeTo(o, seq[0][2], o.cutPlunge, o.cutFast)); else L.push('G1 Z' + f4(seq[0][2]) + ' F' + f4(o.cutPlunge));
         curZ = seq[0][2];
@@ -10092,47 +10187,134 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     // Clear the whole inside of an opening, from the middle outwards, level by level. Cutting only around it
     // would leave a loose piece in the middle that can catch the end mill and break it.
     const area = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
+    // ramp down along a closed ring from z0 to z1 (one lap, or more to keep the ramp angle)
+    const RF = +o.cutRampFeed > 0 ? +o.cutRampFeed : FF; // ramp / bore feed
+    const rampRing = (ring, z0, z1, feed) => {
+      const P = pathLen(ring.concat([ring[0]]), false) || 1e-6;
+      const laps = tanCut ? Math.max(1, Math.ceil((z0 - z1) / Math.max(1e-4, P * tanCut) - 1e-9)) : 1;
+      for (let l = 0; l < laps; l++) { let acc = 0; for (let k = 1; k <= ring.length; k++) { const a = ring[k - 1], b = ring[k % ring.length]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); L.push('G1 X' + f4(b[0]) + ' Y' + f4(b[1]) + ' Z' + f4(z0 + (z1 - z0) * (l * P + acc) / (laps * P)) + feed(RF)); } }
+      len += P * laps; time += P * laps / RF;
+    };
+    // the bore: a helix of the set diameter (tool centre path) going down from z0 to z1 around c, then one flat
+    // turn at the bottom. Each turn goes down the roughing stepdown (helix by pitch) or keeps the ramp angle.
+    // Bore diameter: the hole the helix makes. Its tool centre runs on a circle (bore − tool) wide.
+    const boreHole = +o.cutBoreD > 0 ? +o.cutBoreD : o.cutTool * 1.8, boreR = Math.min(o.cutTool * 0.5, Math.max(o.cutTool * 0.025, (boreHole - o.cutTool) / 2)) /* a hole between the tool and 2 × the tool: wider would leave a core standing */, boreD = 2 * boreR, useBore = o.cutHelix !== false;
+    const bore = (c, z0, z1, ccw, feed, perPitch) => {
+      const n = Math.max(16, Math.min(72, Math.ceil(2 * Math.PI * boreR / 0.1))), C = 2 * Math.PI * boreR;
+      const turns = tanCut ? Math.max(1, Math.ceil((z0 - z1) / Math.max(1e-4, C * tanCut) - 1e-9)) : Math.max(1, perPitch || 1);
+      const at = (k) => { const a = (ccw ? 1 : -1) * 2 * Math.PI * k / n; return [c[0] + boreR * Math.cos(a), c[1] + boreR * Math.sin(a)]; };
+      for (let k = 1; k <= n * (turns + 1); k++) { const q = at(k), z = k <= n * turns ? z0 + (z1 - z0) * k / (n * turns) : z1; L.push('G1 X' + f4(q[0]) + ' Y' + f4(q[1]) + ' Z' + f4(z) + feed(RF)); }
+      len += C * (turns + 1); time += C * (turns + 1) / RF;
+    };
+    const pstep = Math.max(0.05, o.cutTool * Math.min(0.9, Math.max(0.1, 1 - (o.cutOverlap >= 0 ? o.cutOverlap : 0.5))));
     const doPocket = (pts) => {
-      const sign = Math.sign(area(pts)) || 1, step = Math.max(0.05, o.cutTool * Math.min(0.9, Math.max(0.1, 1 - (o.cutOverlap >= 0 ? o.cutOverlap : 0.5))));
-      const rings = [pts];
-      for (let k = 1; k < 500; k++) {
-        const inn = offset([positive(toCl(pts))], -k * step, undefined, 0.005).map(fromCl).filter(q => q.length > 2);
-        if (!inn.length) break;
-        rings.push(...inn.map(q => Math.sign(area(q)) === sign ? q : q.slice().reverse()));
-      }
+      const rings = pocketRings(pts, pstep, o.cutTool / 2).sort((a, b) => a.k - b.k);
       if (rings.length === 1) { if (o.cutHelix) doRamp(pts, false); else doLoop(pts, false); return; } // no room for a loose piece
       rings.reverse(); // middle first, the outline last
+      // a ring with no ring inside it cuts with the whole cutter (full-width feed); the others cut beside a cleared ring
+      const inRing = (p, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+      const full = rings.map(R => !rings.some(Q => Q.k === R.k + 1 && inRing(Q[0], R)));
       let px = null, py = null, prevZ = 0.1, fset = false, cf = 0;
       const feed = (v) => { const t = fset && cf === v ? '' : ' F' + f4(v); fset = true; cf = v; return t; };
+      const ccw = signedArea(pts) > 0;
+      // the area a hair bigger: a move along its edge (the outermost ring runs right on it) still counts as inside
+      const grown = offset([positive(toCl(pts))], 0.02).map(fromCl);
+      const inArea = (x, y) => { let w = false; for (const g of grown) if (inRing([x, y], g)) w = !w; return w; };
+      const straightInside = (a, b) => { const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1)); for (let t = 0; t <= n; t++) if (!inArea(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n)) return false; return true; };
+      // ONE bore per area: where a hole of the bore diameter fits, as close to the middle ring as it can. It goes
+      // down to the bottom at once; every level then starts from that hole. No room for it: ramp along the middle ring.
+      let c0 = null;
+      if (useBore) {
+        const spotsCl = offset([positive(toCl(pts))], -boreR - 0.005), spots = spotsCl.map(fromCl).filter(q => q.length > 2), ring = rings[0];
+        const p0 = ring.reduce((a, q) => [a[0] + q[0] / ring.length, a[1] + q[1] / ring.length], [0, 0]), cpt = { X: Math.round(p0[0] * SCALE), Y: Math.round(p0[1] * SCALE) };
+        let wn = 0; for (const s of spotsCl) if (CL.Clipper.PointInPolygon(cpt, s) !== 0) wn += CL.Clipper.Orientation(s) ? 1 : -1;
+        if (wn > 0) c0 = p0;
+        else { let bd = Infinity; for (const s of spots) for (let i = 0; i < s.length; i++) { const a = s[i], b = s[(i + 1) % s.length], vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy; const t = L2 ? Math.max(0, Math.min(1, ((p0[0] - a[0]) * vx + (p0[1] - a[1]) * vy) / L2)) : 0; const q = [a[0] + t * vx, a[1] + t * vy], d = Math.hypot(q[0] - p0[0], q[1] - p0[1]); if (d < bd) { bd = d; c0 = q; } } }
+        if (c0 && pts.every(q => Math.hypot(q[0] - c0[0], q[1] - c0[1]) <= boreR + 0.02)) { // the bore alone clears the whole area
+          L.push(G0z(o, o.travelZ), G0xy(o, c0[0] + boreR, c0[1]), ...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
+          bore(c0, 0.1, -depth, ccw, feed, steps); L.push(G0z(o, o.travelZ)); return;
+        }
+      }
+      const g1 = (p, f) => { L.push('G1 X' + f4(p[0]) + ' Y' + f4(p[1]) + feed(f)); len += Math.hypot(p[0] - px, p[1] - py); time += Math.hypot(p[0] - px, p[1] - py) / f; px = p[0]; py = p[1]; };
+      // from above, back down to the level just cleared at p (that level is open there), then cut down to z
+      const dropTo = (p, z) => { L.push(G0z(o, o.travelZ), G0xy(o, p[0], p[1])); px = p[0]; py = p[1]; if (prevZ > 0) L.push(...plungeTo(o, 0.1, o.cutPlunge, o.cutFast)); else L.push(G0z(o, prevZ + 0.2), 'G1 Z' + f4(prevZ) + ' F' + f4(o.cutPlunge)); fset = false; };
+      const rot = (R, at) => { const x = at ? at[0] : px, y = at ? at[1] : py; let st = 0, bd = Infinity; R.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; st = i; } }); return R.slice(st).concat(R.slice(0, st)); };
+      let lastRing = null;
       for (let s = 1; s <= steps; s++) {
-        const z = -depth * s / steps;
+        const z = levels[s - 1];
+        // get down to this level in the middle: the bore, always at the same spot, one level deeper each time
+        // (only as deep as the level being cleared, never a hole to the bottom first)
+        if (c0) {
+          const b0 = [c0[0] + boreR, c0[1]];
+          if (s === 1) { L.push(G0z(o, o.travelZ), G0xy(o, b0[0], b0[1]), ...plungeTo(o, 0.1, o.cutPlunge, o.cutFast)); fset = false; }
+          else if (keepDown && straightInside([px, py], b0)) g1(b0, FF);
+          else { L.push(G0z(o, o.travelZ), G0xy(o, b0[0], b0[1]), G0z(o, prevZ + 0.2), 'G1 Z' + f4(prevZ) + ' F' + f4(o.cutPlunge)); fset = false; }
+          bore(c0, s === 1 ? 0.1 : prevZ, z, ccw, feed); L.push('G1 X' + f4(c0[0]) + ' Y' + f4(c0[1]) + feed(FF)); px = c0[0]; py = c0[1];
+        }
         rings.forEach((ring0, ri) => {
-          // start each ring at the point nearest to where the tool is
-          let st = 0; if (px !== null) { let bd = Infinity; ring0.forEach((q, i) => { const d = (q[0] - px) ** 2 + (q[1] - py) ** 2; if (d < bd) { bd = d; st = i; } }); }
-          const ring = ring0.slice(st).concat(ring0.slice(0, st));
-          if (ri === 0) {
-            if (px === null) L.push(G0z(o, o.travelZ), G0xy(o, ring[0][0], ring[0][1]), ...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
-            else { L.push('G1 X' + f4(ring[0][0]) + ' Y' + f4(ring[0][1]) + feed(FF)); }
-            if (o.cutHelix) { // ramp down along the first ring instead of plunging
-              const P = pathLen(ring.concat([ring[0]]), false); let acc = 0;
-              for (let k = 1; k <= ring.length; k++) { const a = ring[k - 1], b = ring[k % ring.length]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); L.push('G1 X' + f4(b[0]) + ' Y' + f4(b[1]) + ' Z' + f4(prevZ + (z - prevZ) * acc / (P || 1)) + feed(FF)); }
-              len += P; time += P / FF;
-            } else { L.push('G1 Z' + f4(z) + ' F' + f4(o.cutPlunge)); fset = false; time += Math.abs(prevZ - z) / o.cutPlunge; }
-          } else L.push('G1 X' + f4(ring[0][0]) + ' Y' + f4(ring[0][1]) + feed(o.cutFeed));
-          const fr = ri === 0 ? FF : o.cutFeed; // the middle ring cuts with the whole cutter, the next ones beside it
+          let ring;
+          if (ri === 0 && !c0) { // no bore: ramp down along the middle ring
+            ring = px === null ? ring0 : rot(ring0);
+            if (px === null || !(keepDown && straightInside([px, py], ring[0]))) dropTo(ring[0], z); else g1(ring[0], FF);
+            rampRing(ring, prevZ > 0 ? 0.1 : prevZ, z, feed);
+          } else {
+            ring = rot(ring0);
+            // stay down and go straight there (through material not cut yet at this level: full-width feed);
+            // only if that would leave the area, or Keep tool down is off: up, over, and ramp in along the ring
+            if (keepDown && straightInside([px, py], ring[0])) g1(ring[0], FF);
+            else if (keepDown && lastRing && (() => {
+              // a straight line would leave the area (a narrow V): follow the ring just cut (open at this level) to
+              // where the next one is closest, then across
+              let bi = 0, bd = Infinity; lastRing.forEach((q, i) => { const d = (q[0] - ring0[0][0]) ** 2 + (q[1] - ring0[0][1]) ** 2; if (d < bd) { bd = d; bi = i; } });
+              const n = lastRing.length, fw = bi, bw = (n - bi) % n, path = [];
+              if (fw <= bw) for (let i = 1; i <= fw; i++) path.push(lastRing[i]); else for (let i = 1; i <= bw; i++) path.push(lastRing[(n - i) % n]);
+              const end = path.length ? path[path.length - 1] : [px, py], r2 = rot.call(null, ring0.map(q => q), end);
+              if (!straightInside(end, r2[0])) return false;
+              path.forEach(q => g1(q, o.cutFeed)); ring = r2; g1(ring[0], FF); return true;
+            })()) { /* linked along the last ring */ }
+            else if (keepDown && c0 && straightInside([px, py], c0) && straightInside(c0, ring[0])) { g1(c0, FF); g1(ring[0], FF); }
+            else { dropTo(ring[0], z); rampRing(ring, prevZ > 0 ? 0.1 : prevZ, z, feed); }
+          }
+          const fr = full[ri] ? FF : o.cutFeed;
           for (let k = 1; k <= ring.length; k++) { const q = ring[k % ring.length]; L.push('G1 X' + f4(q[0]) + ' Y' + f4(q[1]) + feed(fr)); }
           const pl = pathLen(ring, true); len += pl; time += pl / fr;
-          px = ring[0][0]; py = ring[0][1];
+          px = ring[0][0]; py = ring[0][1]; lastRing = ring;
         });
-        prevZ = z;
+        prevZ = z; lastRing = null;
       }
       L.push(G0z(o, o.travelZ));
     };
+    // an open path (the outline beside a rail, whose outside edge stays uncut): back and forth, one level each way
+    const doOpen = (pts) => {
+      const P = pathLen(pts, false); if (P < 1e-6) return;
+      L.push(G0z(o, o.travelZ), G0xy(o, pts[0][0], pts[0][1]));
+      let seq = pts, fset = false, prevZ = 0.1;
+      if (o.cutHelix) L.push(...plungeTo(o, 0.1, o.cutPlunge, o.cutFast));
+      for (let s = 1; s <= steps; s++) {
+        const z = levels[s - 1];
+        if (o.cutHelix) { // ramp down along the path
+          let acc = 0;
+          for (let k = 1; k < seq.length; k++) { acc += Math.hypot(seq[k][0] - seq[k - 1][0], seq[k][1] - seq[k - 1][1]); L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1]) + ' Z' + f4(prevZ + (z - prevZ) * acc / P) + (fset ? '' : ' F' + f4(FF))); fset = true; }
+        } else {
+          if (s === 1) L.push(...plungeTo(o, z, o.cutPlunge, o.cutFast)); else L.push('G1 Z' + f4(z) + ' F' + f4(o.cutPlunge));
+          fset = false; time += (depth / steps) / o.cutPlunge;
+          for (let k = 1; k < seq.length; k++) { L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1]) + (fset ? '' : ' F' + f4(FF))); fset = true; }
+        }
+        len += P; time += P / FF; prevZ = z; seq = seq.slice().reverse();
+      }
+      if (o.cutHelix) { for (let k = 1; k < seq.length; k++) L.push('G1 X' + f4(seq[k][0]) + ' Y' + f4(seq[k][1])); len += P; time += P / FF; } // flat at full depth
+      L.push(G0z(o, o.travelZ));
+    };
+    // waste that would come loose (in recesses between boards): cleared first, middle outwards
+    // (beside the boards, with the rails joined to the stock, always: the outline there is not cut on its own)
+    for (const c of orderLoops((job.cutPockets || []).filter(c => o.cutClear || c.always).map(c => c.pts), [0, 0])) doPocket(c);
     const holeOrder = orderPoints(job.millCircles.map((c, i) => [c.c[0], c.c[1], i]), [0, 0]).map(p => job.millCircles[p[2]]);
     for (const h of holeOrder) { if (o.cutClear) doPocket(h.pts); else if (o.helix) doHelix(h); else doLoop(h.pts, false); }
-    const inner = job.cutLoops.filter(c => !c.keepInside).map(c => c.pts);
-    for (const c of orderLoops(inner, [0, 0])) { if (o.cutClear) doPocket(c); else if (o.cutHelix) doRamp(c, false); else doLoop(c, false); }
-    for (const c of job.cutLoops.filter(c => c.keepInside)) { if (o.cutHelix) doRamp(c.pts, o.tabs > 0); else doLoop(c.pts, o.tabs > 0); }
+    const innerC = job.cutLoops.filter(c => !c.keepInside && !c.open && (o.cutClear || c.clear)).map(c => c.pts), inner = job.cutLoops.filter(c => !c.keepInside && !c.open && !(o.cutClear || c.clear)).map(c => c.pts);
+    for (const c of orderLoops(innerC, [0, 0])) doPocket(c);
+    for (const c of orderLoops(inner, [0, 0])) { if (o.cutHelix) doRamp(c, false); else doLoop(c, false); }
+    for (const c of job.cutLoops.filter(c => c.keepInside && !c.open)) { if (o.cutHelix) doRamp(c.pts, o.tabs > 0); else doLoop(c.pts, o.tabs > 0); }
+    for (const c of job.cutLoops.filter(c => c.open)) doOpen(c.pts);
     L.push(...footer(o));
     return { text: L.join('\n') + '\n', time, len, steps: rampLaps || steps };
   }
@@ -10259,8 +10441,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       const sides = p.frameSides || 'all';
       const ix0 = bx0 - fg, iy0 = by0 - fg, ix1 = bx1 + fg, iy1 = by1 + fg;
       if (sides === 'all') frame.push(...difference([rectCl(ix0 - fw, iy0 - fw, ix1 + fw, iy1 + fw)], [rectCl(ix0, iy0, ix1, iy1)]));
-      if (sides === 'tb') frame.push(rectCl(bx0, iy1, bx1, iy1 + fw), rectCl(bx0, iy0 - fw, bx1, iy0));
-      if (sides === 'lr') frame.push(rectCl(ix1, by0, ix1 + fw, by1), rectCl(ix0 - fw, by0, ix0, by1));
+      const ext = Math.max(0, +p.railExt || 0); // rails longer than the boards, the same at both ends
+      if (sides === 'tb') frame.push(rectCl(bx0 - ext, iy1, bx1 + ext, iy1 + fw), rectCl(bx0 - ext, iy0 - fw, bx1 + ext, iy0));
+      if (sides === 'lr') frame.push(rectCl(ix1, by0 - ext, ix1 + fw, by1 + ext), rectCl(ix0 - fw, by0 - ext, ix0, by1 + ext));
     }
     const base = union(boardCl.concat(frame));
     const inBase = (x, y) => { const pt = { X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }; let w = 0; for (const q of base) if (CL.Clipper.PointInPolygon(pt, q) === 1) w += CL.Clipper.Orientation(q) ? 1 : -1; return w > 0; };
@@ -10386,8 +10569,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       // V-cut: score lines on every board edge inside the panel, right across the panel
       const xs = new Set(), ys = new Set();
       boards.forEach(b => { xs.add(+b.x0.toFixed(3)); xs.add(+b.x1.toFixed(3)); ys.add(+b.y0.toFixed(3)); ys.add(+b.y1.toFixed(3)); });
-      const px0 = bx0 - (fw && p.frameSides !== 'tb' ? fw : 0), px1 = bx1 + (fw && p.frameSides !== 'tb' ? fw : 0);
-      const py0 = by0 - (fw && p.frameSides !== 'lr' ? fw : 0), py1 = by1 + (fw && p.frameSides !== 'lr' ? fw : 0);
+      const ext = fw ? Math.max(0, +p.railExt || 0) : 0;
+      const px0 = bx0 - (fw && p.frameSides !== 'tb' ? fw : p.frameSides === 'tb' ? ext : 0), px1 = bx1 + (fw && p.frameSides !== 'tb' ? fw : p.frameSides === 'tb' ? ext : 0);
+      const py0 = by0 - (fw && p.frameSides !== 'lr' ? fw : p.frameSides === 'lr' ? ext : 0), py1 = by1 + (fw && p.frameSides !== 'lr' ? fw : p.frameSides === 'lr' ? ext : 0);
       for (const x of xs) if (x > px0 + 1e-3 && x < px1 - 1e-3) vscores.push([x, py0, x, py1]);
       for (const y of ys) if (y > py0 + 1e-3 && y < py1 - 1e-3) vscores.push([px0, y, px1, y]);
       // a score line that runs through the inside of a board would cut it
@@ -10422,7 +10606,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     return {
       warnings,
       layers: { topCu: layer('topCu', 'panel-F_Cu'), botCu: layer('botCu', 'panel-B_Cu'), topMask: layer('topMask', 'panel-F_Mask'), botMask: layer('botMask', 'panel-B_Mask'), topSilk: layer('topSilk', 'panel-F_Silkscreen'), botSilk: layer('botSilk', 'panel-B_Silkscreen'),
-        edge: { name: 'panel-Edge_Cuts', paths: [], centerlines: [], strokeWidths: [], warnings: [], panel: { keep, boards: withLayers ? union(boardCl) : null, vscores, mode, vfrac: p.vfrac || 0.33, innerOnly: mode === 'bites' && !!fw && (p.frameSides || 'all') === 'all' && !p.cutFrame } }, drills },
+        edge: { name: 'panel-Edge_Cuts', paths: [], centerlines: [], strokeWidths: [], warnings: [], panel: { keep, boards: withLayers ? union(boardCl) : null, vscores, mode, vfrac: p.vfrac || 0.33, leaveFrame: !!fw && !p.cutFrame, frame } }, drills },
       preview: { boards: boards.map(b => ({ reg: b.reg.map(fromCl), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, bad: !!b.bad, inst: b.inst })), frame: frame.map(fromCl), bridges: bridges.map(fromCl), bridgeMeta: bridgeMeta.map(m => ({ inst: boards[m.i].inst, P: m.P, Q: m.Q, man: m.man })), holes, vscores, keep: keep.map(fromCl) },
       size: { w: kb.maxX - kb.minX, h: kb.maxY - kb.minY },
     };
@@ -10440,16 +10624,81 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
   }
   // panel outline for the CAM: keep = boards + frame + bridges; the cutter runs around it at its radius
   function panelOutline(panel, toolDia) {
-    const cuts = [];
-    // with mouse bites and rails all round, the outside of the frame is not cut: the rails stay in the stock
-    // and are broken off anyway, so only the gaps inside the frame are milled
-    for (const q of offset(panel.keep, Math.max(0.01, toolDia / 2 - 0.01))) {
+    const cuts = [], pockets = [], r = Math.max(0.01, toolDia / 2 - 0.01);
+    const kb = bboxOfPaths(panel.keep);
+    const frame = panel.leaveFrame || panel.innerOnly ? (panel.frame || []) : [];
+    const inFrame = (x, y) => { const pt = { X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }; let w = 0; for (const q of frame) if (CL.Clipper.PointInPolygon(pt, q) !== 0) w += CL.Clipper.Orientation(q) ? 1 : -1; return w > 0; };
+    // the outside edges of the rails are not cut: the rails stay joined to the stock, which holds the panel.
+    // A point of the outer path is left out when it runs beyond the panel's outer edge right beside a rail.
+    const onRailEdge = (p) => {
+      if (!kb || !frame.length) return false;
+      const e = r * 0.5;
+      if (p[0] > kb.minX - e && p[0] < kb.maxX + e && p[1] > kb.minY - e && p[1] < kb.maxY + e) return false;
+      return inFrame(Math.min(kb.maxX - 0.02, Math.max(kb.minX + 0.02, p[0])), Math.min(kb.maxY - 0.02, Math.max(kb.minY + 0.02, p[1])));
+    };
+    // With the rails left joined to the stock, everything inside the panel's outline that is not board, rail or
+    // bridge is milled away (beside slanted board edges, between rails that are longer than the boards...),
+    // from the middle outwards. The outline is then only cut where that does not already do it.
+    const side = [];
+    if (frame.length && kb) {
+      for (const z of difference([rectCl(kb.minX, kb.minY, kb.maxX, kb.maxY)], offset(panel.keep, r))) {
+        if (!CL.Clipper.Orientation(z) || Math.abs(CL.Clipper.Area(z)) < 0.001 * SCALE * SCALE) continue;
+        const b = bboxOfPaths([z]);
+        if (b.minX <= kb.minX + 1e-3 || b.minY <= kb.minY + 1e-3 || b.maxX >= kb.maxX - 1e-3 || b.maxY >= kb.maxY - 1e-3) side.push(z); // openings inside are cut as holes
+      }
+    }
+    const sideGrow = side.length ? offset(side, 0.02) : [];
+    const inSide = (x, y) => { const pt = { X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }; return sideGrow.some(q => CL.Clipper.Orientation(q) && CL.Clipper.PointInPolygon(pt, q) !== 0); };
+    // a point of the outline is milled already when it lies in a cleared area, or just outside the panel's edge
+    // next to one: the last ring of that area runs on the edge and its cutter reaches that far
+    const covered = (p) => {
+      if (inSide(p[0], p[1])) return true;
+      if (!kb || (p[0] > kb.minX && p[0] < kb.maxX && p[1] > kb.minY && p[1] < kb.maxY)) return false;
+      return inSide(Math.min(kb.maxX, Math.max(kb.minX, p[0])), Math.min(kb.maxY, Math.max(kb.minY, p[1])));
+    };
+    side.forEach(z => pockets.push({ pts: fromCl(z), always: true }));
+    for (const q of offset(panel.keep, r)) {
       const outer = CL.Clipper.Orientation(q);
-      if (outer && panel.innerOnly) continue;
-      cuts.push({ pts: fromCl(q), keepInside: outer });
+      if (!outer || !frame.length) { cuts.push({ pts: fromCl(q), keepInside: outer, clear: !outer }); continue; } // openings in a panel would come loose: always cleared
+      // points every 1 mm at most, so the uncut part starts and ends where the rail does
+      const src = fromCl(q), pts = [];
+      src.forEach((a, k) => { const b = src[(k + 1) % src.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1)); for (let s = 0; s < n; s++) pts.push([a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]); });
+      const skip = pts.map(p => onRailEdge(p) || covered(p));
+      // a short piece left between the uncut and the milled parts (round a rail's corner) is milled already
+      if (side.length) {
+        const nearG = offset(side, 2 * r + 0.05), near = (p) => { const pt = { X: Math.round(p[0] * SCALE), Y: Math.round(p[1] * SCALE) }; return nearG.some(q => CL.Clipper.Orientation(q) && CL.Clipper.PointInPolygon(pt, q) !== 0); };
+        const n = pts.length, i0 = skip.indexOf(true);
+        if (i0 >= 0) for (let s = 1; s <= n; s++) {
+          const i = (i0 + s) % n; if (skip[i]) continue;
+          const run = []; let k = i; while (!skip[k] && run.length < n) { run.push(k); k = (k + 1) % n; }
+          const outside = (q) => q[0] < kb.minX - 1e-3 || q[0] > kb.maxX + 1e-3 || q[1] < kb.minY - 1e-3 || q[1] > kb.maxY + 1e-3;
+          let rl = 0; for (let q = 1; q < run.length; q++) rl += Math.hypot(pts[run[q]][0] - pts[run[q - 1]][0], pts[run[q]][1] - pts[run[q - 1]][1]);
+          if (rl < toolDia && run.every(j => near(pts[j]) && outside(pts[j]))) run.forEach(j => { skip[j] = true; });
+          s += run.length - 1;
+        }
+      }
+      if (!skip.some(Boolean)) { cuts.push({ pts: src, keepInside: true }); continue; }
+      if (skip.every(Boolean)) continue;
+      cuts.push({ pts, keepInside: true, skip });
+    }
+    // Pieces of waste that the cutter would cut free: material left between boards in a recess whose mouth
+    // the cutter closes up (two boards side by side, a slanted edge next to a rail...). Loose, they get caught by
+    // the end mill. They are cleared first, from the middle outwards, before the outline around them is cut.
+    if (kb) {
+      const m = 2 * toolDia + 1, R = rectCl(kb.minX - m, kb.minY - m, kb.maxX + m, kb.maxY + m);
+      const filled = union(panel.keep.filter(q => CL.Clipper.Orientation(q)));
+      const rest = difference(difference([R], filled), offset(panel.keep, 2 * r + 0.02));
+      const tooClose = offset(panel.keep, r);
+      for (const q of rest) {
+        if (!CL.Clipper.Orientation(q) || Math.abs(CL.Clipper.Area(q)) < 0.02 * SCALE * SCALE) continue;
+        const b = bboxOfPaths([q]);
+        if (b.minX <= kb.minX - m + 1e-3 || b.minY <= kb.minY - m + 1e-3 || b.maxX >= kb.maxX + m - 1e-3 || b.maxY >= kb.maxY + m - 1e-3) continue; // still joined to the stock outside
+        const pt = q[0]; if (sideGrow.some(s => CL.Clipper.Orientation(s) && CL.Clipper.PointInPolygon(pt, s) !== 0)) continue; // already milled with the rest
+        for (const z of difference(offset([q], r + 0.05), tooClose)) if (CL.Clipper.Orientation(z) && Math.abs(CL.Clipper.Area(z)) > 0.001 * SCALE * SCALE) pockets.push({ pts: fromCl(z) });
+      }
     }
     // isoRegion: only the boards themselves. Frame, bridges and gaps get no isolation, clearing or mask work
-    return { boardRegion: panel.keep, isoRegion: panel.boards || panel.keep, cuts, lineWidth: 0 };
+    return { boardRegion: panel.keep, isoRegion: panel.boards || panel.keep, cuts, pockets, lineWidth: 0 };
   }
   function gcodeVScore(job, o, t) {
     const depth = o.vscoreDepth;
@@ -10467,7 +10716,115 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     return { text: L.join('\n') + '\n', time: len / (t.feed || o.isoFeed) + job.vscores.length * 0.05, count: job.vscores.length };
   }
 
-  return { buildPanel, placement, autoArrange, designRegion, gcodeVScore, boardModel, parseGerber, parseExcellon, computeJob, gcodeIso, gcodeDrill, gcodeSlots, gcodeCut, probeGrid, gcodeProbe, parseProbeResults, heightAt, SCALE, fromCl, _union: union };
+
+  // ------------------------------------------------------------ engagement and adaptive feed
+  // Replays a milling file on a fine height map of the material and measures, for every cutting move, how much of
+  // the cutter's width meets material at its depth (0 = air, 1 = the whole cutter). The feed of each move follows:
+  //  - always: a flat end mill with a full-width feed cuts at that feed when 90 % or more of it is in material;
+  //  - Adaptive feed: from Feed at the usual engagement (the clearing step) to Full-width feed at 100 %, faster
+  //    below the usual engagement (thinner chips), at most Max feed increase above Feed, and never above the machine.
+  // Only plain cutting moves (G1 X/Y at one depth, at Feed or Full-width feed) are changed; plunges, ramps, helixes
+  // and lead moves keep their feeds. p: { tool: {type,d|tip,angle}, feed, full, step, adaptive, maxInc, maxFeed, floorZ }
+  function adaptFeeds(text, p) {
+    const F = +p.feed, FW = +p.full > 0 ? +p.full : F;
+    if (!(F > 0) || (!p.adaptive && Math.abs(FW - F) < 0.5)) return { text, dt: 0, changed: 0 };
+    const t = p.tool || { type: 'flat', d: 1 }, isV = t.type === 'v';
+    const tanA = isV ? Math.tan((t.angle || 30) / 2 * Math.PI / 180) : 0, tip = isV ? (t.tip || 0.1) : (t.d || 1);
+    const radAt = (z) => isV ? tip / 2 + Math.max(0, -z) * tanA : tip / 2;
+    const surf = (z, d) => isV ? z + Math.max(0, d - tip / 2) / tanA : z; // the cutter's lowest point at distance d from its axis
+    const floorZ = p.floorZ !== undefined ? p.floorZ : -1e9; // no material below this (the board's bottom)
+    // height map: tiles of 32 × 32 cells, material top in µm (0 = the surface), made only where the tool goes
+    const Rn = radAt(0) > 0 ? radAt(-0.05) : 0.5, cell = Math.max(0.004, Math.min(0.05, Rn / 5)), TS = 32, tiles = new Map();
+    let lk = -1, lt = null; // the last tile used: neighbouring cells are nearly always in it
+    const tileOf = (i, j, make) => { const key = ((i >> 5) + 32768) * 65536 + ((j >> 5) + 32768); if (key === lk && (lt || !make)) return lt; let tl = tiles.get(key); if (!tl && make) { tl = new Int16Array(TS * TS); tiles.set(key, tl); } lk = key; lt = tl || null; return lt; };
+    const topAt = (i, j) => { const tl = tileOf(i, j, false); return tl ? tl[(j & 31) * TS + (i & 31)] / 1000 : 0; };
+    const setMin = (i, j, z) => { const tl = tileOf(i, j, true); const k = (j & 31) * TS + (i & 31), v = Math.max(-32000, Math.round(z * 1000)); if (v < tl[k]) tl[k] = v; };
+    // the cells under the cutter, around the cell nearest its axis (kept per radius): offsets, distance, side
+    const kers = new Map();
+    const kernel = (R) => {
+      const key = Math.round(R * 1e4); let K = kers.get(key); if (K) return K;
+      const n = Math.ceil(R / cell), di = [], dj = [], dd = [];
+      for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const d = Math.hypot(i, j) * cell; if (d <= R) { di.push(i); dj.push(j); dd.push(d); } }
+      K = { di: Int16Array.from(di), dj: Int16Array.from(dj), dd: Float64Array.from(dd), n: di.length }; kers.set(key, K); return K;
+    };
+    const stamp = (x, y, z) => {
+      const K = kernel(radAt(z)), ci = Math.round(x / cell), cj = Math.round(y / cell);
+      for (let k = 0; k < K.n; k++) setMin(ci + K.di[k], cj + K.dj[k], surf(z, K.dd[k]));
+    };
+    // width in contact: cells in the front half of the cutter that still have material above its surface, as the
+    // share of the cutter's width they cover across the direction of travel
+    const engage = (x, y, z, ux, uy) => {
+      const R = radAt(z), K = kernel(R), ci = Math.round(x / cell), cj = Math.round(y / cell), m = Math.ceil(R / cell), nb = 2 * m + 1, hit = new Uint8Array(nb), can = new Uint8Array(nb);
+      for (let k = 0; k < K.n; k++) {
+        const dx = K.di[k] * cell, dy = K.dj[k] * cell; if (dx * ux + dy * uy < 0) continue;
+        const b = Math.min(nb - 1, Math.max(0, Math.round((-dx * uy + dy * ux) / cell) + m)); can[b] = 1; // across the direction of travel
+        if (hit[b]) continue;
+        const top = Math.min(topAt(ci + K.di[k], cj + K.dj[k]), 0), s = surf(z, K.dd[k]); if (top <= s + 0.002 || top <= floorZ + 0.002) continue;
+        hit[b] = 1;
+      }
+      let c = 0, w = 0; for (let b = 0; b < nb; b++) { c += hit[b]; w += can[b]; } return w ? c / w : 0;
+    };
+    const e0 = Math.min(1, Math.max(0.05, +p.step || 0.5)), inc = Math.max(0, +p.maxInc >= 0 ? +p.maxInc : 0.5), cap = +p.maxFeed > 0 ? +p.maxFeed : Infinity;
+    const thin = (e) => e >= 0.5 ? 1 : 2 * Math.sqrt(e * (1 - e));
+    const feedFor = (e) => {
+      if (!p.adaptive) return e >= 0.9 ? FW : F;
+      let f;
+      if (e < 0.03) f = F * (1 + inc); // air: only the cap
+      else if (e >= e0) f = e0 >= 1 ? FW : F + (FW - F) * (e - e0) / (1 - e0);
+      else f = Math.min(F * (1 + inc), F * thin(e0) / thin(e));
+      f = Math.min(f, cap);
+      const q = Math.max(1, F * 0.05); return Math.max(1, Math.round(f / q) * q); // steps of 5 % of Feed: fewer F words
+    };
+    const num = (s) => /^-?\d*\.?\d+(e-?\d+)?$/i.test(s) ? +s : NaN;
+    const word = (l, c) => { const m = l.match(new RegExp('(?:^|\\s)' + c + '(\\S+)')); return m ? m[1] : null; };
+    const isCut = (f) => Math.abs(f - F) < 0.51 || Math.abs(f - FW) < 0.51;
+    const fmt = (v) => String(+v.toFixed(4));
+    const out = []; let x = NaN, y = NaN, z = NaN, rel = false, mode = 0, fIn = NaN, fOut = NaN, dt = 0, changed = 0;
+    for (const line of text.split('\n')) {
+      const l = line.trim(), code = l.replace(/\(.*?\)|;.*$/g, '').trim();
+      if (!code || /^[(;%]/.test(l)) { out.push(line); continue; }
+      if (/\bG91\b/.test(code)) rel = true; if (/\bG90\b/.test(code)) rel = false;
+      const g = code.match(/^G0?([0-3])\b/); if (g) mode = +g[1]; else if (/^G\d/.test(code) && !/^G0?[0-3]\b/.test(code)) { if (/^G(38|10|43|92)/.test(code)) { x = NaN; y = NaN; z = NaN; } out.push(line); continue; }
+      const fw = word(code, 'F'); if (fw !== null) { const fv = num(fw); fIn = fv; }
+      const xs = word(code, 'X'), ys = word(code, 'Y'), zs = word(code, 'Z');
+      const nx = xs === null ? x : (rel ? NaN : num(xs)), ny = ys === null ? y : (rel ? NaN : num(ys)), nz = zs === null ? z : (rel ? NaN : num(zs));
+      const plain = mode === 1 && !rel && (xs !== null || ys !== null) && (zs === null || Math.abs(nz - z) < 1e-6) && isFinite(x) && isFinite(y) && isFinite(z) && isFinite(nx) && isFinite(ny) && z < -0.001 && isFinite(fIn) && isCut(fIn) && code.replace(/^G0?1\b/i, '').replace(/[XYZF]\s*-?[\d.]+/gi, '').trim() === '';
+      if (plain) {
+        // walk the move in short steps, measure, cut, and give each stretch its feed
+        const L = Math.hypot(nx - x, ny - y), ux = (nx - x) / (L || 1), uy = (ny - y) / (L || 1), R = radAt(z), ds = Math.max(cell, R / 2), n = Math.max(1, Math.ceil(L / ds));
+        const seg = []; // [t end, feed]
+        for (let s = 1; s <= n; s++) {
+          const tt = s / n, px = x + (nx - x) * tt, py = y + (ny - y) * tt;
+          const f = feedFor(engage(px, py, z, ux, uy));
+          stamp(px, py, z);
+          if (seg.length && seg[seg.length - 1][1] === f) seg[seg.length - 1][0] = tt; else seg.push([tt, f]);
+        }
+        let t0 = 0;
+        for (const [te, f] of seg) {
+          const ex = x + (nx - x) * te, ey = y + (ny - y) * te;
+          out.push('G1 X' + fmt(ex) + ' Y' + fmt(ey) + (f !== fOut ? ' F' + fmt(f) : ''));
+          dt += L * (te - t0) * (1 / f - 1 / fIn); t0 = te; fOut = f;
+        }
+        if (seg.length > 1 || seg[0][1] !== fIn) changed++;
+      } else {
+        // other moves keep their feed; give it back if the modal feed was changed above
+        let ln = line;
+        if (mode === 1 && fw === null && isFinite(fIn) && fOut !== fIn && (xs !== null || ys !== null || zs !== null)) ln = line.replace(/\s*$/, '') + ' F' + fmt(fIn);
+        if (mode === 1 && (xs !== null || ys !== null || zs !== null)) fOut = fIn;
+        if (fw !== null) fOut = fIn;
+        // what the tool removes on the way (ramps, helixes, plunges): straight line, at the lower depth of the two
+        if (mode === 1 && isFinite(x) && isFinite(y) && isFinite(nx) && isFinite(ny) && isFinite(z) && isFinite(nz) && Math.min(z, nz) < 0) {
+          const L = Math.hypot(nx - x, ny - y), ds = Math.max(cell, radAt(Math.min(z, nz)) / 2), n = Math.max(1, Math.ceil(L / ds));
+          for (let s = 0; s <= n; s++) { const tt = s / n; stamp(x + (nx - x) * tt, y + (ny - y) * tt, z + (nz - z) * tt); }
+        }
+        out.push(ln);
+      }
+      x = nx; y = ny; z = nz;
+    }
+    return { text: out.join('\n'), dt, changed };
+  }
+
+  return { adaptFeeds, buildPanel, placement, autoArrange, designRegion, gcodeVScore, boardModel, parseGerber, parseExcellon, computeJob, gcodeIso, gcodeDrill, gcodeSlots, gcodeCut, probeGrid, gcodeProbe, parseProbeResults, heightAt, SCALE, fromCl, _union: union };
 });
 
 </script>
@@ -10733,7 +11090,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const CLB = window.ClipperLib, SC = (window.PCBCAM && PCBCAM.SCALE) || 10000;
     function clUnion(paths) { if (!paths.length) return []; const c = new CLB.Clipper(); c.AddPaths(paths, CLB.PolyType.ptSubject, true); const out = new CLB.Paths(); c.Execute(CLB.ClipType.ctUnion, out, CLB.PolyFillType.pftNonZero, CLB.PolyFillType.pftNonZero); return out; }
     function capsCl(m, w) {
-      const r = w / 2, n = Math.max(6, Math.min(40, Math.ceil(r * Math.PI / 0.02))), pts = [];
+      // round ends to within 0.005 mm of the true circle (finer only costs time, the screen can't show it)
+      const r = w / 2, n = Math.max(3, Math.ceil(Math.PI / (2 * Math.acos(Math.max(-1, 1 - Math.min(r, 0.005) / r))))), pts = [];
       const dx = m.x - m.x0, dy = m.y - m.y0, L = Math.hypot(dx, dy);
       if (m.type === 'plunge' || L < 1e-6) { for (let i = 0; i < 2 * n; i++) { const a = Math.PI * i / n; pts.push({ X: Math.round((m.x + r * Math.cos(a)) * SC), Y: Math.round((m.y + r * Math.sin(a)) * SC) }); } }
       else {
@@ -10759,6 +11117,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     function prepSnapshot(st) {
       // union what came in since the last snapshot, then keep "cut at least this deep" shapes for every level
       const K = st.depths.length;
+      chainFlush(st);
       for (let b = 0; b <= K; b++) if (st.buf[b].length) { st.S[b] = clUnion(st.S[b].concat(st.buf[b])); st.buf[b] = []; }
       const P = st.S.map(toPath2D), A = [], has = [];
       for (let k = 0; k < K; k++) {
@@ -10769,6 +11128,13 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       }
       st.cps.push({ idx: st.i, A, T: st.S[K].length ? P[K] : null });
     }
+    // consecutive cuts at one depth level and width make one line, widened once (an offset), instead of a
+    // capsule per move that then all have to be joined: rings and helixes are hundreds of short moves
+    function chainFlush(st) {
+      const ch = st.chain; if (!ch) return; st.chain = null;
+      const co = new CLB.ClipperOffset(2, 0.005 * SC); co.AddPath(ch.pts, CLB.JoinType.jtRound, CLB.EndType.etOpenRound);
+      const out = new CLB.Paths(); co.Execute(out, ch.w / 2 * SC); for (const q of out) st.buf[ch.b].push(q);
+    }
     function prepWork(st, budget) {
       const t0 = performance.now(), D = st.D, K = st.depths.length;
       while (st.i < D.moves.length && performance.now() - t0 < budget) {
@@ -10778,12 +11144,18 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
           if (d > 0) {
             let b = K;
             if (d < st.thick - 1e-3) { b = 0; for (let k = 0; k < K; k++) if (st.depths[k] <= d + 1e-6) b = k; }
-            st.buf[b].push(capsCl(m, widthAt(d, st.spec)));
-          }
-        }
+            const w = widthAt(d, st.spec);
+            if (m.type === 'plunge' || Math.hypot(m.x - m.x0, m.y - m.y0) < 1e-6) { chainFlush(st); st.buf[b].push(capsCl(m, w)); }
+            else {
+              const P0 = { X: Math.round(m.x0 * SC), Y: Math.round(m.y0 * SC) }, P1 = { X: Math.round(m.x * SC), Y: Math.round(m.y * SC) }, ch = st.chain;
+              if (ch && ch.b === b && Math.abs(ch.w - w) < 0.002 && ch.last.X === P0.X && ch.last.Y === P0.Y) { ch.pts.push(P1); ch.last = P1; if (w > ch.w) ch.w = w; }
+              else { chainFlush(st); st.chain = { b, w, pts: [P0, P1], last: P1 }; }
+            }
+          } else chainFlush(st);
+        } else chainFlush(st);
         if (st.i >= st.nextCp || st.i === D.moves.length) { prepSnapshot(st); st.nextCp += st.every; }
       }
-      if (st.i >= D.moves.length) { st.done = true; st.D = null; st.buf = null; }
+      if (st.i >= D.moves.length) { st.done = true; st.D = null; st.buf = null; st.chain = null; }
     }
     // progress of the background preparation, overall and per operation
     function prepProgress() {
@@ -12294,8 +12666,34 @@ let pnGapManual = false;
 function pnSyncGap() { const t = libGet($('pnCutLib').value); $('pnCutLib').title = t ? libDesc(t, true) : ''; if (t && !pnGapManual) $('pnGap').value = fmt(t.dia); }
 // drills: every drill from Tools, each with this job's speeds
 // one colour per kind of tool, everywhere (Tools tab, tool cards, drill mapping)
+// Adaptive feed: a setting of the tool (Tools), shown in every Setup card that uses it
+const ADAPT_POP = '<span class="hovpop" role="tooltip"><span class="hovtxt" style="margin-top:0"><b>Adaptive feed</b>: the feed follows how much of the cutter is in material on each move (the program replays the cut on a fine map of the board). Usual step (Clearing overlap): <b>Feed</b>. The whole cutter: <b>Full-width feed</b>. In between: in between. Less than the usual step: faster, because the chips get thinner. Moving through what is already cut: as fast as allowed. Off: only Feed, and Full-width feed where 90 % or more of the cutter cuts.</span></span>';
+const MAXINC_POP = '<span class="hovpop" role="tooltip"><span class="hovtxt" style="margin-top:0"><b>Max feed increase</b>: how much faster than <b>Feed</b> Adaptive feed may go when the cutter only touches a little material, or none. 50 % with Feed 100 mm/min: never more than 150 mm/min (and never above the Max feed X/Y of the machine in Settings). 0 %: never faster than Feed, only slower where it cuts with more of the cutter.</span></span>';
+// Adaptive feed belongs to each card (each use of a tool in this job), not to the tool: one card can have it on
+// and another, with the same end mill, off. Tools only holds the starting value for a card that was never set.
+function adaptGet(key, libId) {
+  const lt = libGet(libId) || {};
+  let own = null;
+  if (key.startsWith('iso:')) { const t = tools[+key.slice(4)]; if (t && t.adaptive !== undefined) own = { on: !!t.adaptive, inc: t.maxInc ?? 50 }; }
+  else if (key.startsWith('lib:')) own = { on: !!lt.adaptive, inc: lt.maxInc ?? 50 };
+  else if (adaptOv[key]) own = adaptOv[key];
+  return own || { on: !!lt.adaptive, inc: lt.maxInc ?? 50 };
+}
+function adaptSet(key, libId, patch) {
+  const cur = Object.assign({}, adaptGet(key, libId), patch);
+  if (key.startsWith('iso:')) { const t = tools[+key.slice(4)]; if (t) { t.adaptive = cur.on; t.maxInc = cur.inc; } }
+  else if (key.startsWith('lib:')) { const lt = libGet(libId); if (lt) { lt.adaptive = cur.on; lt.maxInc = cur.inc; saveLib(); } }
+  else adaptOv[key] = { on: cur.on, inc: cur.inc };
+  return cur;
+}
+function adaptHtml(key, libId) {
+  const t = libGet(libId); if (!t || t.type === 'drill') return '';
+  const a = adaptGet(key, libId), k = esc(key), lid = esc(t.id);
+  return '<label class="chk full hov"><input type="checkbox" data-adapt="' + k + '" data-adaptlib="' + lid + '"' + (a.on ? ' checked' : '') + '>Adaptive feed' + ADAPT_POP + '</label>' +
+    '<label class="hov" data-adaptrow="' + k + '"' + (a.on ? '' : ' hidden') + '>Max feed increase (%)<input type="number" step="10" min="0" max="300" data-adaptinc="' + k + '" data-adaptlib="' + lid + '" value="' + a.inc + '">' + MAXINC_POP + '</label>';
+}
 const TOOL_TINT = { v: '#38c8f0', flat: '#ff9f43', drill: '#b18cff' };
-let drillUse = {}, drillOv = {}, slotOv = {}, maskLead = {};
+let drillUse = {}, drillOv = {}, slotOv = {}, maskLead = {}, adaptOv = {}; // adaptOv: Adaptive feed of the cutout, mask and slot cards
 // Settings is kept for each machine: its own travel, speeds, spindle range and tool-change time
 const MS_IDS = ['msTravX', 'msTravY', 'msTravZ', 'msFeedXY', 'msFeedZ', 'msRpmMin', 'msRpmMax', 'msChange'];
 let msByMachine = {}, msCur = $('machine').value;
@@ -12550,7 +12948,7 @@ function slotCards(J) {
     const ang = val('hmode') === 'angle';
     return '<div class="lt dcard" data-card="slot' + id + '" style="--tc:' + TOOL_TINT.flat + '"><div class="lth">' + toolIcon('flat', 30) + '<b>T' + t.toolNo + '</b><span>End mill Ø' + fmt(t.dia) + ' mm · ' + holesSlots(g.slots.filter(s => s.hole).length, g.slots.filter(s => !s.hole).length) + '</span>' +
       (Object.keys(ov).length ? '<button type="button" data-sreset="' + id + '" title="Back to the values in Tools">Reset</button>' : '') + '</div>' +
-      ttabs('slot' + t.id, '<div class="grid">' + f('rpm') + f('feed') + f('slotFeed') + f('overlap') + f('plunge') + f('slowFeed') + dirSel('data-sid="' + id + '" data-sk="climb"', String(val('climb')) !== '0') +
+      ttabs('slot' + t.id, '<div class="grid">' + f('rpm') + f('feed') + f('slotFeed') + f('overlap') + f('plunge') + f('slowFeed') + dirSel('data-sid="' + id + '" data-sk="climb"', String(val('climb')) !== '0') + adaptHtml('slot:' + t.id, t.id) +
         '<label class="hov">Helix by<select data-sid="' + id + '" data-sk="hmode"><option value="pitch"' + (ang ? '' : ' selected') + '>Pitch</option><option value="angle"' + (ang ? ' selected' : '') + '>Ramp angle</option></select>' + HELIX_POP + '</label>' +
         (ang ? f('angle') : f('step')) + '</div><p class="note" style="margin:6px 0 0">Each lap round the slot or hole goes one ' + (ang ? 'ramp' : 'pitch') + ' deeper (a helix).' + (t.id === $('cutLib').value ? ' Starts from the Board cutout values: it is the same end mill.' : '') + '</p>',
         hrow('clear', 'Clearance height', 'top', hin('clearZ'), H_NOTE.clear) + hrow('retract', 'Retract height', 'top', hin('slowZ'), H_NOTE.retract) +
@@ -12576,8 +12974,8 @@ $('maskLib').value = libMatch($('maskType').value, parseFloat($('maskTip').value
 $('cutLib').value = libMatch('flat', parseFloat($('cutTool').value)); libTitle($('cutLib'));
 renderDrillLib();
 
-const NUM = ['cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
-const CHK = ['tabsOn','levelEach','levelPause','cutClear','maskOn','stockOn','cutHelix','drillTip','drillCanned','helix','alOn','toolChange','zeroAB'];
+const NUM = ['cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
+const CHK = ['tabsOn','levelEach','levelPause','cutClear','cutMulti','cutEven','cutKeepDown','maskOn','stockOn','cutHelix','drillTip','drillCanned','helix','alOn','toolChange','zeroAB'];
 const SEL = ['maskBFrom','cutBFrom','helixMode','cutHelixMode','maskOrder','refOff','pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','machine','alMode','origin','clearMode','cutClimb','maskClimb','drillBits'];
 const KEY = 'pcbcam-settings-v1';
 const defaults = {};
@@ -12588,6 +12986,17 @@ let side = 'top';
 
 let files = []; // {name, text, role, parsed}
 let job = null, outputs = [], paths2d = null;
+// Only what changed is made again: the isolation (its toolpaths, probe grid and G-code) and the mask removal are kept
+// from the last Calculate when none of the settings they use changed. Cutout, drilling and slots are quick and always made.
+let isoMemo = null;
+const MEMO_IGN = /^(cut|tabs$|tabHeight$|tabWidth$|drillCycle$|drillRetract$|drillDwell$|drillPeck$|drillChip$|drillTip$|drillCanned$|helix|slotMills$)/;
+const memoIds = new WeakMap(); let memoNext = 1;
+const memoId = (x) => { if (!x || typeof x !== 'object') return '-'; if (!memoIds.has(x)) memoIds.set(x, memoNext++); return memoIds.get(x); };
+const memoHash = (s) => { let a = 0; for (let i = 0; i < s.length; i++) a = (a * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + a; };
+function isoSig(o, inp) {
+  const k = {}; for (const key of Object.keys(o).sort()) if (!MEMO_IGN.test(key)) k[key] = o[key];
+  return JSON.stringify(k) + '|' + [inp.copper, inp.edge, inp.mask].concat(inp.drills || []).map(memoId).join(',') + '|' + side + '|' + memoHash(probe.text || '');
+}
 const view = { s: 1, tx: 0, ty: 0, fitted: false };
 const layerDefs = [['copper','Copper','#d98a35',true],['iso','Isolation','#38c8f0',true],['drill','Holes','#ffffff',true],['cut','Cutout','#ff5ce1',true],['probe','Probe points','#ffd34d',true],['mask','Mask removal','#7bed9f',true]];
 const show = {};
@@ -12698,7 +13107,7 @@ function renderTools() {
       (t.type === 'flat' ? '<label class="hov">Full-width feed (mm/min)<input type="number" step="10" min="0" id="t' + i + '_slotFeed" data-t="' + i + '" data-k="slotFeed" value="' + (t.slotFeed ?? (lt && lt.slotFeed) ?? '') + '" placeholder="= Feed">' + FULLFEED_POP + '</label>' : '') +
       '<label class="hov">Clearing overlap (%)<input type="number" step="5" min="0" max="90" id="t' + i + '_overlap" data-t="' + i + '" data-k="overlap" value="' + (t.overlap ?? (lt && lt.overlap) ?? 40) + '">' + OVERLAP_POP + '</label>' +
       f(i, 'plunge', 'Plunge (mm/min)', 5, t.plunge) + f(i, 'slowFeed', 'Fast plunge feed (mm/min)', 50, t.slowFeed) +
-      dirSel('data-t="' + i + '" data-k="climb"', t.climb !== false) +
+      dirSel('data-t="' + i + '" data-k="climb"', t.climb !== false) + adaptHtml('iso:' + i, t.lib) +
       (t.leadIn ? f(i, 'liFeed', 'Lead-in feed (mm/min)', 10, t.liFeed || t.feed) : '') + (t.leadOut ? f(i, 'loFeed', 'Lead-out feed (mm/min)', 10, t.loFeed || t.feed) : '') + '</div>',
       hrow('clear', 'Clearance height', 'top', hin(i, 'clearZ', 0.5, t.clearZ ?? ''), H_NOTE.clear) + hrow('retract', 'Retract height', 'top', hin(i, 'slowZ', 0.1, t.slowZ), H_NOTE.retract) +
       '<div class="hgt"><div class="hgh hov">' + TI.bottom + 'Depth of cut' + DOC_POP + '</div><div class="hgr"><span>From</span><select class="fromsel" data-t="' + i + '" data-k="dfrom"><option value="cu"' + (t.dfrom !== 'top' ? ' selected' : '') + '>Copper bottom (−' + fmt(cuThick()) + ')</option><option value="top"' + (t.dfrom === 'top' ? ' selected' : '') + '>PCB top (Z0)</option></select></div>' +
@@ -12750,7 +13159,7 @@ $('addTool').addEventListener('click', () => {
 // ---------- settings
 function save() {
   msStore();
-  const o = { side, tools, drillUse, drillOv, slotOv, maskLead, msByMachine };
+  const o = { side, tools, drillUse, drillOv, slotOv, maskLead, adaptOv, msByMachine };
   NUM.concat(SEL).forEach(k => o[k] = $(k).value);
   CHK.forEach(k => o[k] = $(k).checked);
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
@@ -12768,7 +13177,7 @@ function applySettings(o) {
   if (o.maskLib === undefined) $('maskLib').value = libMatch($('maskType').value, parseFloat($('maskTip').value));
   if (o.cutLib === undefined) $('cutLib').value = libMatch('flat', parseFloat($('cutTool').value));
   libTitle($('maskLib')); libTitle($('cutLib'));
-  drillUse = Object.assign({}, o.drillUse || {}); drillOv = JSON.parse(JSON.stringify(o.drillOv || {})); slotOv = JSON.parse(JSON.stringify(o.slotOv || {})); maskLead = JSON.parse(JSON.stringify(o.maskLead || {})); renderMaskLeads();
+  drillUse = Object.assign({}, o.drillUse || {}); drillOv = JSON.parse(JSON.stringify(o.drillOv || {})); slotOv = JSON.parse(JSON.stringify(o.slotOv || {})); adaptOv = JSON.parse(JSON.stringify(o.adaptOv || {})); maskLead = JSON.parse(JSON.stringify(o.maskLead || {})); renderMaskLeads();
   msByMachine = JSON.parse(JSON.stringify(o.msByMachine || {})); msCur = $('machine').value; if (msByMachine[msCur]) MS_IDS.forEach(id => { if (msByMachine[msCur][id] !== undefined) $(id).value = msByMachine[msCur][id]; });
   renderDrillLib();
   if (o.side) setSide(o.side, true);
@@ -12853,7 +13262,7 @@ function opts(cardsOv) {
   const isoTools = cards.map((t, i) => {
     const dep = isoDepth(t), w = t.type === 'v' ? t.tip + 2 * dep * Math.tan(t.angle / 2 * Math.PI / 180) : t.tip;
     const desc = (t.type === 'v' ? 'V-bit ' + t.angle + ' deg, tip ' + t.tip + ' mm' : 'end mill ' + t.tip + ' mm') + ', width ' + w.toFixed(3) + ' mm';
-    return { type: t.type, tip: t.tip, angle: t.angle, depth: +dep.toFixed(4), width: w, rpm: t.rpm, feed: t.feed || 100, plunge: t.plunge || 30, slowZ: Math.max(0, +t.slowZ || 0), slowFeed: +t.slowFeed || 0, clearZ: +t.clearZ || 0, climb: t.climb !== false, keepDown: !!t.keepDown, overlap: Math.min(0.9, Math.max(0, (+(t.overlap ?? (libGet(t.lib) || {}).overlap ?? 40)) / 100)), slotFeed: t.type === 'flat' ? +(t.slotFeed ?? (libGet(t.lib) || {}).slotFeed) || 0 : 0, toolNo: t.toolNo, desc, idx: i, lead: leadOf(t) };
+    return { type: t.type, tip: t.tip, angle: t.angle, depth: +dep.toFixed(4), width: w, rpm: t.rpm, feed: t.feed || 100, plunge: t.plunge || 30, slowZ: Math.max(0, +t.slowZ || 0), slowFeed: +t.slowFeed || 0, clearZ: +t.clearZ || 0, climb: t.climb !== false, keepDown: !!t.keepDown, overlap: Math.min(0.9, Math.max(0, (+(t.overlap ?? (libGet(t.lib) || {}).overlap ?? 40)) / 100)), slotFeed: t.type === 'flat' ? +(t.slotFeed ?? (libGet(t.lib) || {}).slotFeed) || 0 : 0, toolNo: t.toolNo, desc, idx: i, lead: leadOf(t), lib: t.lib, adapt: (() => { const a = adaptGet('iso:' + i, t.lib); return [a.on, a.inc]; })() };
   });
   isoTools.forEach(t => limApply(cardsOv ? null : 'Isolation ' + t.desc.replace(/, width.*$/, '').replace(' deg', '°'), t));
   { const mx = parseFloat($('msFeedXY').value) || 0; if (mx > 0) isoTools.forEach(t => { if (t.lead) { t.lead.inFeed = Math.min(t.lead.inFeed, mx); t.lead.outFeed = Math.min(t.lead.outFeed, mx); } }); }
@@ -12861,7 +13270,8 @@ function opts(cardsOv) {
   const isoWidth = fine.width, dep = fine.depth, ang = fine.angle, tip = fine.tip;
   const M = MACHINES[$('machine').value] || MACHINES.pnc10;
   const o = {
-    dialect: M.dialect, ext: M.ext, pocket: !!M.pocket, rapidFeed: n('rapidFeed') || 1000,
+    dialect: M.dialect, ext: M.ext, pocket: !!M.pocket, rapidFeed: n('rapidFeed') || 1000, maxFeedXY: n('msFeedXY'),
+    maskAdapt: (() => { const a = adaptGet('mask', $('maskLib').value); return [a.on, a.inc, (libGet($('maskLib').value) || {}).slotFeed || 0]; })(),
     alOn: $('alOn').checked, levelEach: $('alOn').checked && $('levelEach').checked, levelPause: $('levelPause').checked, levelMargin: parseFloat($('levelRoom').value) || 1.5,
     levelRefOff: (() => { const v = $('refOff').value.split(',').map(parseFloat); return v.length === 2 && v.every(isFinite) ? { dx: v[0], dy: v[1] } : null; })(), alInline: $('alMode').value === 'inline' && M.dialect === 'linuxcnc',
     probeSpacing: n('probeSpacing') || 10, probeFeed: n('probeFeed') || 50, probeDepth: Math.abs(n('probeDepth')) || 1, probeClear: Math.abs(n('probeClear')) || 1, probeSearch: Math.abs(n('probeSearch')) || 15,
@@ -12879,7 +13289,7 @@ function opts(cardsOv) {
       ? { id: t.id, dia: t.dia, toolNo: Math.round(n('cutToolNo')) || t.toolNo, rpm: n('cutRpm') || t.rpm, feed: n('cutFeed') || t.feed, plunge: n('cutPlunge') || t.plunge, step: n('cutStep') || t.step, slowZ: Math.max(0, n('cutSlowZ')), slowFeed: n('cutSlowFeed') || 0, hmode: $('cutHelixMode').value, angle: n('cutHelixAngle') || 3, clearZ: $('cutClearZ').value === '' ? '' : n('cutClearZ'), extra: n('cutExtra'), bfrom: 'bottom', climb: $('cutClimb').value, slotFeed: $('cutSlotFeed').value === '' ? '' : n('cutSlotFeed'), overlap: $('cutOverlap').value === '' ? 50 : n('cutOverlap') }
       : { id: t.id, dia: t.dia, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, step: t.step, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0, hmode: 'pitch', angle: 3, clearZ: '', extra: n('cutExtra'), bfrom: 'bottom', climb: '1', slotFeed: t.slotFeed ?? '', overlap: t.overlap ?? 40 })),
     drillMap, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
-    isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked, cutClear: $('cutClear').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
+    isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked, cutClear: $('cutClear').checked, cutMulti: $('cutMulti').checked, cutBoreD: (() => { const v = n('cutBoreD'), d = n('cutTool') || 1; return v > 0 ? Math.min(2 * d, Math.max(d * 1.05, v)) : 0; })(), cutRampFeed: n('cutRampFeed'), cutEven: $('cutEven').checked, cutKeepDown: $('cutKeepDown').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
     drillDepth: n('drillDepth'), drillPlunge: n('drillPlunge') || 30, drillRpm: n('drillRpm'), drillToolNo: Math.round(n('drillToolNo')),
     cutToolNo: Math.round(n('cutToolNo')), cutRpm: n('cutRpm'), cutClearZ: n('cutClearZ'), cutSlotFeed: n('cutSlotFeed'), cutOverlap: $('cutOverlap').value === '' ? 0.5 : Math.min(0.9, Math.max(0, n('cutOverlap') / 100)), cutHelixMode: $('cutHelixMode').value, cutHelixAngle: n('cutHelixAngle') || 3, boardThick: n('boardThick'), cutExtra: n('cutExtra'), cutStep: n('cutStep') || 0.3,
     cutFeed: n('cutFeed') || 100, cutPlunge: n('cutPlunge') || 20, tabs: $('tabsOn').checked ? Math.max(1, Math.round(n('tabs')) || 4) : 0, tabHeight: n('tabHeight'), tabWidth: n('tabWidth'),
@@ -12897,11 +13307,15 @@ function toolHeads() {
   const head = (selId, noId) => { const t = libGet($(selId).value); return t ? toolIcon(t.type, 26) + '<b>T' + ($(noId).value || t.toolNo) + '</b><span>' + esc(libDesc(t)) + '</span>' : '<span>Pick a tool</span>'; };
   $('cutHead').innerHTML = head('cutLib', 'cutToolNo'); $('maskHead').innerHTML = head('maskLib', 'maskToolNo');
   $('cutCard').style.display = $('doCutout').checked ? '' : 'none';
-  // Helix by pitch: the pitch is the depth per lap; by angle: the depth per pass is only for clearing openings level by level
-  const hx = $('cutHelix').checked, ang = $('cutHelixMode').value === 'angle', l = $('lCutStep'), host = hx && !ang ? $('cutHelixSub') : $('cutMain');
-  if (l.parentNode !== host) { if (host === $('cutHelixSub')) host.insertBefore(l, $('lCutAngle')); else host.insertBefore(l, $('cutClimb').closest('label')); }
-  l.style.display = hx && ang && !$('cutClear').checked ? 'none' : '';
-  l.firstChild.textContent = !hx ? 'Depth per pass (mm)' : ang ? 'Depth per pass, clearing openings (mm)' : 'Pitch · depth per lap (mm)';
+  { const k = $('cutLib').value + '|' + $('maskLib').value + '|' + JSON.stringify(adaptOv) + lib.map(t => t.id + (t.adaptive ? 1 : 0) + ':' + (t.maxInc ?? 50)).join(','); if (updateCalc.adaptKey !== k) { updateCalc.adaptKey = k; $('cutAdapt').innerHTML = adaptHtml('cut', $('cutLib').value); $('maskAdapt').innerHTML = adaptHtml('mask', $('maskLib').value); } }
+  const ang = $('cutHelixMode').value === 'angle';
+  { // bore: bigger than the tool, at most twice its diameter
+    const d = parseFloat($('cutTool').value) || 1, v = parseFloat($('cutBoreD').value), e = $('boreErr');
+    $('cutBoreD').min = +(d * 1.05).toFixed(3); $('cutBoreD').max = +(2 * d).toFixed(3); $('cutBoreD').placeholder = +(1.8 * d).toFixed(3) + '';
+    const bad = v > 0 && (v <= d || v > 2 * d + 1e-9);
+    e.hidden = !bad; if (bad) e.textContent = 'Bore diameter must be more than the tool (Ø' + d + ') and at most 2 × the tool (' + +(2 * d).toFixed(3) + ' mm). Using ' + +Math.min(2 * d, Math.max(d * 1.05, v)).toFixed(3) + ' mm.';
+    $('cutBoreD').setAttribute('aria-invalid', String(bad));
+  }
   $('lCutAngle').style.display = ang ? '' : 'none';
   const ha = $('helixMode').value === 'angle';
   $('lPitch').style.display = ha ? 'none' : ''; $('lHAngle').style.display = ha ? '' : 'none';
@@ -13441,16 +13855,42 @@ async function run(refit, preview, isoOnly) {
   };
   // heavy steps run in a background worker (the page stays responsive); same code on this page if workers are not available
   const WC = async (fn, ...args) => { if (my !== runSeq) throw RUN_ABORT; const r = await wCall(fn, args, job); if (my !== runSeq) throw RUN_ABORT; return r; };
+  // feeds by how much of the cutter is in material (see adaptFeeds): Full-width feed where it cuts with all of it,
+  // and with Adaptive feed (a setting of the tool in Tools) everything in between
+  const adaptP = (key, libId, tool, feed, full, overlap) => {
+    const a = adaptGet(key, libId);
+    return { tool, feed: +feed || 0, full: +full || 0, step: 1 - (+overlap >= 0 ? +overlap : 0.5), adaptive: !!a.on, maxInc: (+a.inc >= 0 ? +a.inc : 50) / 100, maxFeed: parseFloat($('msFeedXY').value) || 0, floorZ: -(parseFloat($('boardThick').value) || 1.6) - 0.001 };
+  };
+  const adaptG = async (g, p) => {
+    if (!g || !g.text || !p || !(p.feed > 0) || (!p.adaptive && !(p.full > 0 && Math.abs(p.full - p.feed) >= 0.5))) return g;
+    const r = await WC('adaptFeeds', g.text, p);
+    return Object.assign({}, g, { text: r.text, time: Math.max(0, (g.time || 0) + r.dt) });
+  };
   try {
   updateCalc();
   const o = opts();
   const notes = limNotes.slice(); limNotes = [];
-  let outs = []; job = null;
+  let outs = [], sigNow = null, reuse = false; job = null;
+  const memo = { g: {} }; // what this run makes, kept for the next one
   const { copper, edge, drills, mask, errs } = jobInput(o.maskOn);
   $('empty').style.display = files.length ? 'none' : 'flex';
   if (files.length && !copper && !drills.length && !edge) errs.push('No copper layer for the ' + (side === 'bottom' ? 'bottom' : 'top') + ' side. Set the file role.');
   if (copper || edge || drills.length) {
-    try { job = await WC('computeJob', { copper, edge, drills, mask }, preview ? Object.assign({}, o, { doIso: false, maskOn: false }) : o); } catch (err) { if (err === RUN_ABORT) throw err; errs.push('Computation error: ' + err.message); }
+    const inp = { copper, edge, drills, mask }, light = Object.assign({}, o, { doIso: false, maskOn: false });
+    sigNow = preview ? null : isoSig(o, inp);
+    reuse = !!(sigNow && isoMemo && isoMemo.sig === sigNow && isoMemo.job);
+    try {
+      if (reuse) {
+        // the isolation stays as it was: only the outline, holes and cutout are worked out again (quick)
+        const before = await WC('computeJob', inp, Object.assign({}, isoMemo.o, { doIso: false, maskOn: false }));
+        job = await WC('computeJob', inp, light);
+        if (job && !job.error) {
+          const isoWarn = isoMemo.job.warnings.filter(w => !(before.warnings || []).includes(w));
+          job.iso = isoMemo.job.iso; job.maskOp = isoMemo.job.maskOp;
+          job.warnings = job.warnings.concat(isoWarn.filter(w => !job.warnings.includes(w)));
+        }
+      } else job = await WC('computeJob', inp, preview ? light : o);
+    } catch (err) { if (err === RUN_ABORT) throw err; errs.push('Computation error: ' + err.message); }
     if (job && job.error) { errs.push(job.error); job = null; }
   }
   await tick(55, 'Writing G-code…');
@@ -13471,7 +13911,9 @@ async function run(refit, preview, isoOnly) {
       outs = []; n = 1; grid = null; level = null; notes.length = notesBase;
       liveOuts = o.levelEach && pass === 0 ? null : outs; // the files appear as they are made (the first pass of Level Z is only a draft)
       const P0 = o.levelEach ? (pass ? 75 : 55) : 55, PS = o.levelEach ? 20 : 40;
-      if (o.alOn && o.doIso && job.iso.loops.length) grid = foot ? await WC('probeGrid', '$job', Object.assign({}, o, { levelTouchR: foot.touchR }), foot.segs) : await WC('probeGrid', '$job', o.levelEach ? Object.assign({}, o, { levelEach: false }) : o);
+      const JREF = reuse ? job : '$job'; // reusing: the worker only has the light job, so send the whole one when needed
+      if (o.alOn && o.doIso && job.iso.loops.length) grid = foot ? await WC('probeGrid', JREF, Object.assign({}, o, { levelTouchR: foot.touchR }), foot.segs) : (reuse && isoMemo.grid0 ? isoMemo.grid0 : await WC('probeGrid', JREF, o.levelEach ? Object.assign({}, o, { levelEach: false }) : o));
+      if (!foot) memo.grid0 = grid;
       // Level Z on each tool: every file starts by touching off at the reference point (the height map's zero)
       o.levelRef = null;
       if (grid) {
@@ -13486,7 +13928,8 @@ async function run(refit, preview, isoOnly) {
       if (o.levelEach && grid && grid.ref) o.levelRef = { x: grid.ref.x, y: grid.ref.y, z: o.alInline ? '#999' : (level && isFinite(level.refH) ? level.refH : 0) };
       await tick(P0 + PS * 0.1, 'Writing G-code: isolation…');
       if (o.doIso) for (const [oi, op] of job.iso.ops.entries()) {
-        const g = await WC('gcodeIso', '$job', o, level, oi);
+        const mk = 'iso' + oi + '|' + (o.levelRef ? [o.levelRef.x, o.levelRef.y, o.levelRef.z].join(',') : '-'); // Level Z: the same reference point
+        const g = (reuse && isoMemo.g[mk]) || await adaptG(await WC('gcodeIso', JREF, o, level, oi), adaptP('iso:' + op.tool.idx, op.tool.lib, op.tool.type === 'v' ? { type: 'v', tip: op.tool.tip, angle: op.tool.angle } : { type: 'flat', d: op.tool.tip }, op.tool.feed, op.tool.type === 'flat' ? op.tool.slotFeed : 0, op.tool.overlap)); memo.g[mk] = g;
         const notLeveled = grid && !level;
         const multi = job.iso.ops.length > 1;
         const what = multi ? (op.role === 'rough' ? 'Clearing' : 'Isolation edges') : 'Isolation routing';
@@ -13498,7 +13941,7 @@ async function run(refit, preview, isoOnly) {
       const maskFirst = $('maskOrder').value === 'before';
       const doMask = async () => {
         if (o.maskOn && job.maskOp && job.maskOp.loops.length) {
-        const mt = o.maskTool, g = await WC('gcodeIso', { iso: { ops: [job.maskOp], loops: job.maskOp.loops } }, Object.assign({}, o, { levelRef: null }), level, 0);
+        const mt = o.maskTool, g = (reuse && isoMemo.g.mask) || await adaptG(await WC('gcodeIso', { iso: { ops: [job.maskOp], loops: job.maskOp.loops } }, Object.assign({}, o, { levelRef: null }), level, 0), adaptP('mask', $('maskLib').value, mt.type === 'v' ? { type: 'v', tip: mt.tip, angle: mt.angle } : { type: 'flat', d: mt.tip }, mt.feed, mt.type === 'flat' ? ((libGet($('maskLib').value) || {}).slotFeed || 0) : 0, o.maskOverlap)); memo.g.mask = g;
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_mask_removal' + ext, title: 'Solder mask removal (after coating)', tool: (o.dialect === 'linuxcnc' ? 'T' + mt.toolNo + ' · ' : '') + mt.desc.replace(' deg', '°') + ' · depth ' + mt.depth + ' mm' + (g.leads ? ' · leads on ' + g.leads.done + ' of ' + (g.leads.done + g.leads.skipped) + ' loops' : ''), time: g.time, text: g.text, toolSpec: specOf(mt) });
       }
       };
@@ -13513,11 +13956,13 @@ async function run(refit, preview, isoOnly) {
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_vscore' + ext, title: 'V-score lines', tool: (o.dialect === 'linuxcnc' ? 'T' + vt.toolNo + ' · ' : '') + vt.desc.replace(' deg', '°') + ' · ' + g.count + ' lines, ' + vo.vscoreDepth + ' mm deep' + (vt.type !== 'v' ? ' (use a V-bit for clean scores)' : ''), time: g.time, text: g.text, toolSpec: specOf(vt) });
       }
       await tick(P0 + PS * 0.75, 'Writing G-code: slots and cutout…');
-      if (!isoOnly) (job.slotOps || []).forEach(grp => { const m = grp.mill, g = PCBCAM.gcodeSlots(grp, o); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + ext, title: (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); });
-      if (!isoOnly && o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = await WC('gcodeCut', '$job', o); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + (g.steps === 1 ? ' lap' : ' laps') : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
+      if (!isoOnly) for (const grp of job.slotOps || []) { const m = grp.mill, g = await adaptG(PCBCAM.gcodeSlots(grp, o), adaptP('slot:' + m.id, m.id, { type: 'flat', d: m.dia }, m.feed, m.slotFeed, (+m.overlap >= 0 && m.overlap !== '' ? m.overlap : 50) / 100)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + ext, title: (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); }
+      if (!isoOnly && o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = await adaptG(await WC('gcodeCut', '$job', o), adaptP('cut', $('cutLib').value, { type: 'flat', d: o.cutTool }, o.cutFeed, o.cutSlotFeed, o.cutOverlap)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + (g.steps === 1 ? ' lap' : ' laps') : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
       if (pass === 0 && o.levelEach && grid) { await tick(P0 + PS, 'Placing the reference point…'); foot = await WC('footprint', outs.map(x => ({ title: x.title, text: x.text, toolSpec: x.toolSpec })), parseFloat($('safeZ').value) || 10); continue; }
       break;
     }
+    if (sigNow) isoMemo = { sig: sigNow, o, job, grid0: memo.grid0 || null, g: Object.assign({}, reuse ? isoMemo.g : {}, memo.g) };
+    window.pcbcamLastRun = { reused: reuse }; // for tests: was the isolation kept from the last Calculate
     if (o.levelEach && grid && !grid.ref) job.warnings.push('Level Z on each tool: no place for the reference point — ' + grid.refWhy + '. Make the grid spacing smaller, leave a copper area free, or set the point yourself.');
     if (o.levelEach && grid && grid.ref) { const w = refProblems(grid.ref); if (w) job.warnings.push('Level Z on each tool: the reference point ' + w + '.'); }
     // show where it is, in work coordinates (unless you are typing there)
@@ -13684,7 +14129,8 @@ function build2d(o) {
     board: mkPath(job.board, true), copper: mkPath(job.copper, true), iso: mkPath(job.iso.loops, true), narrow: mkPath(job.iso.narrow, true), residual: mkPath(job.iso.residual || [], true), leftover: mkPath(job.iso.leftover || [], true),
     stock: job.stock, boardPos: job.boardPos, tabs: job.tabs || [], maskP: job.maskOp && job.maskOp.loops.length ? mkPath(job.maskOp.loops, true) : null, maskW: o.maskTool ? o.maskTool.width : 0.3, vs: job.vscores || [],
     ops: job.iso.ops.map(op => ({ path: mkPath(op.loops, true), w: op.tool.width, color: toolColor(op.tool.idx === undefined ? 0 : op.tool.idx) })),
-    drill, cut: (() => { const p = mkPath(job.cutLoops.map(c => c.pts).concat(job.millCircles.map(c => c.pts)), true); for (const g of job.slotOps || []) for (const sl of g.slots) for (const q of sl.paths) p.addPath(mkPath([q.pts], !q.open)); return p; })(), isoW: o.isoWidth, cutW: o.cutTool,
+    // openings cleared from the middle out (and waste that would come loose): shown filled
+    drill, cut: (() => { const p = mkPath(job.cutLoops.filter(c => !c.open).map(c => c.pts).concat(job.millCircles.map(c => c.pts), (job.cutPockets || []).map(c => c.pts)), true); p.addPath(mkPath(job.cutLoops.filter(c => c.open).map(c => c.pts), false)); p.addPath(mkPath(job.cutRings || [], true)); for (const g of job.slotOps || []) for (const sl of g.slots) for (const q of sl.paths) p.addPath(mkPath([q.pts], !q.open)); return p; })(), isoW: o.isoWidth, cutW: o.cutTool,
     bounds: (() => { let a = [Infinity, Infinity, -Infinity, -Infinity]; const add = (L) => L.forEach(p => p.forEach(q => { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); })); add(job.board); add(job.copper); add(job.cutLoops.map(c => c.pts)); if (job.stock) { const s = job.stock; add([[[s.x0, s.y0], [s.x0 + s.w, s.y0 + s.h]]]); } if (grid) add([grid.pts.map(q => [q.x, q.y]).concat(grid.ref && $('levelEach').checked ? [[grid.ref.x - grid.ref.margin, grid.ref.y - grid.ref.margin], [grid.ref.x + grid.ref.margin, grid.ref.y + grid.ref.margin]] : [])]); if (a[0] === Infinity) a = [0, 0, 10, 10]; return a; })(),
   };
 }
@@ -13856,7 +14302,7 @@ const pnView = { s: 5, tx: 0, ty: 0, fitted: false };
 const pcv = $('pnCanvas'), pctx = pcv.getContext('2d');
 function pnOpts() {
   const n = (k) => parseFloat($(k).value) || 0;
-  return { mode: $('pnMode').value, gap: n('pnGap'), frame: $('pnFrame').checked, frameW: n('pnFrameW') || 5, frameSides: $('pnSides').value, bridges: Number.isFinite(parseFloat($('pnBridges').value)) ? Math.max(0, parseFloat($('pnBridges').value)) : 2, bridgeW: n('pnBridgeW') || 2.5,
+  return { mode: $('pnMode').value, gap: n('pnGap'), frame: $('pnFrame').checked, frameW: n('pnFrameW') || 5, frameSides: $('pnSides').value, railExt: Math.max(0, n('pnRailExt')), bridges: Number.isFinite(parseFloat($('pnBridges').value)) ? Math.max(0, parseFloat($('pnBridges').value)) : 2, bridgeW: n('pnBridgeW') || 2.5,
     holeD: n('pnHoleD') || 0.5, holePitch: n('pnPitch') || 0.8, holeOff: 0, cutFrame: $('pnCutFrame').checked, vfrac: Math.min(0.5, Math.max(0.05, n('pnVDepth') / 100)), cutTool: (libGet($('pnCutLib').value) || {}).dia || parseFloat($('cutTool').value) || 1 };
 }
 function designName(names) {
@@ -13936,14 +14382,15 @@ $('pnFromSetup').addEventListener('click', () => {
 $('pnAuto').addEventListener('click', pnArrange);
 $('pnGap').addEventListener('input', () => { pnGapManual = true; });
 $('pnCutLib').addEventListener('change', () => { pnSyncGap(); pnArrange(); });
-['pnMode', 'pnGap', 'pnFrame', 'pnFrameW', 'pnSides', 'pnCutFrame', 'pnBridges', 'pnBridgeW', 'pnHoleD', 'pnPitch', 'pnVDepth', 'pnMaxW'].forEach(id => $(id).addEventListener('change', () => {
+['pnMode', 'pnGap', 'pnFrame', 'pnFrameW', 'pnSides', 'pnRailExt', 'pnCutFrame', 'pnBridges', 'pnBridgeW', 'pnHoleD', 'pnPitch', 'pnVDepth', 'pnMaxW'].forEach(id => $(id).addEventListener('change', () => {
   const v = $('pnMode').value === 'vcut';
   document.querySelectorAll('#panelView .pb').forEach(e => e.style.display = v ? 'none' : '');
   document.querySelectorAll('#panelView .pv').forEach(e => e.style.display = v ? '' : 'none');
-  document.querySelectorAll('#panelView .pf').forEach(e => e.style.display = $('pnFrame').checked && !(e.classList.contains('pb') && (v || $('pnSides').value !== 'all')) ? '' : 'none');
+  document.querySelectorAll('#panelView .pf').forEach(e => e.style.display = $('pnFrame').checked && !(e.classList.contains('pe') && $('pnSides').value === 'all') ? '' : 'none');
   if (['pnMode', 'pnGap', 'pnMaxW'].includes(id)) pnArrange(); else { pnBuild(); pnDraw(); }
 }));
 document.querySelectorAll('#panelView .pv').forEach(e => e.style.display = 'none');
+document.querySelectorAll('#panelView .pe').forEach(e => e.style.display = 'none'); // rails longer: only for rails on two sides
 function pnRotate() { if (pn.sel < 0) return; const it = pn.inst[pn.sel]; it.rot = ((it.rot || 0) + 90) % 360; pnBuild(); pnDraw(); }
 $('pnRot').addEventListener('click', pnRotate);
 $('pnDel').addEventListener('click', () => { if (pn.sel < 0) return; const it = pn.inst[pn.sel]; pn.designs[it.d].qty = Math.max(0, pn.designs[it.d].qty - 1); pn.inst.splice(pn.sel, 1); pn.sel = -1; pnRenderList(); pnBuild(); pnDraw(); });
@@ -14638,6 +15085,7 @@ function libFields(t) {
   b += f('plunge', t.type === 'drill' ? 'Drilling feed (mm/min)' : 'Plunge (mm/min)', 5, t.plunge);
   b += f('slowZ', 'Fast plunge down to (mm above Z0)', 0.1, t.slowZ) + f('slowFeed', t.type === 'drill' ? 'Fast plunge feed (mm/min, 0 = rapid)' : 'Fast plunge feed (mm/min)', 50, t.slowFeed);
   if (t.type === 'flat') b += f('step', 'Depth per pass / helix pitch (cutting through, mm)', 0.05, t.step);
+  if (t.type !== 'drill') b += adaptHtml('lib:' + t.id, t.id).replace('>Adaptive feed<', '>Adaptive feed (starting value for new cards)<');
   const key = 'lib' + t.id, on = cardTab[key] || 't';
   const btn = (v, ic, label) => '<button type="button" role="tab" data-tt="' + v + '" aria-selected="' + (on === v) + '">' + ic + label + '</button>';
   const icTool = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="6.5" y="1.5" width="5" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9.5 L7 14 L9 16.5 L11 14 L11 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -14783,6 +15231,18 @@ function libSync(t, old) {
   if ($('maskLib').value === t.id) $('maskType').value = t.type === 'v' ? 'v' : 'flat';
   fix('maskLib', MASK_ID, MASK_PROC); fix('cutLib', CUT_ID, CUT_PROC);
 }
+// Adaptive feed and its limit: only this card (or, in Tools, the tool's starting value)
+document.addEventListener('input', e => {
+  const el = e.target, key = el.dataset.adapt || el.dataset.adaptinc; if (!key) return;
+  let patch;
+  if (el.dataset.adapt) patch = { on: el.checked };
+  else { const v = parseFloat(el.value); if (!(v >= 0)) return; patch = { inc: Math.min(300, v) }; }
+  const a = adaptSet(key, el.dataset.adaptlib, patch), q = CSS.escape(key);
+  document.querySelectorAll('[data-adapt="' + q + '"]').forEach(c => { if (c !== el) c.checked = a.on; });
+  document.querySelectorAll('[data-adaptrow="' + q + '"]').forEach(r => { r.hidden = !a.on; });
+  document.querySelectorAll('[data-adaptinc="' + q + '"]').forEach(c => { if (c !== el) c.value = a.inc; });
+  if (!key.startsWith('lib:')) { updateCalc.adaptKey = null; save(); updateCalc(); recompute(); }
+});
 $('libList').addEventListener('input', e => {
   const el = e.target, t = libGet(el.dataset.id), k = el.dataset.k; if (!t || !k) return;
   const old = Object.assign({}, t);
