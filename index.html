@@ -13592,8 +13592,13 @@ const optUse = () => optOn() && optRes && optRes.cards && optRes.key === optKey(
 function optKey() {
   return JSON.stringify([files.map(f => f.name + ':' + f.role + ':' + (f.text ? f.text.length : 0)), side, $('doIso').checked, $('clearMode').value, $('clearFinish').value,
     $('bandWidth').value, $('clearOverlap').value, $('isoPasses').value, $('isoOverlap').value, $('travelZ').value, $('safeZ').value,
-    $('cuThick').value, $('msChange').value, msLim(), $('machine').value, lib.filter(t => t.type === 'v' || t.type === 'flat')]);
+    $('cuThick').value, $('msChange').value, msLim(), $('machine').value, lib.filter(t => t.type === 'v' || t.type === 'flat'), optSlotIds(), optMaskBetween()]);
 }
+// end mills the slots and milled holes need anyway (from the last calculation or preview): an isolation set that
+// starts or ends with one of them needs one tool change less (its slots go right next to it, see run)
+let optSlotCache = []; // kept between calculations (job is empty while one runs)
+const optSlotIds = () => { if (job && job.slotOps) optSlotCache = [...new Set(job.slotOps.map(g => g.mill.id))].sort(); return optSlotCache; };
+const optMaskBetween = () => $('maskOn').checked && $('maskOrder').value === 'before';
 function optCard(t) {
   return { lib: t.id, type: t.type === 'v' ? 'v' : 'flat', tip: t.dia, angle: t.angle || 30, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0, overlap: t.overlap ?? 40, slotFeed: t.slotFeed ?? '' };
 }
@@ -13608,7 +13613,9 @@ function optRow(cards, r) {
   if (!r || r.err) return { cards, err: r ? r.err : 'no result' };
   const used = r.idx.map(i => cards[i]).filter((c, i, a) => c && a.indexOf(c) === i);
   const fast = $('clearMode').value !== 'edges' && $('clearFinish').value === 'fast';
-  return { cards, used, time: r.time, n: used.length, total: r.time + used.length * (parseFloat($('msChange').value) || 0), narrow: r.narrow, residual: r.residual, noClear: fast && used.length < 2 };
+  const sl = optSlotIds(), shared = !optMaskBetween() && used.length && (sl.includes(used[used.length - 1].lib) || sl.includes(used[0].lib)) ? 1 : 0;
+  const changes = used.length - shared;
+  return { cards, used, time: r.time, n: changes, shared, total: r.time + changes * (parseFloat($('msChange').value) || 0), narrow: r.narrow, residual: r.residual, noClear: fast && used.length < 2 };
 }
 function optEvalHere(input, o) {
   let job;
@@ -13699,7 +13706,7 @@ function renderOpt() {
   const row = (r, i) => {
     const why = r.narrow ? r.narrow + (r.narrow === 1 ? ' gap' : ' gaps') + ' too narrow for the finishing cutter' : r.noClear ? 'needs a clearing end mill (Fast finish)' : r.residual ? r.residual + ' tiny corners not reached' : '';
     const mark = optOn() ? (r === optRes.best ? ' ✓' : '') : (inSetup(r) ? ' ← in Setup' : '');
-    return '<tr data-optrow="' + i + '" tabindex="0" title="Use these tools in Setup (turns Optimized off)" class="' + ((optOn() ? r === optRes.best : inSetup(r)) ? 'best' : (r.narrow || r.noClear) ? 'bad' : '') + '"><td>' + r.used.map(c => esc(cardName(c))).join(' + ') + mark + '</td><td class="num">' + fmtM(r.time) + '</td><td class="num">' + r.n + ' × ' + fmt(ch) + ' min</td><td class="num"><b>' + fmtM(r.total) + '</b></td><td>' + esc(why) + '</td></tr>';
+    return '<tr data-optrow="' + i + '" tabindex="0" title="Use these tools in Setup (turns Optimized off)" class="' + ((optOn() ? r === optRes.best : inSetup(r)) ? 'best' : (r.narrow || r.noClear) ? 'bad' : '') + '"><td>' + r.used.map(c => esc(cardName(c))).join(' + ') + mark + '</td><td class="num">' + fmtM(r.time) + '</td><td class="num">' + r.n + ' × ' + fmt(ch) + ' min' + (r.shared ? '<br><small>1 shared with the slots</small>' : '') + '</td><td class="num"><b>' + fmtM(r.total) + '</b></td><td>' + esc(why) + '</td></tr>';
   };
   el.innerHTML = (optOn() ? '' : '<p class="note" style="margin-top:8px"><b>Optimized is off:</b> Setup uses the tools you picked. Click a row to use that set, or tick Optimized again.</p>') + (optRes.ok ? '' : '<p class="note" style="margin-top:8px;color:#b4380d">No tool in Tools fits every gap between the copper. Using the set with the fewest problem spots; add a finer V-bit or cut shallower.</p>') +
     '<table class="opttab"><thead><tr><th>Tools</th><th>Cutting</th><th>Tool changes</th><th>Total</th><th></th></tr></thead><tbody>' + optRes.rows.slice(0, 10).map(row).join('') + '</tbody></table>' +
@@ -13926,6 +13933,33 @@ async function run(refit, preview, isoOnly) {
       }
       // each cutter touches the reference point and sets its height in the mesh there: #999 measured by the isolation file, or from the loaded results
       if (o.levelEach && grid && grid.ref) o.levelRef = { x: grid.ref.x, y: grid.ref.y, z: o.alInline ? '#999' : (level && isFinite(level.refH) ? level.refH : 0) };
+      // Holes and slots go together. When an end mill of the slots is also an isolation tool, its slots go next to
+      // that isolation file so the tool stays in the spindle: after the last isolation file, or (when it is the
+      // first one) the holes and slots come before the isolation. Not when the mask removal sits between them.
+      const maskFirst = $('maskOrder').value === 'before';
+      const slotGs = isoOnly ? [] : (job.slotOps || []).slice();
+      const isoLibs = o.doIso ? job.iso.ops.map(op => op.tool.lib) : [];
+      const maskBetween = !!(o.maskOn && maskFirst && job.maskOp && job.maskOp.loops.length);
+      const lastIso = isoLibs[isoLibs.length - 1], firstIso = isoLibs[0];
+      const holesFirst = !isoOnly && !maskBetween && !slotGs.some(g => g.mill.id === lastIso) && slotGs.some(g => g.mill.id === firstIso);
+      const doSlots = async (groups) => {
+        for (const grp of groups) { const m = grp.mill, g = await adaptG(PCBCAM.gcodeSlots(grp, o), adaptP('slot:' + m.id, m.id, { type: 'flat', d: m.dia }, m.feed, m.slotFeed, (+m.overlap >= 0 && m.overlap !== '' ? m.overlap : 50) / 100)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + ext, title: (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); }
+      };
+      const doHoles = async () => {
+        if (isoOnly) return;
+        await tick(P0 + PS * 0.5, 'Writing G-code: drilling and slots…');
+        const cutId = $('cutLib').value;
+        if (holesFirst) { // … other slots, holes, the slots of the first isolation tool → isolation
+          await doSlots(slotGs.filter(g => g.mill.id !== firstIso));
+        job.drillGroups.forEach((grp, i) => { const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed, dp.slowFeed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; dp.slowFeed = l.fast; } const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: dp.depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: dp.tip, drillCanned: dp.canned }), dp.toolNo); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[dp.cycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
+          await doSlots(slotGs.filter(g => g.mill.id === firstIso));
+        } else { // isolation → the slots of the last isolation tool, holes, other slots (the cutout's end mill last)
+          await doSlots(slotGs.filter(g => g.mill.id === lastIso));
+        job.drillGroups.forEach((grp, i) => { const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed, dp.slowFeed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; dp.slowFeed = l.fast; } const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: dp.depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: dp.tip, drillCanned: dp.canned }), dp.toolNo); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[dp.cycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
+          await doSlots(slotGs.filter(g => g.mill.id !== lastIso).sort((a, b) => (a.mill.id === cutId) - (b.mill.id === cutId)));
+        }
+      };
+      if (holesFirst) await doHoles();
       await tick(P0 + PS * 0.1, 'Writing G-code: isolation…');
       if (o.doIso) for (const [oi, op] of job.iso.ops.entries()) {
         const mk = 'iso' + oi + '|' + (o.levelRef ? [o.levelRef.x, o.levelRef.y, o.levelRef.z].join(',') : '-'); // Level Z: the same reference point
@@ -13938,7 +13972,6 @@ async function run(refit, preview, isoOnly) {
           title: what + (multi ? ', ' + tname : '') + (level ? (level.inline ? ' (probes first)' : ' (leveled)') : (notLeveled ? ' (not leveled yet)' : '')), warn: notLeveled,
           tool: (o.dialect === 'linuxcnc' ? 'T' + op.tool.toolNo + ' · ' : '') + op.tool.desc.replace(' deg', '°') + ' · depth ' + op.tool.depth + ' mm' + (g.leads ? ' · leads on ' + g.leads.done + ' of ' + (g.leads.done + g.leads.skipped) + ' loops' : '') + (g.links ? ' · stays down ' + g.links + '×' : ''), time: g.time, text: g.text, toolSpec: specOf(op.tool) });
       }
-      const maskFirst = $('maskOrder').value === 'before';
       const doMask = async () => {
         if (o.maskOn && job.maskOp && job.maskOp.loops.length) {
         const mt = o.maskTool, g = (reuse && isoMemo.g.mask) || await adaptG(await WC('gcodeIso', { iso: { ops: [job.maskOp], loops: job.maskOp.loops } }, Object.assign({}, o, { levelRef: null }), level, 0), adaptP('mask', $('maskLib').value, mt.type === 'v' ? { type: 'v', tip: mt.tip, angle: mt.angle } : { type: 'flat', d: mt.tip }, mt.feed, mt.type === 'flat' ? ((libGet($('maskLib').value) || {}).slotFeed || 0) : 0, o.maskOverlap)); memo.g.mask = g;
@@ -13946,8 +13979,7 @@ async function run(refit, preview, isoOnly) {
       }
       };
       if (maskFirst && !isoOnly) await doMask();
-      await tick(P0 + PS * 0.5, 'Writing G-code: drilling…');
-      if (!isoOnly) job.drillGroups.forEach((grp, i) => { const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed, dp.slowFeed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; dp.slowFeed = l.fast; } const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: dp.depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: dp.tip, drillCanned: dp.canned }), dp.toolNo); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[dp.cycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
+      if (!holesFirst) await doHoles();
       if (!maskFirst && !isoOnly) await doMask();
       if (!isoOnly && job.vscores && job.vscores.length) {
         const vt = job.iso.ops.length ? job.iso.ops[job.iso.ops.length - 1].tool : o.isoTools[0];
@@ -13955,8 +13987,7 @@ async function run(refit, preview, isoOnly) {
         const g = await WC('gcodeVScore', '$job', vo, vt);
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_vscore' + ext, title: 'V-score lines', tool: (o.dialect === 'linuxcnc' ? 'T' + vt.toolNo + ' · ' : '') + vt.desc.replace(' deg', '°') + ' · ' + g.count + ' lines, ' + vo.vscoreDepth + ' mm deep' + (vt.type !== 'v' ? ' (use a V-bit for clean scores)' : ''), time: g.time, text: g.text, toolSpec: specOf(vt) });
       }
-      await tick(P0 + PS * 0.75, 'Writing G-code: slots and cutout…');
-      if (!isoOnly) for (const grp of job.slotOps || []) { const m = grp.mill, g = await adaptG(PCBCAM.gcodeSlots(grp, o), adaptP('slot:' + m.id, m.id, { type: 'flat', d: m.dia }, m.feed, m.slotFeed, (+m.overlap >= 0 && m.overlap !== '' ? m.overlap : 50) / 100)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + ext, title: (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); }
+      await tick(P0 + PS * 0.75, 'Writing G-code: cutout…');
       if (!isoOnly && o.doCutout && (job.cutLoops.length || job.millCircles.length)) { const g = await adaptG(await WC('gcodeCut', '$job', o), adaptP('cut', $('cutLib').value, { type: 'flat', d: o.cutTool }, o.cutFeed, o.cutSlotFeed, o.cutOverlap)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_cutout' + ext, title: job.millCircles.length ? 'Large holes and cutout' : 'Board cutout', tool: (o.dialect === 'linuxcnc' ? 'T' + o.cutToolNo + ' · ' : '') + 'end mill Ø' + o.cutTool + ' mm · ' + (o.cutHelix ? 'helix ramp, ' + g.steps + (g.steps === 1 ? ' lap' : ' laps') : g.steps + ' passes') + (o.helix && job.millCircles.length ? ' · holes in helix' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: o.cutTool } }); }
       if (pass === 0 && o.levelEach && grid) { await tick(P0 + PS, 'Placing the reference point…'); foot = await WC('footprint', outs.map(x => ({ title: x.title, text: x.text, toolSpec: x.toolSpec })), parseFloat($('safeZ').value) || 10); continue; }
       break;
