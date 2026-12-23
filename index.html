@@ -15145,17 +15145,23 @@ function pinsPos(j) {
   const mode = $('tsCenter').value, off = mode === 'drag' ? pinsOff() : [0, 0], s2 = editSide === 2 && twoSidedOn();
   const mx = mode === 'pcb' ? B.x0 + B.w / 2 : S.x0 + S.w / 2, my = mode === 'pcb' ? B.y0 + B.h / 2 : S.y0 + S.h / 2;
   const cx = mx + (s2 && ab ? -off[0] : off[0]) + (pinDrag ? pinDrag.dx : 0), cy = my + (s2 && !ab ? -off[1] : off[1]) + (pinDrag ? pinDrag.dy : 0);
-  // auto: each pin 8 mm past the farthest cut of the board cutout, along the pink line: past the outer edge of the
+  // auto: each pin 5 mm past the farthest cut of the board cutout, along the pink line: past the outer edge of the
   // cut (the cutter's width outside the board, and Wider outside). Two-sided: the side that cuts the board out
-  // decides, so both sides get the same pins. Without a cutout: 8 mm past the board.
-  const PIN_GAP = 8, cutOut = (() => {
+  // decides, so both sides get the same pins. Without a cutout: 5 mm past the board. When that is off the stock:
+  // halfway between the farthest cut and the end of the stock.
+  const PIN_GAP = 5, cutOut = (() => {
     const of = (d) => d && d.doCutout ? (parseFloat(d.cutTool) || 0) + (parseFloat(d.cutWide) || 0) : -Infinity;
     let e = of({ doCutout: $('doCutout').checked, cutTool: $('cutTool').value, cutWide: $('cutWide').value });
     if (twoSidedOn()) { try { e = Math.max(e, of(sides['s' + (3 - editSide)])); } catch (err) {} }
     return e > -Infinity ? e : 0;
   })();
   const cutEdge = ab ? [B.y0 - cutOut, B.y0 + B.h + cutOut] : [B.x0 - cutOut, B.x0 + B.w + cutOut];
-  const c00 = ab ? cy : cx, auto = Math.ceil(2 * Math.max(c00 - (cutEdge[0] - PIN_GAP), (cutEdge[1] + PIN_GAP) - c00) - 1e-9);
+  const c00 = ab ? cy : cx, st0 = ab ? S.y0 : S.x0, st1 = ab ? S.y0 + S.h : S.x0 + S.w;
+  const eLo = c00 - cutEdge[0], eHi = cutEdge[1] - c00, sLo = c00 - st0, sHi = st1 - c00; // from the middle of the pins
+  let half = Math.max(eLo, eHi) + PIN_GAP;
+  const auto = Math.ceil(2 * half - 1e-9) / 2 + r <= Math.min(sLo, sHi) + 1e-9 ? Math.ceil(2 * half - 1e-9) // whole mm, still on the stock
+    : Math.floor(2 * Math.min((eLo + sLo) / 2, (eHi + sHi) / 2) * 2 + 1e-9) / 2; // halfway to the end of the stock (0.5 mm steps)
+  half = auto / 2;
   let sp = parseFloat($('tsSpace').value); if (!(sp > 0)) sp = auto;
   const pts = ab ? [[cx, cy - sp / 2], [cx, cy + sp / 2]] : [[cx - sp / 2, cy], [cx + sp / 2, cy]];
   const fits = pts.every(p => p[0] - r >= S.x0 - 1e-6 && p[0] + r <= S.x0 + S.w + 1e-6 && p[1] - r >= S.y0 - 1e-6 && p[1] + r <= S.y0 + S.h + 1e-6);
@@ -17739,6 +17745,8 @@ async function run(refit, preview, isoOnly) {
     if (isFinite(x) && isFinite(y) && (x !== parseFloat($('stockX').value) || y !== parseFloat($('stockY').value))) {
       $('stockX').value = x; $('stockY').value = y; save(); setTimeout(() => recompute(preview ? 'preview' : true), 0);
     }
+    // and the pins of a two-sided board go where the rule puts them
+    $('tsSpace').value = ''; $('tsPX').value = 0; $('tsPY').value = 0; save(); try { tsUpdate(); } catch (e) {}
   }
   updateLiveGrid();
   await tick(55, 'Writing G-code…');
