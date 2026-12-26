@@ -13341,9 +13341,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       const mv = data.moves; if (!mv.length) return 0; const i = idxAt(t); if (i >= mv.length) return mv[mv.length - 1].z;
       const m = mv[i], f = Math.max(0, Math.min(1, (t - m.t0) / Math.max(m.t1 - m.t0, 1e-9))); return m.z0 + (m.z - m.z0) * f;
     }
-    function reachStop(T0) {
+    function reachStop(T0, only) { // only: 'shaft' or 'holder' (Collision detection → Show), else whichever comes first
       if (!data || !data.moves.length || T <= T0) return;
-      const tp = toolProfile(), lim = [{ d: tp.cutTop + 1e-3, msg: 'Cutting with the shaft' }, { d: tp.holderAt - 1e-3, msg: 'The holder hits the board' }];
+      const tp = toolProfile(), lim = [{ k: 'shaft', d: tp.cutTop + 1e-3, msg: 'Cutting with the shaft' }, { k: 'holder', d: tp.holderAt - 1e-3, msg: 'The holder hits the board' }].filter(L => !only || L.k === only);
       const z0 = zAt(T0), mv = data.moves;
       let best = null;
       for (let i = idxAt(T0); i < mv.length && mv[i].t0 <= T; i++) {
@@ -13657,6 +13657,14 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         if (W) fit();
       },
       show(i) { if (i !== undefined && outputs[i]) open(i); resize(); fit(); lastSig = ''; prepStart(); },
+      // Collision detection → Show: this file, stopped where the tool first goes too deep (the shaft or the holder)
+      hit(i, only) {
+        if (i !== undefined && outputs[i]) open(i); resize(); fit(); lastSig = ''; prepStart();
+        if (!data || !data.moves.length) return false;
+        T = data.total; reachStop(0, only);
+        if (!reachMsg) T = 0;
+        return !!reachMsg;
+      },
       pause() { if (playing) { playing = false; setPlayIcon(); } },
       current() { return cur; },
       parse,
@@ -15058,8 +15066,10 @@ function reachCheck(out) {
   // which side, and Fix: the operation's tool in Setup (to pick another one)
   const kind = /cutout/i.test(out.title) ? 'cut' : /^Solder mask/i.test(out.title) ? 'mask' : /^Pin holes/i.test(out.title) ? 'pins' : /^(Drill|Holes|Slots|Milled)/i.test(out.title) ? 'map' : 'iso';
   const sd = twoSidedOn() ? 'Side ' + editSide + ' · ' : '', fx = t ? '[[fix:op:' + kind + ':' + t.id + ']]' : '';
-  if (!g.shaftFree && d > g.cut + 1e-3) w.push('[[col]]' + sd + name + ': **Cutting with the shaft**' + fx); // a shaft thinner than the cutter: only the holder can hit
-  if (d > g.stick + 1e-3) w.push('[[col]]' + sd + name + ': **The holder hits the board**' + fx);
+  // Show: Simulate at the first time that very thing happens (the shaft cutting, or the holder reaching the board)
+  const sh = (k) => out.file ? '[[sim:' + encodeURIComponent(out.file) + '|' + k + ']]' : '';
+  if (!g.shaftFree && d > g.cut + 1e-3) w.push('[[col]]' + sd + name + ': **Cutting with the shaft**' + fx + sh('shaft')); // a shaft thinner than the cutter: only the holder can hit
+  if (d > g.stick + 1e-3) w.push('[[col]]' + sd + name + ': **The holder hits the board**' + fx + sh('holder'));
   return w.length ? w : null;
 }
 // the shape of a tool for the simulation: how long it cuts, its shaft, and its holder (from Tools)
@@ -15226,11 +15236,11 @@ function pinsFile(o, file) {
 }
 // what to check and what comes next, in the section and above the files
 // a warning may end with [[fix:where]] (a Fix button: the setting to change) and [[at:x,y,r;…]] (where it is on the board)
-const warnTags = (w) => { const fix = (/\[\[fix:([^\]]+)\]\]/.exec(w) || [])[1] || '', at = (/\[\[at:([^\]]+)\]\]/.exec(w) || [])[1] || ''; return { text: w.replace(/\s*\[\[(?:fix|at):[^\]]*\]\]/g, '').replace(/^\[\[col\]\]/, ''), fix, at }; };
+const warnTags = (w) => { const fix = (/\[\[fix:([^\]]+)\]\]/.exec(w) || [])[1] || '', at = (/\[\[at:([^\]]+)\]\]/.exec(w) || [])[1] || '', sim = (/\[\[sim:([^\]]+)\]\]/.exec(w) || [])[1] || ''; return { text: w.replace(/\s*\[\[(?:fix|at|sim):[^\]]*\]\]/g, '').replace(/^\[\[col\]\]/, ''), fix, at, sim }; };
 const isCol = (w) => /^\[\[col\]\]/.test(w);
-function warnHtml(w) { const T = warnTags(w); return esc(T.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + (T.at ? ' <button type="button" class="fixbtn" data-showat="' + esc(T.at) + '">Show</button>' : '') + (T.fix ? ' <button type="button" class="fixbtn" data-fix="' + esc(T.fix) + '">Fix</button>' : ''); }
+function warnHtml(w) { const T = warnTags(w); return esc(T.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + (T.at ? ' <button type="button" class="fixbtn" data-showat="' + esc(T.at) + '">Show</button>' : '') + (T.sim ? ' <button type="button" class="fixbtn" data-simat="' + esc(T.sim) + '" title="Simulate: where the tool first goes too deep">Show</button>' : '') + (T.fix ? ' <button type="button" class="fixbtn" data-fix="' + esc(T.fix) + '">Fix</button>' : ''); }
 // a line under Check: click it to see the problem on the board (or, if it has no place, where to fix it)
-function warnLi(w, side) { const T = warnTags(w); return '<li class="wli' + (T.at || T.fix ? ' wgo' : '') + '"' + (side ? ' data-wside="' + side + '"' : '') + (T.at ? ' data-wat="' + esc(T.at) + '"' : '') + (T.fix ? ' data-wfix="' + esc(T.fix) + '"' : '') + (T.at ? ' title="Show on the board"' : T.fix ? ' title="Show where to fix it"' : '') + '>' + warnHtml(w) + '</li>'; }
+function warnLi(w, side) { const T = warnTags(w); return '<li class="wli' + (T.at || T.fix || T.sim ? ' wgo' : '') + '"' + (side ? ' data-wside="' + side + '"' : '') + (T.at ? ' data-wat="' + esc(T.at) + '"' : '') + (T.sim ? ' data-wsim="' + esc(T.sim) + '"' : '') + (T.fix ? ' data-wfix="' + esc(T.fix) + '"' : '') + (T.sim ? ' title="Show the first hit in Simulate"' : T.at ? ' title="Show on the board"' : T.fix ? ' title="Show where to fix it"' : '') + '>' + warnHtml(w) + '</li>'; }
 let warnMark = null; // { pts: [[x, y, r]], t0 }
 function warnGo(at) {
   const pts = at.split(';').map(q => q.split(',').map(Number)).filter(q => q.length >= 2 && isFinite(q[0]) && isFinite(q[1])); if (!pts.length) return;
@@ -15281,11 +15291,24 @@ function onSide(li, go) {
   else go();
 }
 // Show: where on the board (a warning outside the Check list)
+// Collision detection → Show: Simulate, that file, stopped at the first hit
+function simGoHit(tag) {
+  const [f, only] = String(tag).split('|'), file = decodeURIComponent(f);
+  try {
+    if (simImp) { simImp = null; try { sideSync(); } catch (e) {} }
+    if (twoSidedOn() && sideOut && sideOut.merged) { const x = sideOut.merged.find(q => q.file === file); if (x && x.side !== simSide) { simSide = x.side; simFeed(); } }
+    const outs = (simWant && simWant.outputs) || [], i = outs.findIndex(q => q.file === file);
+    setTab('sim', i >= 0 ? i : undefined);
+    if (i >= 0) requestAnimationFrame(() => requestAnimationFrame(() => { try { sim.hit(i, only); } catch (e) {} }));
+  } catch (e) { console.warn(e); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-simat]'); if (!b) return; e.preventDefault(); e.stopPropagation(); simGoHit(b.dataset.simat); }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-showat]'); if (!b) return; e.preventDefault(); if (curTab !== 'setup') setTab('setup'); onSide(b.closest('li[data-wside]'), () => warnGo(b.dataset.showat)); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; e.preventDefault(); onSide(b.closest('li[data-wside]'), () => goFix(b.dataset.fix)); });
 $('warn').addEventListener('click', e => {
   if (e.target.closest('[data-fix],button,a')) return; const li = e.target.closest('li'); if (!li) return;
-  if (li.dataset.wat) onSide(li, () => warnGo(li.dataset.wat));
+  if (li.dataset.wsim) simGoHit(li.dataset.wsim);
+  else if (li.dataset.wat) onSide(li, () => warnGo(li.dataset.wat));
   else if (li.dataset.wfix) onSide(li, () => goFix(li.dataset.wfix));
   else { const s = li.querySelector('[data-rshow],[data-show],a,button'); if (s) s.click(); } // a rules line: its own Show
 });
