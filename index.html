@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PCB CAM</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2300a86b%22/%3E%3Csvg x=%225%22 y=%225%22 width=%2254%22 height=%2254%22 viewBox=%22115 88 1024 1024%22 fill=%22%23fff%22%3E%3Cpath d=%22M492 100H714Q748 100 748 134V252Q748 280 720 280H695C640 334 507 376 481 469Q441 354 520 280H484Q456 280 456 252V136Q456 100 492 100Z%22/%3E %3Cpath d=%22M716 304C663 437 427 426 477 645L530 608L549 643L615 596L645 630L664 593L692 611Q710 541 708 493C677 547 568 567 505 609C568 500 772 507 716 304Z%22/%3E %3Cpath d=%22M495 846Q477 768 535 682L552 701L607 663L628 696L683 661L695 696L726 681V710C623 760 530 770 495 846ZM716 734C661 813 474 824 495 930Q500 951 521 991C553 905 732 925 716 734ZM532 1014C562 973 623 973 669 913C653 975 595 1021 563 1060H554Z%22/%3E %3Cpath d=%22M746 577L787 532M773 626L830 613%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2225%22 stroke-linecap=%22round%22/%3E %3Cpath fill-rule=%22evenodd%22 d=%22M197 1027H512L537 1071Q556 1093 580 1072L625 1027H681L881 830A91 91 0 1 1 924 886L704 1100H197ZM1008 806a39 39 0 1 0-78 0a39 39 0 1 0 78 0Z%22/%3E%3C/svg%3E%3C/svg%3E">
 <meta name="claude:search" content="A browser tool that turns KiCad Gerber and Excellon drill files into G-code for milling printed circuit boards on a desktop CNC: Pocket NC, LinuxCNC, GRBL or Marlin machines, with autoleveling from a probed height map and multi-tool isolation: end mills clear wide areas and a V-bit finishes the copper edges. Drilling cycles like Fusion (dwell, peck, chip breaking) and helical hole milling. A Stock section places the board on a copper-clad blank, with the zero on the stock if wanted, and shows the tabs that hold it. A Panelize tab places several boards on one panel with mouse bites or V-cut and a frame, and sends it to Setup. Solder mask removal clears the pads after coating. A Board 3D tab shows the finished board from its Gerbers with solder mask, silkscreen, pad finish and holes, each layer switchable. A Simulate tab plays the toolpath in 3D like a CAM simulator: the cutter moves over the board with play, scrub and G-code line view. You load the copper, outline and drill files, set tool, depth and feed values, preview the isolation paths over the board and save the G-code files. It works like FlatCAM: isolation routing, drilling and board cutout, in Greek.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
@@ -15164,14 +15165,16 @@ function pinsPos(j) {
   half = auto / 2;
   let sp = parseFloat($('tsSpace').value); if (!(sp > 0)) sp = auto;
   const pts = ab ? [[cx, cy - sp / 2], [cx, cy + sp / 2]] : [[cx - sp / 2, cy], [cx + sp / 2, cy]];
-  const fits = pts.every(p => p[0] - r >= S.x0 - 1e-6 && p[0] + r <= S.x0 + S.w + 1e-6 && p[1] - r >= S.y0 - 1e-6 && p[1] + r <= S.y0 + S.h + 1e-6);
+  const inStock = (p) => p[0] - r >= S.x0 - 1e-6 && p[0] + r <= S.x0 + S.w + 1e-6 && p[1] - r >= S.y0 - 1e-6 && p[1] + r <= S.y0 + S.h + 1e-6;
+  const offStock = pts.filter(p => !inStock(p)), fits = !offStock.length; // which pin is off the stock (the warning shows it)
   // the board and its cutout path keep clear of the pins
   const m = r + ($('doCutout').checked || twoSidedOn() ? (parseFloat($('cutTool').value) || 0) : 0) + 0.5;
-  const onBoard = pts.some(p => p[0] > B.x0 - m && p[0] < B.x0 + B.w + m && p[1] > B.y0 - m && p[1] < B.y0 + B.h + m);
+  const onB = (p) => p[0] > B.x0 - m && p[0] < B.x0 + B.w + m && p[1] > B.y0 - m && p[1] < B.y0 + B.h + m;
+  const onBoardPts = pts.filter(onB), onBoard = onBoardPts.length > 0;
   // along the pink line: the distance that puts both pins past the board and its cutout path, and the most the stock allows
   const c0 = ab ? cy : cx, lo = ab ? B.y0 : B.x0, hi = ab ? B.y0 + B.h : B.x0 + B.w, s0 = ab ? S.y0 : S.x0, s1 = ab ? S.y0 + S.h : S.x0 + S.w;
   const need = Math.ceil(2 * Math.max(c0 - (lo - m), (hi + m) - c0) + 1e-9), room = Math.floor(2 * (Math.min(c0 - s0, s1 - c0) - r) + 1e-9);
-  return { pts, d, r, t, ab, sp, auto, fits, onBoard, need, room, c: [cx, cy], line: ab ? { x: cx } : { y: cy } };
+  return { pts, d, r, t, ab, sp, auto, fits, offStock, onBoard, onBoardPts, need, room, c: [cx, cy], line: ab ? { x: cx } : { y: cy } };
 }
 // the file that drills the two pin holes: through the board and into the base below
 function pinsFile(o, file) {
@@ -15184,7 +15187,7 @@ function pinsFile(o, file) {
 // a warning may end with [[fix:where]] (a Fix button: the setting to change) and [[at:x,y,r;…]] (where it is on the board)
 const warnTags = (w) => { const fix = (/\[\[fix:([^\]]+)\]\]/.exec(w) || [])[1] || '', at = (/\[\[at:([^\]]+)\]\]/.exec(w) || [])[1] || ''; return { text: w.replace(/\s*\[\[(?:fix|at):[^\]]*\]\]/g, '').replace(/^\[\[col\]\]/, ''), fix, at }; };
 const isCol = (w) => /^\[\[col\]\]/.test(w);
-function warnHtml(w) { const T = warnTags(w); return esc(T.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + (T.fix ? ' <button type="button" class="fixbtn" data-fix="' + esc(T.fix) + '">Fix</button>' : ''); }
+function warnHtml(w) { const T = warnTags(w); return esc(T.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + (T.at ? ' <button type="button" class="fixbtn" data-showat="' + esc(T.at) + '">Show</button>' : '') + (T.fix ? ' <button type="button" class="fixbtn" data-fix="' + esc(T.fix) + '">Fix</button>' : ''); }
 // a line under Check: click it to see the problem on the board (or, if it has no place, where to fix it)
 function warnLi(w, side) { const T = warnTags(w); return '<li class="wli' + (T.at || T.fix ? ' wgo' : '') + '"' + (side ? ' data-wside="' + side + '"' : '') + (T.at ? ' data-wat="' + esc(T.at) + '"' : '') + (T.fix ? ' data-wfix="' + esc(T.fix) + '"' : '') + (T.at ? ' title="Show on the board"' : T.fix ? ' title="Show where to fix it"' : '') + '>' + warnHtml(w) + '</li>'; }
 let warnMark = null; // { pts: [[x, y, r]], t0 }
@@ -15236,6 +15239,8 @@ function onSide(li, go) {
   if (k && twoSidedOn() && k !== editSide) { if (curTab !== 'setup') setTab('setup'); sideSwitch(k); requestAnimationFrame(() => requestAnimationFrame(go)); }
   else go();
 }
+// Show: where on the board (a warning outside the Check list)
+document.addEventListener('click', e => { const b = e.target.closest('[data-showat]'); if (!b) return; e.preventDefault(); if (curTab !== 'setup') setTab('setup'); onSide(b.closest('li[data-wside]'), () => warnGo(b.dataset.showat)); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; e.preventDefault(); onSide(b.closest('li[data-wside]'), () => goFix(b.dataset.fix)); });
 $('warn').addEventListener('click', e => {
   if (e.target.closest('[data-fix],button,a')) return; const li = e.target.closest('li'); if (!li) return;
@@ -15243,6 +15248,8 @@ $('warn').addEventListener('click', e => {
   else if (li.dataset.wfix) onSide(li, () => goFix(li.dataset.wfix));
   else { const s = li.querySelector('[data-rshow],[data-show],a,button'); if (s) s.click(); } // a rules line: its own Show
 });
+// where the pins with a problem are (the warning's red rings): a little bigger than the hole, so it shows
+const pinAt = (P, list) => '[[at:' + (list && list.length ? list : P.pts).map(q => q[0].toFixed(3) + ',' + q[1].toFixed(3) + ',' + Math.max(P.r * 1.6, 1.5).toFixed(3)).join(';') + ']]';
 function tsProblems() {
   if (!$('tsOn').checked) return [];
   if (!$('stockOn').checked) return ['Two-sided board: turn on the stock (Setup → Stock). The pins go into the blank around the board.'];
@@ -15251,12 +15258,13 @@ function tsProblems() {
   // one thing to do, with the number, and Fix to get there
   const stk = P && P.ab ? 'stockH' : 'stockW', axis = P && P.ab ? 'height' : 'width';
   if (P && P.onBoard) {
-    const at = '[[at:' + P.pts.map(q => q[0].toFixed(3) + ',' + q[1].toFixed(3) + ',' + P.r).join(';') + ']]';
+    const at = pinAt(P, P.onBoardPts);
     if (P.need <= P.room) out.push('Two-sided board: a pin hole is on the board or its cutout path. Make the distance between the pins at least ' + P.need + ' mm (now ' + fmt(P.sp) + ' mm).[[fix:tsSpace]]' + at);
     else out.push('Two-sided board: a pin hole is on the board or its cutout path. The pins need at least ' + P.need + ' mm between them, but the stock has room for only ' + Math.max(0, P.room) + ' mm along the pink line: make the stock ' + axis + ' bigger by ' + Math.ceil(P.need - P.room) + ' mm.[[fix:' + stk + ']]');
   } else if (P && !P.fits) {
-    if (P.room >= P.need) out.push('Two-sided board: the pin holes do not fit on the stock. Make the distance between the pins at most ' + P.room + ' mm (now ' + fmt(P.sp) + ' mm).[[fix:tsSpace]]');
-    else out.push('Two-sided board: the pin holes do not fit on the stock. Make the stock ' + axis + ' bigger by ' + Math.ceil(P.need - P.room) + ' mm.[[fix:' + stk + ']]');
+    const at = pinAt(P, P.offStock), one = P.offStock.length === 1 ? 'a pin hole does' : 'the pin holes do';
+    if (P.room >= P.need) out.push('Two-sided board: ' + one + ' not fit on the stock. Make the distance between the pins at most ' + P.room + ' mm (now ' + fmt(P.sp) + ' mm).[[fix:tsSpace]]' + at);
+    else out.push('Two-sided board: ' + one + ' not fit on the stock. Make the stock ' + axis + ' bigger by ' + Math.ceil(P.need - P.room) + ' mm.[[fix:' + stk + ']]' + at);
   }
   return out;
 }
@@ -16428,7 +16436,7 @@ function sideSwitch(k) {
 window.pcbcamPinSide = (k) => { const R = sideOut && sideOut[k]; if (!R) return null; const j0 = job; job = R.job; const e0 = editSide; editSide = k; const P = pinsPos(); editSide = e0; job = j0; return P && P.pts; };
 window.pcbcamProbe = () => ({ tabs: job && job.tabs ? job.tabs.length : 0, avoid: preHoles(job), live: liveGrid ? { n: liveGrid.pts.length, sk: (liveGrid.skipped || []).length, x0: liveGrid.x0, y0: liveGrid.y0, dx: liveGrid.dx, dy: liveGrid.dy } : null, grid: grid ? { n: grid.pts.length, sk: (grid.skipped || []).length } : null }); // for tests
 window.pcbcamScr = (x, y) => [view.tx + x * view.s, view.ty - y * view.s]; // for tests
-window.pcbcamPins = () => { const G = pinGizmo(), P = pinsPos(); return P ? { pts: P.pts, sp: P.sp, sx: G ? G.sx : null, sy: G ? G.sy : null } : null; }; // for tests
+window.pcbcamPins = () => { const G = pinGizmo(), P = pinsPos(); return P ? { pts: P.pts, sp: P.sp, fits: P.fits, offStock: P.offStock, sx: G ? G.sx : null, sy: G ? G.sy : null } : null; }; // for tests
 window.pcbcamSides = () => ({ all: outputs, merged: sideOut && sideOut.merged, editSide, side, simSide, keys: drillKeys(), skip: drillSkip, outs: outputs.map(o => (o.side || 0) + ':' + o.file), stale, sides, cooked: !!sideOut }); // for tests
 const sidesSig = () => JSON.stringify([sides.s1, sides.s2, files.map(f => f.name + '|' + f.role + '|' + (f.text ? f.text.length : 0))]);
 function dimsText() { $('dims').hidden = !job; if (job) $('dims').textContent = job.bbox.w.toFixed(2) + ' × ' + job.bbox.h.toFixed(2) + ' mm' + (job.stock ? ' on ' + job.stock.w + ' × ' + job.stock.h + ' mm stock' : '') + (twoSidedOn() ? ' · Side ' + editSide + (side === 'bottom' ? ', back (mirrored)' : ', front') : side === 'bottom' ? ' · mirrored' : ''); }
