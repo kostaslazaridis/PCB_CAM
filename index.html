@@ -9910,17 +9910,19 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     }
     // two-sided pin holes (Side 1): a line of the drill map like any hole size, drills only. Where they are comes
     // later (from the stock and the board), so their drill group only counts them: { pins: 2 }
-    let pinTarget = null;
+    let pinTarget = null, pinMillD = 0;
     if (o.pinHole && o.pinHole.d > 0) {
       const d = +o.pinHole.d, key = 'pins', ch = ovr[key];
       let auto = autoFor(d); if (typeof auto !== 'number') auto = bits.length ? (bits.find(b => b >= d - 0.005) ?? bits[bits.length - 1]) : d;
       let target = auto;
       if (ch === 'skip') target = 'skip';
+      else if (typeof ch === 'string' && ch.startsWith('em:') && mills.some(m => 'em:' + m.id === ch && m.dia < d - 0.02)) target = ch; // an end mill: a helix, like other holes
       else if (ch !== undefined && ch !== 'auto' && !isNaN(parseFloat(ch))) target = parseFloat(ch);
       mapping[key] = target; note(key, d, false, auto, target, false, null); note(key, d, false, auto, target, false, null);
       mapInfo[key].pin = true;
       pinTarget = target;
       if (typeof target === 'number') (groups[target] = groups[target] || { bit: target, holes: [], slots: [] }).pins = 2;
+      else if (typeof target === 'string' && target.startsWith('em:')) { const m = mills.find(q => 'em:' + q.id === target); (slotGroups[m.id] = slotGroups[m.id] || { mill: m, slots: [] }).pins = 2; pinMillD = d; }
     }
     // holes and slots that will not come out at their size: say by how much
     for (const mi of Object.values(mapInfo)) {
@@ -9950,7 +9952,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         return { open: false, pts: orient(pts, false) };
       });
     };
-    const slotOps = Object.values(slotGroups).sort((a, b) => a.mill.dia - b.mill.dia).map(g => ({ mill: g.mill, slots: g.slots.map(sl => Object.assign({}, sl, { paths: slotPaths(sl, g.mill.dia, +g.mill.overlap >= 0 && g.mill.overlap !== '' ? g.mill.overlap / 100 : undefined) })) }));
+    const slotOps = Object.values(slotGroups).sort((a, b) => a.mill.dia - b.mill.dia).map(g => ({ mill: g.mill, pins: g.pins || 0, slots: g.slots.map(sl => Object.assign({}, sl, { paths: slotPaths(sl, g.mill.dia, +g.mill.overlap >= 0 && g.mill.overlap !== '' ? g.mill.overlap / 100 : undefined) })) }));
+    // pin holes milled with an end mill: the paths of one hole round 0,0 (moved onto each pin later, when the pins are placed)
+    let pinMill = null;
+    if (pinMillD) { const g = slotGroups[pinTarget.slice(3)]; pinMill = { id: g.mill.id, d: pinMillD, paths: slotPaths({ a: [0, 0], b: [0, 0], d: pinMillD, hole: true }, g.mill.dia, +g.mill.overlap >= 0 && g.mill.overlap !== '' ? g.mill.overlap / 100 : undefined) }; }
     const millCircles = milled.map(h => {
       const r = (h.d - o.cutTool) / 2;
       const c = tf([h.x, h.y]);
@@ -10080,7 +10085,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       copper: copperT, board: boardPaths,
       // a panel: only its boards (not the frame); what the probe grid covers
       boardArea: outline && outline.isoRegion && outline.isoRegion !== outline.boardRegion ? outline.isoRegion.map(p => tfPath(fromCl(p))) : null,
-      iso, maskOp, maskTask, drillGroups, pinTarget, slotOps, millCircles, cutLoops, cutPockets, cutRings, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
+      iso, maskOp, maskTask, drillGroups, pinTarget, pinMill, slotOps, millCircles, cutLoops, cutPockets, cutRings, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
     };
   }
 
@@ -11123,10 +11128,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     if (+m.clearZ > 0) o = Object.assign({}, o, { travelZ: +m.clearZ }); // this end mill's clearance height
     if (String(m.climb) === '0' || m.climb === false) grp = Object.assign({}, grp, { slots: grp.slots.map(sl => Object.assign({}, sl, { paths: sl.paths.map(q => q.open ? q : Object.assign({}, q, { pts: q.pts.slice().reverse() })) })) }); // conventional
     const S = { z: +m.slowZ || 0, f: +m.slowFeed || 0 };
-    const depth = Math.max(0.05, o.boardThick + (m.extra !== undefined && m.extra !== '' && isFinite(+m.extra) ? +m.extra : o.cutExtra));
-    const pitchSteps = Math.max(1, Math.ceil(depth / (m.step || o.cutStep || 0.4) - 1e-9));
+    const depth0 = Math.max(0.05, o.boardThick + (m.extra !== undefined && m.extra !== '' && isFinite(+m.extra) ? +m.extra : o.cutExtra)), depth = depth0;
+    const stepsFor = (dp) => Math.max(1, Math.ceil(dp / (m.step || o.cutStep || 0.4) - 1e-9));
     const tanA = m.hmode === 'angle' && +m.angle > 0 ? Math.tan(Math.min(45, +m.angle) * Math.PI / 180) : 0;
-    let maxSteps = 0;
+    let maxSteps = 0, pinSteps = 0;
     const L = header('Slots with an end mill', m.toolNo, 'end mill ' + m.dia + ' mm', m.rpm || o.cutRpm, o);
     let time = 0;
     const lin = (p, f) => 'G1 X' + f4(p[0]) + ' Y' + f4(p[1]) + (f ? ' F' + f4(f) : '');
@@ -11136,13 +11141,14 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     for (const sl of order) {
       const paths = sl.paths, first = paths[0];
       const start = first.pts[0];
+      const depth = sl.depth > 0 ? sl.depth : depth0, pitchSteps = stepsFor(depth); // a pin hole: its own depth, into the base
       // helix by angle: each lap (or each ramp along a short slot) drops its length × tan(angle)
       let steps = pitchSteps;
       if (tanA) {
         const len = first.open ? Math.hypot(first.pts[1][0] - first.pts[0][0], first.pts[1][1] - first.pts[0][1]) : plen(first.pts.concat([first.pts[0]]));
         if (!first.open || len >= m.dia) steps = Math.max(1, Math.ceil(depth / Math.max(1e-4, len * tanA) - 1e-9));
       }
-      maxSteps = Math.max(maxSteps, steps);
+      if (sl.pin) pinSteps = Math.max(pinSteps, steps); else maxSteps = Math.max(maxSteps, steps); // the pin holes: their own count
       L.push(G0z(o, o.travelZ), G0xy(o, start[0], start[1]), ...plungeTo(o, 0, P, S));
       time += plungeTime(o, 0, P, S);
       let z = 0, at = start;
@@ -11172,8 +11178,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       L.push(G0z(o, o.travelZ));
     }
     L.push(...footer(o));
-    const holes = grp.slots.filter(s => s.hole).length;
-    return { text: L.join('\n') + '\n', time, count: grp.slots.length - holes, holes, depth, steps: maxSteps };
+    const pins = grp.slots.filter(s => s.pin).length, holes = grp.slots.filter(s => s.hole && !s.pin).length;
+    return { text: L.join('\n') + '\n', time, count: grp.slots.length - holes - pins, holes, pins, depth, pinDepth: pins ? grp.slots.find(s => s.pin).depth : 0, pinSteps, steps: maxSteps };
   }
 
   function gcodeCut(job, o) {
@@ -15319,8 +15325,9 @@ function tsProblems() {
   if (!$('stockOn').checked) return ['Two-sided board: turn on the stock (Setup → Stock). The pins go into the blank around the board.'];
   const out = [], P = pinsPos(), cutD = $('doCutout').checked ? parseFloat($('cutTool').value) || 0 : 0;
   if (job && job.pinTarget === 'skip') out.push('Two-sided board: the pin holes are set to “Skip these” in the drill map. Pick a drill for them.[[fix:map:pins]]');
-  else if (job && editSide !== 2 && !pinTool()) out.push('Two-sided board: add a drill for the pins in Tools → Drills (for example Ø' + fmt(pinD()) + ' mm), then pick it for the pin holes in the drill map.');
-  else if (job && editSide !== 2 && drillSkip['d' + job.pinTarget]) out.push('Two-sided board: the Ø' + fmt(job.pinTarget) + ' mm drill is switched off in Drilling, so the pin holes are not drilled. Switch it on.');
+  else if (job && editSide !== 2 && typeof job.pinTarget === 'string' && job.pinTarget.startsWith('em:') && drillSkip['s' + job.pinTarget.slice(3)]) out.push('Two-sided board: the end mill for the pin holes is switched off in Drilling, so the pin holes are not made. Switch it on.');
+  else if (job && editSide !== 2 && typeof job.pinTarget === 'number' && !pinTool()) out.push('Two-sided board: add a drill for the pins in Tools → Drills (for example Ø' + fmt(pinD()) + ' mm), then pick it for the pin holes in the drill map.');
+  else if (job && editSide !== 2 && typeof job.pinTarget === 'number' && drillSkip['d' + job.pinTarget]) out.push('Two-sided board: the Ø' + fmt(job.pinTarget) + ' mm drill is switched off in Drilling, so the pin holes are not drilled. Switch it on.');
   // one thing to do, with the number, and Fix to get there
   const stk = P && P.ab ? 'stockH' : 'stockW', axis = P && P.ab ? 'height' : 'width';
   // short: what is wrong and where (Show), and the setting that fixes it (Fix)
@@ -15688,6 +15695,8 @@ function renderDrillLib(force) {
   try { accDots(); } catch (e) {}
 }
 // end mills that cut slots: their own speeds and helix pitch for this job
+// two-sided pin holes milled with an end mill: how deep into the base under the board
+const pinBelow = (t) => { const v = (pinOv[t.id] || {}).below; return v !== undefined && isFinite(+v) ? +v : 3; };
 function slotCards(J) {
   const o = opts();
   return (J.slotOps || []).map(g => {
@@ -15697,13 +15706,14 @@ function slotCards(J) {
     const f = (k) => { const d = SLOT_KEYS.find(x => x[0] === k); return '<label>' + d[1] + '<input type="number" step="' + d[2] + '" min="0" data-sid="' + id + '" data-sk="' + k + '" value="' + val(k) + '"></label>'; };
     const hin = (k, neg) => { const d = SLOT_KEYS.find(x => x[0] === k), v = val(k); return '<input type="number" step="' + d[2] + '"' + (neg ? ' max="0" data-negv' : ' min="0"') + ' data-sid="' + id + '" data-sk="' + k + '" value="' + (v === '' || v === undefined ? '' : neg ? -Math.abs(v) : v) + '"' + (k === 'clearZ' ? ' placeholder="' + travelZ() + '"' : '') + '>'; };
     const ang = val('hmode') === 'angle';
-    return '<div class="lt dcard" data-card="slot' + id + '" style="--tc:' + TOOL_TINT.flat + '"><div class="lth">' + skipBox('s' + t.id) + toolIcon('flat', 30) + '<b>T' + t.toolNo + '</b><span>End mill Ø' + fmt(t.dia) + ' mm · ' + holesSlots(g.slots.filter(s => s.hole).length, g.slots.filter(s => !s.hole).length) + '</span>' +
+    return '<div class="lt dcard" data-card="slot' + id + '" style="--tc:' + TOOL_TINT.flat + '"><div class="lth">' + skipBox('s' + t.id) + toolIcon('flat', 30) + '<b>T' + t.toolNo + '</b><span>End mill Ø' + fmt(t.dia) + ' mm · ' + [g.slots.length ? holesSlots(g.slots.filter(s => s.hole).length, g.slots.filter(s => !s.hole).length) : '', g.pins ? '2 pin holes (two-sided)' : ''].filter(Boolean).join(' · ') + '</span>' +
       (Object.keys(ov).length ? '<button type="button" data-sreset="' + id + '" title="Back to the values in Tools">Reset</button>' : '') + '</div>' +
       ttabs('slot' + t.id, '<div class="grid">' + f('rpm') + f('feed') + f('slotFeed') + f('overlap') + f('plunge') + f('slowFeed') + dirSel('data-sid="' + id + '" data-sk="climb"', String(val('climb')) !== '0') + adaptHtml('slot:' + t.id, t.id) +
         '<label class="hov">Helix by<select data-sid="' + id + '" data-sk="hmode"><option value="pitch"' + (ang ? '' : ' selected') + '>Pitch</option><option value="angle"' + (ang ? ' selected' : '') + '>Ramp angle</option></select>' + HELIX_POP + '</label>' +
         (ang ? f('angle') : f('step')) + '</div><p class="note" style="margin:6px 0 0">Each lap round the slot or hole goes one ' + (ang ? 'ramp' : 'pitch') + ' deeper (a helix).' + (t.id === $('cutLib').value ? ' Starts from the Board cutout values: it is the same end mill.' : '') + '</p>',
         hrow('clear', 'Clearance height', 'top', hin('clearZ'), H_NOTE.clear) + hrow('retract', 'Retract height', 'top', hin('slowZ'), H_NOTE.retract) +
-        hrow('bottom', 'Bottom height', fromSel('data-sid="' + id + '" data-sk="bfrom"', val('bfrom')), '<input type="number" step="0.05" data-sid="' + id + '" data-sk="extra" value="' + offOf(thick() + +val('extra'), val('bfrom')) + '">', 'Through the board: past the PCB bottom (thickness in Stock).')) + '</div>';
+        hrow('bottom', 'Bottom height', fromSel('data-sid="' + id + '" data-sk="bfrom"', val('bfrom')), '<input type="number" step="0.05" data-sid="' + id + '" data-sk="extra" value="' + offOf(thick() + +val('extra'), val('bfrom')) + '">', 'Through the board: past the PCB bottom (thickness in Stock).')) +
+      (g.pins ? '<div class="grid" style="margin-top:8px"><label class="full">Pin holes (two-sided): into the base below the board (mm)<input type="number" step="0.1" min="0" data-pinbelow="' + id + '" value="' + fmt(pinBelow(t)) + '"></label></div>' : '') + '</div>';
   }).join('');
 }
 // the end mill that mills the holes too big for your drills (in the Board cutout file)
@@ -17869,12 +17879,22 @@ async function run(refit, preview, isoOnly) {
       const lastIso = isoLibs[isoLibs.length - 1], firstIso = isoLibs[0];
       const holesFirst = false; // always: isolation first, then the drilling and the mask removal in the order of its Settings
       const doSlots = async (groups) => {
-        for (const grp of groups) { if (drillSkip['s' + grp.mill.id]) continue; const m = grp.mill, g = await adaptG(PCBCAM.gcodeSlots(grp, o), adaptP('slot:' + m.id, m.id, { type: 'flat', d: m.dia }, m.feed, m.slotFeed, (+m.overlap >= 0 && m.overlap !== '' ? m.overlap : 50) / 100)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + ext, title: (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); }
+        for (let grp of groups) { if (drillSkip['s' + grp.mill.id]) continue;
+          if (grp.pins && pinsE && !pinsDone) { pinsDone = true; grp = Object.assign({}, grp, { slots: grp.slots.concat(pinsE.slots) }); }
+          if (!grp.slots.length) continue;
+          const m = grp.mill, g = await adaptG(PCBCAM.gcodeSlots(grp, o), adaptP('slot:' + m.id, m.id, { type: 'flat', d: m.dia }, m.feed, m.slotFeed, (+m.overlap >= 0 && m.overlap !== '' ? m.overlap : 50) / 100)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (!g.holes && !g.count && g.pins ? '_pins_' : g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + (g.pins && (g.holes || g.count) ? '_pins' : '') + ext, title: (!g.holes && !g.count && g.pins ? 'Pin holes (two-sided)' : (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + (g.pins ? ' + pin holes' : '')) + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + (g.holes || g.count ? holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep' + (g.pins ? ' · then ' : '') : '') + (g.pins ? '2 pin holes, helix, ' + g.pinDepth.toFixed(2) + ' mm deep (' + fmt(+(g.pinDepth - (o.boardThick || 1.6)).toFixed(2)) + ' mm into the base)' : ''), time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); }
       };
       // the drill files, smallest drill first. Two-sided, Side 1: the pin holes are a line of the drill map; with the
       // drill picked there they go into that drill's file, after its holes (their own speeds and depth, into the base),
       // or in a file of their own when that drill has no other holes. Drilling off: still drilled, in a file of their own
       const pinsD = twoS && !backSide && typeof job.pinTarget === 'number' ? pinsDrill(o) : null;
+      // … or milled with an end mill (a helix), in that end mill's file: the paths of one hole moved onto each pin
+      const pinsE = (() => {
+        if (!(twoS && !backSide && job.pinMill && typeof job.pinTarget === 'string')) return null;
+        const P = pinsPos(); if (!P) return null;
+        const t = libGet(job.pinMill.id), depth = (o.boardThick || 1.6) + (t ? pinBelow(t) : 3);
+        return { slots: P.pts.map(c => ({ a: c, b: c.slice(), d: job.pinMill.d, hole: true, pin: true, depth, paths: job.pinMill.paths.map(q => Object.assign({}, q, { pts: q.pts.map(p => [p[0] + c[0], p[1] + c[1]]) })) })) };
+      })();
       let pinsDone = false;
       const pinsOwn = () => { if (pinsDone || !pinsD) return; pinsDone = true; const pf = pinsFile(o, base + sfx + '_' + n + '_pins' + ext); if (pf) outs.push(Object.assign({ n: n++ }, pf)); };
       const drillFiles = () => {
@@ -17890,7 +17910,11 @@ async function run(refit, preview, isoOnly) {
         });
       };
       const doHoles = async () => {
-        if (isoOnly || !$('drillOn').checked) { if (pinsD && !drillSkip['d' + job.pinTarget]) pinsOwn(); return; } // Drilling switched off on this side: the pins still
+        if (isoOnly || !$('drillOn').checked) { // Drilling switched off on this side: the pins still
+          if (pinsD && !drillSkip['d' + job.pinTarget]) pinsOwn();
+          else if (pinsE) await doSlots((job.slotOps || []).filter(g => g.mill.id === job.pinMill.id).map(g => Object.assign({}, g, { slots: [] })));
+          return;
+        }
         await tick(P0 + PS * 0.5, 'Writing G-code: drilling and slots…');
         const cutId = $('cutLib').value;
         if (holesFirst) { // … other slots, holes, the slots of the first isolation tool → isolation
@@ -18107,10 +18131,13 @@ function renderMap() {
     if (m.pin) { // two-sided pin holes: a drill, or none
       let po = '<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>Automatic: Ø' + m.auto + ' drill</option>';
       for (const bt of bits) po += '<option value="' + bt + '"' + (String(cur) === String(bt) ? ' selected' : '') + '>Drill Ø' + bt + ' mm' + (bt < m.d - 0.05 ? ' (smaller)' : bt > m.d + 0.05 ? ' (bigger)' : '') + '</option>';
+      // an end mill smaller than the hole: a helix, in that end mill's file (Side 1, before turning the board over)
+      lib.filter(t => t.type === 'flat' && t.dia > 0 && t.dia < m.d - 0.02).sort((p, q) => p.dia - q.dia)
+        .forEach(t => { po += '<option value="em:' + esc(t.id) + '"' + (cur === 'em:' + t.id ? ' selected' : '') + '>End mill Ø' + fmt(t.dia) + ' mm' + (t.toolNo ? ' (T' + t.toolNo + ')' : '') + ', helix</option>'; });
       po += '<option value="skip"' + (cur === 'skip' ? ' selected' : '') + '>Skip these</option>';
-      const tg = cur === 'auto' ? m.auto : cur, made = tg === 'skip' ? null : parseFloat(tg), diff = made === null ? 0 : made - m.d;
+      const tg = cur === 'auto' ? m.auto : cur, made = tg === 'skip' || String(tg).startsWith('em:') ? null : parseFloat(tg), diff = made === null ? 0 : made - m.d;
       const size = Math.abs(diff) > 0.005 ? '<div class="msize">' + (diff > 0 ? 'Oversize' : 'Undersize') + ' pin holes: Ø' + fmt(+made.toFixed(3)) + ' mm (' + (diff > 0 ? '+' : '−') + fmt(+Math.abs(diff).toFixed(3)) + ')</div>' : '';
-      return '<tr class="mk-' + (tg === 'skip' ? 'skip' : 'drill') + '"><td><span class="mtag">pin</span>Ø' + esc(+m.d.toFixed(3)) + ' mm<div class="msize" style="color:var(--mut)">two-sided pins, into the base</div></td><td>' + m.count + '</td><td><select data-key="pins" aria-label="Drill for the two-sided pin holes">' + po + '</select>' + size + '</td></tr>';
+      return '<tr class="mk-' + (tg === 'skip' ? 'skip' : String(tg).startsWith('em:') ? 'mill' : 'drill') + '"><td><span class="mtag">pin</span>Ø' + esc(+m.d.toFixed(3)) + ' mm<div class="msize" style="color:var(--mut)">two-sided pins, into the base</div></td><td>' + m.count + '</td><td><select data-key="pins" aria-label="Drill for the two-sided pin holes">' + po + '</select>' + size + '</td></tr>';
     }
     const em = (v) => { const t = libGet(String(v).slice(3)); return t ? 'end mill Ø' + t.dia + ' mm' + (t.toolNo ? ' (T' + t.toolNo + ')' : '') : 'end mill'; };
     const autoTxt = m.auto === 'mill' ? 'end mill (helix)' : m.auto === 'none' ? 'no end mill fits, left out' : String(m.auto).startsWith('em:') ? em(m.auto) + (m.slot ? '' : ', helix') : 'Ø' + m.auto + ' drill';
@@ -19148,6 +19175,7 @@ $('movePins').addEventListener('click', () => { pinArrows = !pinArrows; if (pinA
 $('spacePins').addEventListener('click', () => { pinSpace = !pinSpace; if (pinSpace) pinArrows = false; pinModes(); });
 $('drillLib').addEventListener('input', e => { const el = e.target; if (!el.dataset.pid) return; if (drillCardInput(el, PCARD, pinOv) && (el.type === 'checkbox' || el.tagName === 'SELECT')) setTimeout(() => renderDrillLib(true), 0); });
 $('drillLib').addEventListener('change', e => { if (e.target.dataset.pid) { save(); recompute(); } });
+$('drillLib').addEventListener('change', e => { const el = e.target; if (!el.dataset.pinbelow) return; const v = parseFloat(el.value); const ov = pinOv[el.dataset.pinbelow] || (pinOv[el.dataset.pinbelow] = {}); if (isFinite(v) && v >= 0) ov.below = v; else delete ov.below; save(); recompute(); });
 $('drillLib').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (!b) return; delete pinOv[b.dataset.preset]; renderDrillLib(true); save(); recompute(); });
 $('sideBar').addEventListener('click', e => { if (faceDragged) { faceDragged = false; return; } const b = e.target.closest('[data-es]'); if (b) { sideSwitch(+b.dataset.es); tsUpdate(); } });
 // Front / Back: which face is milled first. Side 1 and Side 2 keep their own Setup (pins and drilling first, cutout last)
