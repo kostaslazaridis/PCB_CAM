@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PCB CAM</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2300a86b%22/%3E%3Csvg x=%225%22 y=%225%22 width=%2254%22 height=%2254%22 viewBox=%22115 88 1024 1024%22 fill=%22%23fff%22%3E%3Cpath d=%22M492 100H714Q748 100 748 134V252Q748 280 720 280H695C640 334 507 376 481 469Q441 354 520 280H484Q456 280 456 252V136Q456 100 492 100Z%22/%3E %3Cpath d=%22M716 304C663 437 427 426 477 645L530 608L549 643L615 596L645 630L664 593L692 611Q710 541 708 493C677 547 568 567 505 609C568 500 772 507 716 304Z%22/%3E %3Cpath d=%22M495 846Q477 768 535 682L552 701L607 663L628 696L683 661L695 696L726 681V710C623 760 530 770 495 846ZM716 734C661 813 474 824 495 930Q500 951 521 991C553 905 732 925 716 734ZM532 1014C562 973 623 973 669 913C653 975 595 1021 563 1060H554Z%22/%3E %3Cpath d=%22M746 577L787 532M773 626L830 613%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2225%22 stroke-linecap=%22round%22/%3E %3Cpath fill-rule=%22evenodd%22 d=%22M197 1027H512L537 1071Q556 1093 580 1072L625 1027H681L881 830A91 91 0 1 1 924 886L704 1100H197ZM1008 806a39 39 0 1 0-78 0a39 39 0 1 0 78 0Z%22/%3E%3C/svg%3E%3C/svg%3E">
+<link rel="icon" id="favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2300a86b%22/%3E%3Csvg x=%225%22 y=%225%22 width=%2254%22 height=%2254%22 viewBox=%22115 88 1024 1024%22 fill=%22%23fff%22%3E%3Cpath d=%22M492 100H714Q748 100 748 134V252Q748 280 720 280H695C640 334 507 376 481 469Q441 354 520 280H484Q456 280 456 252V136Q456 100 492 100Z%22/%3E %3Cpath d=%22M716 304C663 437 427 426 477 645L530 608L549 643L615 596L645 630L664 593L692 611Q710 541 708 493C677 547 568 567 505 609C568 500 772 507 716 304Z%22/%3E %3Cpath d=%22M495 846Q477 768 535 682L552 701L607 663L628 696L683 661L695 696L726 681V710C623 760 530 770 495 846ZM716 734C661 813 474 824 495 930Q500 951 521 991C553 905 732 925 716 734ZM532 1014C562 973 623 973 669 913C653 975 595 1021 563 1060H554Z%22/%3E %3Cpath d=%22M746 577L787 532M773 626L830 613%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2225%22 stroke-linecap=%22round%22/%3E %3Cpath fill-rule=%22evenodd%22 d=%22M197 1027H512L537 1071Q556 1093 580 1072L625 1027H681L881 830A91 91 0 1 1 924 886L704 1100H197ZM1008 806a39 39 0 1 0-78 0a39 39 0 1 0 78 0Z%22/%3E%3C/svg%3E%3C/svg%3E">
 <meta name="claude:search" content="A browser tool that turns KiCad Gerber and Excellon drill files into G-code for milling printed circuit boards on a desktop CNC: Pocket NC, LinuxCNC, GRBL or Marlin machines, with autoleveling from a probed height map and multi-tool isolation: end mills clear wide areas and a V-bit finishes the copper edges. Drilling cycles like Fusion (dwell, peck, chip breaking) and helical hole milling. A Stock section places the board on a copper-clad blank, with the zero on the stock if wanted, and shows the tabs that hold it. A Panelize tab places several boards on one panel with mouse bites or V-cut and a frame, and sends it to Setup. Solder mask removal clears the pads after coating. A Board 3D tab shows the finished board from its Gerbers with solder mask, silkscreen, pad finish and holes, each layer switchable. A Simulate tab plays the toolpath in 3D like a CAM simulator: the cutter moves over the board with play, scrub and G-code line view. You load the copper, outline and drill files, set tool, depth and feed values, preview the isolation paths over the board and save the G-code files. It works like FlatCAM: isolation routing, drilling and board cutout, in Greek.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--em);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>try{const l=JSON.parse(localStorage.getItem('pcbcam-look')||'{}'),r=document.documentElement;if(l.theme==='light'||l.theme==='dark')r.dataset.theme=l.theme;if(/^(blue|violet|graphite)$/.test(l.palette))r.dataset.palette=l.palette;}catch(e){}</script>
+<script>try{const l=JSON.parse(localStorage.getItem('pcbcam-look')||'{}'),r=document.documentElement;if(l.theme==='light'||l.theme==='dark')r.dataset.theme=l.theme;const pal=/^(green|blue|violet|graphite)$/.test(l.palette)?l.palette:'graphite';if(pal!=='green')r.dataset.palette=pal;const ic=document.getElementById('favicon');if(ic)ic.href=ic.href.replace('%2300a86b','%23'+{green:'00a86b',blue:'2f6fde',violet:'7c4ddb',graphite:'4f6475'}[pal]);}catch(e){}</script>
 </head>
 <body data-tab="setup">
 
@@ -258,8 +258,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label class="full">Middle of the pins<select id="tsCenter"><option value="pcb">PCB center</option><option value="stock">Stock center</option><option value="drag">Drag and drop</option></select></label>
       <label>Pins<select id="tsPins"><option value="ab">Parallel to Y</option><option value="lr">Parallel to X</option></select></label>
       <label>Between the pins (mm)<input id="tsSpace" type="number" step="1" min="1" value=""></label><input id="tsFirst" type="hidden" value="top"><input id="tsPX" type="hidden" value="0"><input id="tsPY" type="hidden" value="0">
-      <label class="full">Pin drill<select id="tsDrill"></select></label>
-      <div class="full" id="pinCard"></div>
+      <label class="hov">Pin hole Ø (mm)<input id="tsPinD" type="number" step="0.05" min="0.1" value="3"><span class="hovpop" role="tooltip"><span class="hovtxt">The size of the two pin holes. They show up in Drilling (the drill map) as a line of their own: pick the drill there, like for the other holes.</span></span></label>
       <p class="note full" id="tsNote" style="margin:0"></p>
     </div>
   </details>
@@ -273,7 +272,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <p class="note" id="spacingNote" style="margin:0;align-self:end;padding-bottom:12px"></p>
       <div class="full isoset" id="alSetRow"><button type="button" class="btn" id="alSetBtn" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm7.2 4.6-.1-2.2 1.7-1.4-1.8-3.1-2.1.7-1.8-1-.4-2.2H9.1l-.5 2.2-1.8 1-2.1-.7-1.8 3.1 1.7 1.4v2.2l-1.7 1.4 1.8 3.1 2.1-.7 1.8 1 .5 2.2h3.6l.4-2.2 1.8-1 2.1.7 1.8-3.1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Settings</button><span class="note" id="alSetSum"></span></div>
       <dialog id="alSetDlg" class="setdlg" aria-labelledby="alSetTitle"><div class="dlghead"><b id="alSetTitle">Probing settings</b><button type="button" class="dlgx" data-close aria-label="Close">×</button></div><div class="grid">
-      <label class="full" id="lAlMode">How<select id="alMode"><option value="inline">Inside the isolation file (one file, LinuxCNC)</option><option value="paste">Separate probe file, then paste the results here</option></select></label>
+      <label class="full" id="lAlMode">How<select id="alMode"><option value="inline">Probe file, heights kept on the machine (LinuxCNC)</option><option value="paste">Separate probe file, then paste the results here</option></select></label>
       <label>Probe feed (mm/min)<input id="probeFeed" type="number" step="5" value="50"></label>
       <label>Max probe depth (mm)<input id="probeDepth" type="number" step="0.5" value="1"></label>
       <label>Lift between points (mm)<input id="probeClear" type="number" step="0.5" value="1"></label>
@@ -9909,6 +9908,20 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         (slotGroups[m.id] = slotGroups[m.id] || { mill: m, slots: [] }).slots.push({ a: tf([sl.x1, sl.y1]), b: tf([sl.x2, sl.y2]), d: Math.max(sl.d, m.dia) });
       }
     }
+    // two-sided pin holes (Side 1): a line of the drill map like any hole size, drills only. Where they are comes
+    // later (from the stock and the board), so their drill group only counts them: { pins: 2 }
+    let pinTarget = null;
+    if (o.pinHole && o.pinHole.d > 0) {
+      const d = +o.pinHole.d, key = 'pins', ch = ovr[key];
+      let auto = autoFor(d); if (typeof auto !== 'number') auto = bits.length ? (bits.find(b => b >= d - 0.005) ?? bits[bits.length - 1]) : d;
+      let target = auto;
+      if (ch === 'skip') target = 'skip';
+      else if (ch !== undefined && ch !== 'auto' && !isNaN(parseFloat(ch))) target = parseFloat(ch);
+      mapping[key] = target; note(key, d, false, auto, target, false, null); note(key, d, false, auto, target, false, null);
+      mapInfo[key].pin = true;
+      pinTarget = target;
+      if (typeof target === 'number') (groups[target] = groups[target] || { bit: target, holes: [], slots: [] }).pins = 2;
+    }
     // holes and slots that will not come out at their size: say by how much
     for (const mi of Object.values(mapInfo)) {
       const tg = mi.target; let made = null, how = '';
@@ -9916,7 +9929,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       else if (typeof tg === 'string' && tg.startsWith('em:')) { const m = mills.find(q => 'em:' + q.id === tg); if (m && m.dia > mi.d + 0.005) { made = m.dia; how = 'the Ø' + m.dia + ' mm end mill is wider'; } }
       if (made === null || Math.abs(made - mi.d) <= 0.005) continue;
       const over = made > mi.d;
-      warnings.push((over ? 'Oversize ' : 'Undersize ') + (mi.slot ? 'slots' : 'holes') + ': Ø' + +mi.d.toFixed(3) + ' mm (' + mi.count + ') come out Ø' + +made.toFixed(3) + ' mm (' + (over ? '+' : '−') + +Math.abs(made - mi.d).toFixed(3) + ' mm).' + (!mi.chosen && !mi.exact ? ' No drill within 0.1 mm and no end mill that fits.' : '') + '[[fix:map:' + mi.key + ']]' + atTag(mi.pts));
+      warnings.push((over ? 'Oversize ' : 'Undersize ') + (mi.pin ? 'pin holes' : mi.slot ? 'slots' : 'holes') + ': Ø' + +mi.d.toFixed(3) + ' mm (' + mi.count + ') come out Ø' + +made.toFixed(3) + ' mm (' + (over ? '+' : '−') + +Math.abs(made - mi.d).toFixed(3) + ' mm).' + (!mi.chosen && !mi.exact ? ' No drill within 0.1 mm and no end mill that fits.' : '') + '[[fix:map:' + mi.key + ']]' + atTag(mi.pts));
     }
     const nm = Object.keys(noMill).filter(k => noMill[k] > 0);
     if (nm.length) warnings.push('No end mill in Tools is narrow enough for ' + nm.map(k => 'Ø' + +parseFloat(k).toFixed(3) + ' slots (' + noMill[k] + ')').join(', ') + '. Slots are never cut with a drill bit, so these are left out. Add a smaller end mill in Tools.' + atTag(nm.flatMap(k => (mapInfo[k] || {}).pts || [])));
@@ -10067,7 +10080,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       copper: copperT, board: boardPaths,
       // a panel: only its boards (not the frame); what the probe grid covers
       boardArea: outline && outline.isoRegion && outline.isoRegion !== outline.boardRegion ? outline.isoRegion.map(p => tfPath(fromCl(p))) : null,
-      iso, maskOp, maskTask, drillGroups, slotOps, millCircles, cutLoops, cutPockets, cutRings, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
+      iso, maskOp, maskTask, drillGroups, pinTarget, slotOps, millCircles, cutLoops, cutPockets, cutRings, mapping, mapInfo: Object.values(mapInfo).sort((p, q) => p.d - q.d || (p.slot ? 1 : -1)), warnings, errors,
     };
   }
 
@@ -10795,11 +10808,13 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
   }
   // toolNo: the cutter that probes (the first isolation cutter). Its length offset must be the one Z0 was set with,
   // so the file loads that tool, never T0 (which would drop the length offset and move Z0 by the whole tool length).
-  function gcodeProbe(grid, o, toolNo, toolDesc) {
+  // store: LinuxCNC keeps the heights in #1000… (#999 the reference point) for the files that follow, with no results to paste
+  function gcodeProbe(grid, o, toolNo, toolDesc, store) {
     const tn = toolNo > 0 ? toolNo : 0;
-    const L = header('Height map probing - ' + grid.nx + ' x ' + grid.ny + ' points', tn, (toolDesc ? toolDesc + ', ' : 'the isolation cutter, ') + 'used as a conductive probe', 0, Object.assign({}, o, { toolChange: o.toolChange && tn > 0 }), true);
+    const L = header('Height map probing - ' + grid.nx + ' x ' + grid.ny + ' points' + (store ? ' - heights kept in #1000-#' + (999 + grid.nx * grid.ny) + ' for the files after it' : ''), tn, (toolDesc ? toolDesc + ', ' : 'the isolation cutter, ') + 'used as a conductive probe', 0, Object.assign({}, o, { toolChange: o.toolChange && tn > 0 }), true);
     L.splice(3, 0, cm(o, 'Spindle stays OFF. Clip the probe wire to the board copper before running.'), cm(o, 'Before running: set X/Y zero as usual and Z0 roughly on the copper. Exact Z0 is set at the first probe point.'));
-    L.push(...probeSequence(grid, o, false));
+    if (store) L.splice(5, 0, cm(o, 'Run the isolation and mask removal files of this side after it, without restarting LinuxCNC: they read the heights from these parameters.'));
+    L.push(...probeSequence(grid, o, !!store));
     L.push(...footer(o).filter(l => l !== 'M5'));
     return { text: L.join('\n') + '\n', count: grid.pts.length };
   }
@@ -10861,8 +10876,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       // measured height map: only re-zero Z with this tool at the first grid point
       const p0 = level.grid.pts[0];
       L.push(cm(o, 'Setting Z0 with this tool at the first probe point. Spindle OFF, probe clip on the copper.'));
-      const h0 = level.H ? level.H[p0.iy * level.grid.nx + p0.ix] || 0 : 0;
-      L.push(G0z(o, o.probeClear + o.probeDepth), G0xy(o, p0.x, p0.y), 'G38.2 Z' + f4(-o.probeDepth) + ' F' + f4(o.probeFeed), (o.dialect === 'marlin' ? 'G92 Z' : 'G10 L20 P1 Z') + f4(h0), G0z(o, o.travelZ));
+      // heights kept on the machine (LinuxCNC): the height the probe file measured at that point
+      const k0 = p0.iy * level.grid.nx + p0.ix, h0 = level.inline ? '#' + (1000 + k0) : f4(level.H ? level.H[k0] || 0 : 0);
+      L.push(G0z(o, o.probeClear + o.probeDepth), G0xy(o, p0.x, p0.y), 'G38.2 Z' + f4(-o.probeDepth) + ' F' + f4(o.probeFeed), (o.dialect === 'marlin' ? 'G92 Z' : 'G10 L20 P1 Z') + h0, G0z(o, o.travelZ));
       L.push(...pause(o, 'Z0 set. Remove the probe clip, then continue'));
       L.push(...spindleOn(o.isoRpm, o));
     }
@@ -10986,7 +11002,22 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 
   // Drilling cycles: simple (G81), dwell (G82), peck with full retract (G83), chip breaking (G73).
   // Written as plain moves by default (works on GRBL/Marlin); LinuxCNC can get real canned cycles.
-  function gcodeDrill(group, o, toolNo) {
+  // more: [{ holes, o, label }] drilled with the same drill after the group, each with its own speeds and depth
+  // (the two-sided pin holes, which go into the base below the board)
+  function gcodeDrill(group, o, toolNo, more) {
+    const A = drillBody(group, o);
+    const L = header('Drilling ' + group.bit + ' mm', toolNo || o.drillToolNo, A.desc, o.drillRpm, o);
+    L.push(...A.L); let time = A.time, count = A.count;
+    for (const m of more || []) {
+      const B = drillBody({ bit: group.bit, holes: m.holes, slots: [] }, m.o);
+      L.push(cm(o, (m.label || 'More holes') + ': ' + B.desc));
+      if (m.o.drillRpm && m.o.drillRpm !== o.drillRpm) L.push(...spindleOn(m.o.drillRpm, m.o));
+      L.push(...B.L); time += B.time; count += B.count;
+    }
+    L.push(...footer(o));
+    return { text: L.join('\n') + '\n', time, count, depth: A.depth, moreDepth: (more || []).map(m => drillBody({ bit: group.bit, holes: [], slots: [] }, m.o).depth) };
+  }
+  function drillBody(group, o) {
     const bit = group.bit;
     const pa = Math.min(179, Math.max(60, +o.drillAngle || 118)); // the drill's point angle (Tools); 118° gives a point ~0.3 × D long
     const depth = o.drillDepth + (o.drillTip ? bit / 2 / Math.tan(pa / 2 * Math.PI / 180) : 0);
@@ -10995,7 +11026,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const Q = Math.max(0.05, o.drillPeck || 0.5), cr = Math.max(0.05, o.drillChip || 0.2), dw = Math.max(0, o.drillDwell || 0);
     const names = { simple: 'simple drilling', dwell: 'drilling with dwell', peck: 'peck drilling', chip: 'chip breaking' };
     const desc = 'drill ' + bit + ' mm, ' + names[cyc] + ', depth ' + f4(depth) + ' mm';
-    const L = header('Drilling ' + bit + ' mm', toolNo || o.drillToolNo, desc, o.drillRpm, o);
+    const L = [];
     const pts = orderPoints(group.holes, [0, 0]);
     const dwellLine = () => o.dialect === 'marlin' ? 'G4 S' + f4(dw) : 'G4 P' + f4(dw);
     const canned = !!(o.drillCanned && o.dialect === 'linuxcnc');
@@ -11038,8 +11069,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       L.push(G0z(o, o.travelZ), G0xy(o, sl[0][0], sl[0][1]), G0z(o, R), 'G1 Z' + f4(-depth) + ' F' + f4(F), 'G1 X' + f4(sl[1][0]) + ' Y' + f4(sl[1][1]) + ' F' + f4(F), G0z(o, o.travelZ));
       time += (R + depth) / F + Math.hypot(sl[1][0] - sl[0][0], sl[1][1] - sl[0][1]) / F;
     }
-    L.push(...footer(o));
-    return { text: L.join('\n') + '\n', time, count: pts.length + group.slots.length, depth };
+    return { L, desc, time, count: pts.length + group.slots.length, depth };
   }
 
   // Tab centres along a closed loop (distances from its first point). Placed by hand: o.tabPts, points from the
@@ -15126,7 +15156,7 @@ function holesBeforeIso(j, o) {
   const slotGs = j.slotOps || [], isoLibs = o.doIso ? (j.iso.ops || []).map(op => op.tool.lib) : [];
   const maskBetween = !!(o.maskOn && $('maskOrder').value === 'before' && j.maskOp && j.maskOp.loops && j.maskOp.loops.length);
   const lastIso = isoLibs[isoLibs.length - 1], firstIso = isoLibs[0];
-  return !maskBetween && !slotGs.some(g => g.mill.id === lastIso) && slotGs.some(g => g.mill.id === firstIso);
+  return false; // the holes never come before the isolation
 }
 function preHoles(j, o) {
   if (!j) return null;
@@ -15138,9 +15168,12 @@ function preHoles(j, o) {
 // "10 × 6 = 60", or "10 × 6 − 3 = 57" when points over holes already there are left out
 const gridCount = (g) => g.nx + ' × ' + g.ny + (g.skipped && g.skipped.length ? ' − ' + g.skipped.length : '') + ' = ' + g.pts.length;
 const pinsOff = () => [parseFloat($('tsPX').value) || 0, parseFloat($('tsPY').value) || 0];
+// two-sided pin holes: their size (Two-sided board), and the drill picked for them in the drill map (Drilling)
+const pinD = () => { const v = parseFloat(String($('tsPinD').value).replace(',', '.')); return v > 0 ? v : 3; };
+const pinTool = (j) => { j = j || job; const b = j && typeof j.pinTarget === 'number' ? j.pinTarget : null; return b === null ? null : lib.find(t => t.type === 'drill' && Math.abs(t.dia - b) < 1e-6) || null; };
 function pinsPos(j) {
   j = j || job; if (!j || !j.stock || !j.boardPos) return null;
-  const t = libGet($('tsDrill').value), d = t ? +t.dia : 3, r = d / 2, S = j.stock, B = j.boardPos, ab = $('tsPins').value !== 'lr';
+  const t = pinTool(j), d = t ? Math.max(+t.dia, pinD()) : pinD(), r = d / 2, S = j.stock, B = j.boardPos, ab = $('tsPins').value !== 'lr';
   // the middle of the pins: kept as Side 1 sees it; turned over, the offset across the line changes sign
   // PCB center: the board's middle (follows the board). Stock center: the stock's. Drag and drop: where you put it
   const mode = $('tsCenter').value, off = mode === 'drag' ? pinsOff() : [0, 0], s2 = editSide === 2 && twoSidedOn();
@@ -15171,17 +15204,25 @@ function pinsPos(j) {
   const m = r + ($('doCutout').checked || twoSidedOn() ? (parseFloat($('cutTool').value) || 0) : 0) + 0.5;
   const onB = (p) => p[0] > B.x0 - m && p[0] < B.x0 + B.w + m && p[1] > B.y0 - m && p[1] < B.y0 + B.h + m;
   const onBoardPts = pts.filter(onB), onBoard = onBoardPts.length > 0;
+  const onPcbPts = pts.filter(p => p[0] > B.x0 - r && p[0] < B.x0 + B.w + r && p[1] > B.y0 - r && p[1] < B.y0 + B.h + r); // the hole reaches the board itself
   // along the pink line: the distance that puts both pins past the board and its cutout path, and the most the stock allows
   const c0 = ab ? cy : cx, lo = ab ? B.y0 : B.x0, hi = ab ? B.y0 + B.h : B.x0 + B.w, s0 = ab ? S.y0 : S.x0, s1 = ab ? S.y0 + S.h : S.x0 + S.w;
   const need = Math.ceil(2 * Math.max(c0 - (lo - m), (hi + m) - c0) + 1e-9), room = Math.floor(2 * (Math.min(c0 - s0, s1 - c0) - r) + 1e-9);
-  return { pts, d, r, t, ab, sp, auto, fits, offStock, onBoard, onBoardPts, need, room, c: [cx, cy], line: ab ? { x: cx } : { y: cy } };
+  return { pts, d, r, t, ab, sp, auto, fits, offStock, onBoard, onBoardPts, onPcbPts, need, room, c: [cx, cy], line: ab ? { x: cx } : { y: cy } };
 }
 // the file that drills the two pin holes: through the board and into the base below
-function pinsFile(o, file) {
-  const P = pinsPos(); if (!P || !P.t || !P.fits) return null;
+// the two pin holes: through the board and into the base below. pinsDrill: the drill's settings for them
+function pinsDrill(o) {
+  const P = pinsPos(); if (!P || !P.t) return null; // drilled even when one is off the stock or on the board: the warning says so
   const dp = drillParamsT(P.t, pinOvVal), depth = +dp.depth || 0, into = depth - (o.boardThick || 1.6);
-  const g = PCBCAM.gcodeDrill({ bit: P.d, holes: P.pts, slots: [] }, Object.assign({}, o, { levelRef: null, travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: false, drillAngle: dp.angle, drillCanned: dp.canned }), dp.toolNo);
-  return { file, title: 'Pin holes (two-sided)', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + P.d + ' mm · 2 holes, ' + depth.toFixed(2) + ' mm deep' + (into > 0 ? ' (' + fmt(+into.toFixed(2)) + ' mm into the base)' : ''), time: g.time, text: g.text, toolSpec: { type: 'drill', d: P.d } };
+  const po = Object.assign({}, o, { levelRef: null, travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: false, drillAngle: dp.angle, drillCanned: dp.canned });
+  return { P, dp, o: po, depth, into, deep: depth.toFixed(2) + ' mm deep' + (into > 0 ? ' (' + fmt(+into.toFixed(2)) + ' mm into the base)' : '') };
+}
+// a file of their own, when no drill file of the board uses the same drill
+function pinsFile(o, file) {
+  const D = pinsDrill(o); if (!D) return null;
+  const b = +D.P.t.dia, g = PCBCAM.gcodeDrill({ bit: b, holes: D.P.pts, slots: [] }, D.o, D.dp.toolNo);
+  return { file, title: 'Pin holes (two-sided)', tool: (o.dialect === 'linuxcnc' ? 'T' + D.dp.toolNo + ' · ' : '') + 'drill Ø' + b + ' mm · 2 holes, ' + D.deep, time: g.time, text: g.text, toolSpec: { type: 'drill', d: b } };
 }
 // what to check and what comes next, in the section and above the files
 // a warning may end with [[fix:where]] (a Fix button: the setting to change) and [[at:x,y,r;…]] (where it is on the board)
@@ -15217,7 +15258,7 @@ function goFix(id) {
   else if (id.startsWith('op:')) { // the select in Setup that picks this tool for the operation
     const [, kind, tid] = id.split(':'), t = libGet(tid); if (!t) return; if (curTab !== 'setup') setTab('setup');
     const pick = (q) => [...document.querySelectorAll(q)].find(sl => sl.value === t.id || sl.value === 'em:' + t.id) || null;
-    el = kind === 'cut' ? $('cutLib') : kind === 'pins' ? $('tsDrill') : kind === 'mask' ? pick('select[data-m][data-k="lib"]') || $('maskLib') : kind === 'iso' ? pick('select[data-t][data-k="lib"]') : pick('#map select[data-key]');
+    el = kind === 'cut' ? $('cutLib') : kind === 'pins' ? [...$('map').querySelectorAll('select[data-key]')].find(s => s.dataset.key === 'pins') || $('tsPinD') : kind === 'mask' ? pick('select[data-m][data-k="lib"]') || $('maskLib') : kind === 'iso' ? pick('select[data-t][data-k="lib"]') : pick('#map select[data-key]');
     if (!el && kind === 'map') { // holes and slots on Automatic: the Drill mapping row that this tool makes
       const mi = (job && job.mapInfo || []).find(m => m.target === 'em:' + t.id || (t.type === 'drill' && Math.abs(+m.target - +t.dia) < 1e-6));
       if (mi) el = [...$('map').querySelectorAll('select[data-key]')].find(sl => sl.dataset.key === mi.key) || null;
@@ -15254,17 +15295,19 @@ function tsProblems() {
   if (!$('tsOn').checked) return [];
   if (!$('stockOn').checked) return ['Two-sided board: turn on the stock (Setup → Stock). The pins go into the blank around the board.'];
   const out = [], P = pinsPos(), cutD = $('doCutout').checked ? parseFloat($('cutTool').value) || 0 : 0;
-  if (!libGet($('tsDrill').value)) out.push('Two-sided board: add a drill for the pins in Tools → Drills (for example Ø3 mm).');
+  if (job && job.pinTarget === 'skip') out.push('Two-sided board: the pin holes are set to “Skip these” in the drill map. Pick a drill for them.[[fix:map:pins]]');
+  else if (job && editSide !== 2 && !pinTool()) out.push('Two-sided board: add a drill for the pins in Tools → Drills (for example Ø' + fmt(pinD()) + ' mm), then pick it for the pin holes in the drill map.');
+  else if (job && editSide !== 2 && drillSkip['d' + job.pinTarget]) out.push('Two-sided board: the Ø' + fmt(job.pinTarget) + ' mm drill is switched off in Drilling, so the pin holes are not drilled. Switch it on.');
   // one thing to do, with the number, and Fix to get there
   const stk = P && P.ab ? 'stockH' : 'stockW', axis = P && P.ab ? 'height' : 'width';
-  if (P && P.onBoard) {
-    const at = pinAt(P, P.onBoardPts);
-    if (P.need <= P.room) out.push('Two-sided board: a pin hole is on the board or its cutout path. Make the distance between the pins at least ' + P.need + ' mm (now ' + fmt(P.sp) + ' mm).[[fix:tsSpace]]' + at);
-    else out.push('Two-sided board: a pin hole is on the board or its cutout path. The pins need at least ' + P.need + ' mm between them, but the stock has room for only ' + Math.max(0, P.room) + ' mm along the pink line: make the stock ' + axis + ' bigger by ' + Math.ceil(P.need - P.room) + ' mm.[[fix:' + stk + ']]');
-  } else if (P && !P.fits) {
-    const at = pinAt(P, P.offStock), one = P.offStock.length === 1 ? 'a pin hole does' : 'the pin holes do';
-    if (P.room >= P.need) out.push('Two-sided board: ' + one + ' not fit on the stock. Make the distance between the pins at most ' + P.room + ' mm (now ' + fmt(P.sp) + ' mm).[[fix:tsSpace]]' + at);
-    else out.push('Two-sided board: ' + one + ' not fit on the stock. Make the stock ' + axis + ' bigger by ' + Math.ceil(P.need - P.room) + ' mm.[[fix:' + stk + ']]' + at);
+  // short: what is wrong and where (Show), and the setting that fixes it (Fix)
+  if (P) {
+    const fixFor = (spaceOk) => spaceOk ? '[[fix:tsSpace]]' : '[[fix:' + stk + ']]';
+    const say = (list, what, spaceOk) => { if (list.length) out.push('Two-sided board: ' + (list.length === 1 ? 'a pin hole is ' : 'the pin holes are ') + what + '.' + fixFor(spaceOk) + pinAt(P, list)); };
+    const onCut = P.onBoardPts.filter(q => !P.onPcbPts.includes(q));
+    say(P.onPcbPts, 'on the PCB', P.need <= P.room);
+    say(onCut, 'on the cutout path', P.need <= P.room);
+    say(P.offStock, 'outside the stock', P.room >= P.need);
   }
   return out;
 }
@@ -15278,18 +15321,7 @@ function tsUpdate() {
   $('tsNote').classList.toggle('bad', pr.length > 0);
 }
 // Two-sided: the pin drill's card, like a card of Drilling (its own speeds and heights; bottom 3 mm into the base)
-function renderPinCard() {
-  const el = $('pinCard'); if (!el || (el.contains(document.activeElement) && document.activeElement.matches('input,select'))) return;
-  const t = libGet($('tsDrill').value);
-  el.innerHTML = t ? drillCardHtml(t, PCARD, '', '2 pin holes') : '';
-  applyOpen();
-}
-// Two-sided: the drill for the pins (Tools → Drills), the biggest one by default
-function renderTsDrill() {
-  const el = $('tsDrill'); if (!el) return; const v = el.value, ds = lib.filter(t => t.type === 'drill').sort((a, b) => a.dia - b.dia);
-  el.innerHTML = ds.length ? ds.map(t => '<option value="' + esc(t.id) + '">Ø' + (+t.dia) + ' mm holes · T' + t.toolNo + ' drill Ø' + (+t.dia) + ' mm' + (t.name ? ' · ' + esc(String(t.name).split(',')[0]) : '') + '</option>').join('') : '<option value="">No drills in Tools</option>';
-  el.value = ds.some(t => t.id === v) ? v : (ds.length ? ds[ds.length - 1].id : '');
-}
+function renderPinCard() {} // the pin holes' card is in Drilling, next to the drill picked for them (renderDrillLib)
 // Autoleveling: which tool touches the copper as the probe
 function alToolRender() {
   const s = $('alTool'); if (!s || !lib) return;
@@ -15622,8 +15654,11 @@ function renderDrillLib(force) {
   el.innerHTML = groups.map(g => {
     const t = lib.find(x => x.type === 'drill' && Math.abs(x.dia - g.bit) < 1e-6);
     const n = g.holes.length + (g.slots ? g.slots.length : 0);
+    // two-sided pin holes with this drill: their own card (their own depth, into the base)
+    const pinC = g.pins && t ? drillCardHtml(t, PCARD, n ? '' : skipBox('d' + g.bit), '2 pin holes (two-sided) · into the base') : '';
+    if (pinC && !n) return pinC;
     if (!t) return '<div class="lt dcard" style="--tc:' + TOOL_TINT.drill + '"><div class="lth">' + skipBox('d' + g.bit) + toolIcon('drill', 30) + '<b>Ø' + fmt(g.bit) + '</b><span>' + n + (n === 1 ? ' hole' : ' holes') + ' · not in Tools</span></div></div>';
-    return drillCardHtml(t, DCARD, skipBox('d' + g.bit), n + (n === 1 ? ' hole' : ' holes'));
+    return drillCardHtml(t, DCARD, skipBox('d' + g.bit), n + (n === 1 ? ' hole' : ' holes')) + pinC;
   }).join('') + slotCards(J) + millCard(J);
   const mh = el.querySelector('.mhost'); if (mh) mh.appendChild($('helixOpt'));
   applyOpen();
@@ -15665,14 +15700,14 @@ function drillParamsT(t, V) {
   const v = (k) => V(t, k);
   return { rpm: v('rpm'), feed: v('feed'), toolNo: t.toolNo, clearZ: v('clearZ'), slowZ: v('slowZ'), slowFeed: v('slowFeed'), cycle: v('cycle'), depth: v('from') === 'bottom' ? (parseFloat($('boardThick').value) || 1.6) + Math.abs(+v('below') || 0) : v('depth'), dwell: v('dwell'), peck: v('peck'), chip: v('chip'), tip: !!v('tip'), canned: !!v('canned'), angle: +t.angle > 0 ? +t.angle : 118 };
 }
-renderLibSelects(); renderTsDrill();
+renderLibSelects();
 $('maskLib').value = libMatch($('maskType').value, parseFloat($('maskTip').value)); libTitle($('maskLib'));
 $('cutLib').value = libMatch('flat', parseFloat($('cutTool').value)); libTitle($('cutLib'));
 renderDrillLib();
 
-const NUM = ['cutWide','tsSpace','tsPX','tsPY','originX','originY','cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
+const NUM = ['cutWide','tsSpace','tsPinD','tsPX','tsPY','originX','originY','cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
 const CHK = ['maskSkipCut','maskLevel','optMask','originSame','doIso','doCutout','drillOn','tsOn','tabsOn','levelEach','levelPause','cutClear','cutMulti','cutEven','cutKeepDown','maskOn','stockOn','cutHelix','cutRamp','drillTip','drillCanned','helix','alOn','toolChange','zeroAB'];
-const SEL = ['cutWideOrder','alTool','msArcs','maskRefMode','maskRefOff','tsFirst','tsCenter','tsPins','tsDrill','tabPts','boardRot','maskBFrom','cutBFrom','helixMode','cutHelixMode','maskOrder','refOff','pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','machine','alMode','origin','clearMode','cutClimb','maskClimb','drillBits'];
+const SEL = ['cutWideOrder','alTool','msArcs','maskRefMode','maskRefOff','tsFirst','tsCenter','tsPins','tabPts','boardRot','maskBFrom','cutBFrom','helixMode','cutHelixMode','maskOrder','refOff','pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','machine','alMode','origin','clearMode','cutClimb','maskClimb','drillBits'];
 const KEY = 'pcbcam-settings-v1';
 const defaults = {};
 NUM.concat(SEL).forEach(k => defaults[k] = $(k).value);
@@ -16354,7 +16389,7 @@ function save() {
 }
 // ---------- Two-sided: Side 1 | Side 2
 function sidesSave() { try { localStorage.setItem(SIDES_KEY, JSON.stringify({ s1: sides.s1, s2: sides.s2, edit: editSide, tabs1: sides.tabs1 || null })); } catch (e) {} }
-const SHARED = ['stockOn', 'stockW', 'stockH', 'stockX', 'stockY', 'boardRot', 'boardThick', 'cuThick', 'tsOn', 'tsFirst', 'tsCenter', 'tsPins', 'tsDrill', 'tsSpace', 'tsPX', 'tsPY', 'machine'];
+const SHARED = ['stockOn', 'stockW', 'stockH', 'stockX', 'stockY', 'boardRot', 'boardThick', 'cuThick', 'tsOn', 'tsFirst', 'tsCenter', 'tsPins', 'tsPinD', 'tsSpace', 'tsPX', 'tsPY', 'machine'];
 function sharedOf(o) { const r = {}; for (const k of SHARED.concat(MS_IDS)) if (o[k] !== undefined) r[k] = o[k]; if (o.msByMachine) r.msByMachine = JSON.parse(JSON.stringify(o.msByMachine)); if (o.pinOv) r.pinOv = JSON.parse(JSON.stringify(o.pinOv)); return r; }
 // the holes and slots of the board, by the boxes on the Drilling cards
 const drillKeys = () => job ? (job.drillGroups || []).map(g => 'd' + g.bit).concat([...document.querySelectorAll('#drillLib [data-dskip]')].map(b => b.dataset.dskip).filter(k => k[0] === 's')).filter((k, i, a) => a.indexOf(k) === i) : null;
@@ -16459,7 +16494,7 @@ function sideWarn(k) {
 }
 function tsNextText(k) {
   const nx = $('tsNext'); nx.hidden = !(sideOut && twoSidedOn());
-  nx.innerHTML = '<b>Two-sided: Side 1, then Side 2.</b> Run Side 1’s files in order (they start with the pin holes). Then put a pin in each pin hole, turn the board over around the pink line onto the pins, touch off Z on the new copper and run Side 2’s files.' + (k === 2 ? ' <i>The board now shows Side 2.</i>' : '');
+  nx.innerHTML = '<b>Two-sided: Side 1, then Side 2.</b> Run Side 1’s files in order (the pin holes are drilled with the drilling). Then put a pin in each pin hole, turn the board over around the pink line onto the pins, touch off Z on the new copper and run Side 2’s files.' + (k === 2 ? ' <i>The board now shows Side 2.</i>' : '');
 }
 // Side 1's cuts, where they are once the board is turned over (for Side 2's simulation)
 function preMoves() {
@@ -16580,8 +16615,8 @@ document.querySelector('.setcats').addEventListener('click', e => {
   $('setMachine').hidden = b.dataset.set !== 'machine'; $('setProfile').hidden = b.dataset.set !== 'profile'; $('setLook').hidden = b.dataset.set !== 'look'; $('setPrefs').hidden = b.dataset.set !== 'prefs'; if (b.dataset.set === 'prefs') { try { navUi(); } catch (e) {} }
 });
 // ---------- Settings → Appearance: white / dark page and the colour palette (kept in this browser as pcbcam-look)
-const LOOK_KEY = 'pcbcam-look', PAL_STAGE = { green: '#04140d', blue: '#050d1c', violet: '#0e0820', graphite: '#0b0f14' };
-let look = { theme: 'auto', palette: 'green' };
+const LOOK_KEY = 'pcbcam-look', PAL_STAGE = { green: '#04140d', blue: '#050d1c', violet: '#0e0820', graphite: '#0b0f14' }, PAL_EM = { green: '00a86b', blue: '2f6fde', violet: '7c4ddb', graphite: '4f6475' };
+let look = { theme: 'auto', palette: 'graphite' }; // graphite unless another palette was picked
 try { const l = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}'); if (/^(light|dark|auto)$/.test(l.theme)) look.theme = l.theme; if (PAL_STAGE[l.palette]) look.palette = l.palette; } catch (e) {}
 let STAGE = PAL_STAGE[look.palette];
 const stageA = (a) => { const n = parseInt(STAGE.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
@@ -16590,6 +16625,8 @@ function applyLook(redraw) {
   if (look.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = look.theme;
   if (look.palette === 'green') delete r.dataset.palette; else r.dataset.palette = look.palette;
   STAGE = PAL_STAGE[look.palette];
+  // the tab icon: the palette's colour
+  try { const ic = $('favicon'); ic.href = ic.href.replace(/fill=%22%23[0-9a-f]{6}%22/i, 'fill=%22%23' + PAL_EM[look.palette] + '%22'); } catch (e) {}
   document.querySelectorAll('#lookTheme [data-theme-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeV === look.theme)));
   document.querySelectorAll('#lookPal [data-pal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pal === look.palette)));
   if (redraw) { try { draw(); } catch (e) {} try { if (!$('panelView').hidden) pnDraw(); } catch (e) {} try { if (!$('boardView').hidden && brd) brd.show(); } catch (e) {} try { if (!$('hmView').hidden) hmUpdate(); } catch (e) {} }
@@ -16727,7 +16764,7 @@ function opts(cardsOv) {
     slotMills: lib.filter(t => t.type === 'flat' && t.dia > 0).map(t => slotWith(t, t.id === $('cutLib').value
       ? { id: t.id, dia: t.dia, toolNo: Math.round(n('cutToolNo')) || t.toolNo, rpm: n('cutRpm') || t.rpm, feed: n('cutFeed') || t.feed, plunge: n('cutPlunge') || t.plunge, step: n('cutStep') || t.step, slowZ: Math.max(0, n('cutSlowZ')), slowFeed: n('cutSlowFeed') || 0, hmode: $('cutHelixMode').value, angle: n('cutHelixAngle') || 3, clearZ: $('cutClearZ').value === '' ? '' : n('cutClearZ'), extra: n('cutExtra'), bfrom: 'bottom', climb: $('cutClimb').value, slotFeed: $('cutSlotFeed').value === '' ? '' : n('cutSlotFeed'), overlap: $('cutOverlap').value === '' ? 50 : n('cutOverlap') }
       : { id: t.id, dia: t.dia, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, step: t.step, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0, hmode: 'pitch', angle: 3, clearZ: '', extra: n('cutExtra'), bfrom: 'bottom', climb: '1', slotFeed: t.slotFeed ?? '', overlap: t.overlap ?? 40 })),
-    drillMap, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
+    drillMap, pinHole: twoSidedOn() && editSide !== 2 ? { d: pinD() } : null, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
     isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked && !$('cutRamp').checked, cutRamp: $('cutRamp').checked, cutClear: $('cutClear').checked, cutMulti: $('cutMulti').checked, cutBoreD: (() => { const v = n('cutBoreD'), d = n('cutTool') || 1; return v > 0 ? Math.min(2 * d, Math.max(d * 1.05, v)) : 0; })(), cutRampFeed: n('cutRampFeed'), cutEven: $('cutEven').checked, cutKeepDown: $('cutKeepDown').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
     drillDepth: n('drillDepth'), drillPlunge: n('drillPlunge') || 30, drillRpm: n('drillRpm'), drillToolNo: Math.round(n('drillToolNo')),
     cutToolNo: Math.round(n('cutToolNo')), cutRpm: n('cutRpm'), cutClearZ: n('cutClearZ'), cutSlotFeed: n('cutSlotFeed'), cutOverlap: $('cutOverlap').value === '' ? 0.5 : Math.min(0.9, Math.max(0, n('cutOverlap') / 100)), cutHelixMode: $('cutHelixMode').value, cutHelixAngle: n('cutHelixAngle') || 3, boardThick: n('boardThick'), cutExtra: n('cutExtra'), cutStep: n('cutStep') || 0.3,
@@ -17227,6 +17264,7 @@ $('maskHide').addEventListener('click', () => { maskHidden = !maskHidden; $('mas
 $('cutHelix').addEventListener('change', () => { if ($('cutHelix').checked) $('cutRamp').checked = false; save(); updateCalc(); });
 $('cutRamp').addEventListener('change', () => { if ($('cutRamp').checked) $('cutHelix').checked = false; save(); updateCalc(); });
 $('tabsOn').addEventListener('change', () => { if ($('tabsOn').checked && !(parseFloat($('tabs').value) >= 1)) $('tabs').value = 4; });
+var busyLaterT = 0;
 function busyShow(pct, label) { $('busy').style.display = 'block'; $('busyText').textContent = label + ' ' + Math.round(pct) + '%'; $('busyBar').style.width = Math.max(4, Math.min(100, pct)) + '%'; }
 // Toolpaths are computed when you press Calculate (and when files are loaded); other changes only mark them out of date
 let stale = false;
@@ -17241,8 +17279,10 @@ function recompute(refit, force) {
   const preview = (refit === 'preview' || refit === 'remap' || refit === 'still') && !force; // still: like preview, the view stays where it is
   if (!(refit === true || preview || force)) { setStale(true); try { liveRefLater(); } catch (e) {} return; }
   clearTimeout(timer);
-  if (files.length) busyShow(8, preview ? 'Reading the files…' : 'Computing toolpaths…'); else $('busy').style.display = 'none';
-  timer = setTimeout(() => { requestAnimationFrame(() => setTimeout(() => run(refit === 'preview' || refit === true, preview ? refit : false, refit === 'iso'), 0)); }, 250);
+  clearTimeout(busyLaterT);
+  // still (a board or X0 Y0 dropped): no waiting for more typing, and the note only if it takes a while
+  if (files.length) { if (refit === 'still') busyLaterT = setTimeout(() => busyShow(8, 'Reading the files…'), 400); else busyShow(8, preview ? 'Reading the files…' : 'Computing toolpaths…'); } else $('busy').style.display = 'none';
+  timer = setTimeout(() => { requestAnimationFrame(() => setTimeout(() => run(refit === 'preview' || refit === true, preview ? refit : false, refit === 'iso'), 0)); }, refit === 'still' ? 0 : 250);
 }
 function parsedOf(f) {
   if (!f.parsed) {
@@ -17293,7 +17333,7 @@ function updateAlStatus(o, prev) {
   else if (!grid) t = !job ? '' : !o.doIso ? 'Nothing to level: “Make the isolation routing” is off on this side, and only the isolation follows the height map.' : prev ? '' : 'Nothing to level: this side has no isolation paths (no copper to isolate on this face).';
   else {
     t = gridCount(grid) + ' probe points, every ' + grid.dx.toFixed(1) + ' × ' + grid.dy.toFixed(1) + ' mm.' + (grid.skipped && grid.skipped.length ? ' ' + grid.skipped.length + (grid.skipped.length === 1 ? ' point is' : ' points are') + ' over holes (red ×): not probed, their height comes from the points around them.' : '');
-    if (o.alInline) t += ' The isolation file probes them first and stores the heights in #1000–#' + (999 + grid.nx * grid.ny) + '.';
+    if (o.alInline) t += ' The probe file measures them and LinuxCNC keeps the heights in #1000–#' + (999 + grid.nx * grid.ny) + ' for the isolation and mask removal files (run them without restarting LinuxCNC).';
   }
   $('alCalc').textContent = t;
   let li = '';
@@ -17774,7 +17814,6 @@ async function run(refit, preview, isoOnly) {
     let foot = null;
     for (let pass = 0; pass < 2; pass++) {
       outs = []; n = 1; grid = null; level = null; notes.length = notesBase;
-      if (twoS && !backSide) { const pf = pinsFile(o, base + sfx + '_1_pins' + ext); if (pf) { outs.push(Object.assign({ n: n++ }, pf)); } } // two-sided: the pin holes come first
       liveOuts = o.levelEach && pass === 0 ? null : outs; // the files appear as they are made (the first pass of Level Z is only a draft)
       const P0 = o.levelEach ? (pass ? 75 : 55) : 55, PS = o.levelEach ? 20 : 40;
       const JREF = reuse ? job : '$job'; // reusing: the worker only has the light job, so send the whole one when needed
@@ -17784,15 +17823,15 @@ async function run(refit, preview, isoOnly) {
       // Level Z on each tool: every file starts by touching off at the reference point (the height map's zero)
       o.levelRef = null;
       if (grid) {
-        if (o.alInline) level = { grid, inline: true };
-        else {
+        {
           // the probe: the tool picked in Autoleveling, or the first isolation cutter
           const pt = libGet($('alTool').value);
           const pSpec = pt ? (pt.type === 'v' ? { type: 'v', tip: +pt.dia, angle: +pt.angle || 30 } : { type: pt.type === 'drill' ? 'drill' : 'flat', d: +pt.dia }) : isoSpec;
           const pNo = pt ? +pt.toolNo || 0 : firstTool.toolNo, pDesc = pt ? libDesc(pt).replace(/°/g, ' deg').replace(/Ø/g, 'dia ') : (firstTool.desc || '').replace(/, width.*$/, '');
-          const pg = PCBCAM.gcodeProbe(grid, o, pNo, pDesc);
+          // LinuxCNC can keep the heights itself (#1000…): no results to paste, the isolation and mask files read them
+          const pg = PCBCAM.gcodeProbe(grid, o, pNo, pDesc, o.alInline);
           outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_probe' + ext, title: 'Probe the height map', tool: (o.dialect === 'linuxcnc' && o.toolChange && pNo > 0 ? 'T' + pNo + ' · ' : '') + (pt ? libDesc(pt) + ' as the probe' : 'any cutter as the probe (numbered like the first one, ' + firstTool.desc.replace(' deg', '°').replace(/, width.*$/, '') + ')') + ' · spindle off · ' + pg.count + ' points', time: pg.count * (o.probeClear * 2 + 1) / o.probeFeed + 0.5, text: pg.text, toolSpec: pSpec });
-          level = probeLevel(grid);
+          level = o.alInline ? { grid, inline: true, reuse: true } : probeLevel(grid);
         }
       }
       // each cutter touches the reference point and sets its height in the mesh there: #999 measured by the isolation file, or from the loaded results
@@ -17805,21 +17844,39 @@ async function run(refit, preview, isoOnly) {
       const isoLibs = o.doIso ? job.iso.ops.map(op => op.tool.lib) : [];
       const maskBetween = !!(o.maskOn && maskFirst && job.maskOp && job.maskOp.loops.length);
       const lastIso = isoLibs[isoLibs.length - 1], firstIso = isoLibs[0];
-      const holesFirst = !isoOnly && !maskBetween && !slotGs.some(g => g.mill.id === lastIso) && slotGs.some(g => g.mill.id === firstIso);
+      const holesFirst = false; // always: isolation first, then the drilling and the mask removal in the order of its Settings
       const doSlots = async (groups) => {
         for (const grp of groups) { if (drillSkip['s' + grp.mill.id]) continue; const m = grp.mill, g = await adaptG(PCBCAM.gcodeSlots(grp, o), adaptP('slot:' + m.id, m.id, { type: 'flat', d: m.dia }, m.feed, m.slotFeed, (+m.overlap >= 0 && m.overlap !== '' ? m.overlap : 50) / 100)); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + (g.holes && !g.count ? '_holes_' : '_slots_') + m.dia + 'mm' + ext, title: (g.holes ? (g.count ? 'Holes and slots' : 'Milled holes') : 'Slots') + ' · end mill Ø' + m.dia + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + m.toolNo + ' · ' : '') + 'end mill Ø' + m.dia + ' mm · ' + holesSlots(g.holes, g.count) + ', ' + g.steps + (g.steps === 1 ? ' pass' : ' passes') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'flat', d: m.dia } }); }
       };
+      // the drill files, smallest drill first. Two-sided, Side 1: the pin holes are a line of the drill map; with the
+      // drill picked there they go into that drill's file, after its holes (their own speeds and depth, into the base),
+      // or in a file of their own when that drill has no other holes. Drilling off: still drilled, in a file of their own
+      const pinsD = twoS && !backSide && typeof job.pinTarget === 'number' ? pinsDrill(o) : null;
+      let pinsDone = false;
+      const pinsOwn = () => { if (pinsDone || !pinsD) return; pinsDone = true; const pf = pinsFile(o, base + sfx + '_' + n + '_pins' + ext); if (pf) outs.push(Object.assign({ n: n++ }, pf)); };
+      const drillFiles = () => {
+        job.drillGroups.forEach((grp, i) => {
+          if (drillSkip['d' + grp.bit]) return;
+          const withPins = !!(grp.pins && pinsD && !pinsDone);
+          if (!grp.holes.length && !(grp.slots || []).length) { if (withPins) pinsOwn(); return; }
+          if (withPins) pinsDone = true;
+          const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed, dp.slowFeed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; dp.slowFeed = l.fast; }
+          const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: dp.depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: dp.tip, drillAngle: dp.angle, drillCanned: dp.canned }), dp.toolNo, withPins ? [{ holes: pinsD.P.pts, o: pinsD.o, label: 'Two-sided pin holes' }] : null);
+          const nh = g.count - (withPins ? 2 : 0);
+          outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + (withPins ? '_pins' : '') + ext, title: 'Drill Ø' + grp.bit + ' mm' + (withPins ? ' + pin holes' : ''), tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + nh + (nh === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[dp.cycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep' + (withPins ? ' · then 2 pin holes, ' + pinsD.deep : ''), time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } });
+        });
+      };
       const doHoles = async () => {
-        if (isoOnly || !$('drillOn').checked) return; // Drilling switched off on this side
+        if (isoOnly || !$('drillOn').checked) { if (pinsD && !drillSkip['d' + job.pinTarget]) pinsOwn(); return; } // Drilling switched off on this side: the pins still
         await tick(P0 + PS * 0.5, 'Writing G-code: drilling and slots…');
         const cutId = $('cutLib').value;
         if (holesFirst) { // … other slots, holes, the slots of the first isolation tool → isolation
           await doSlots(slotGs.filter(g => g.mill.id !== firstIso));
-        job.drillGroups.forEach((grp, i) => { if (drillSkip['d' + grp.bit]) return; const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed, dp.slowFeed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; dp.slowFeed = l.fast; } const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: dp.depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: dp.tip, drillAngle: dp.angle, drillCanned: dp.canned }), dp.toolNo); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[dp.cycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
+        drillFiles();
           await doSlots(slotGs.filter(g => g.mill.id === firstIso));
         } else { // isolation → the slots of the last isolation tool, holes, other slots (the cutout's end mill last)
           await doSlots(slotGs.filter(g => g.mill.id === lastIso));
-        job.drillGroups.forEach((grp, i) => { if (drillSkip['d' + grp.bit]) return; const dp = drillParams(grp.bit, i, o); { const l = limTool('Drill Ø' + grp.bit, dp.rpm, 0, dp.feed, dp.slowFeed); notes.push(...limNotes); limNotes = []; dp.rpm = l.rpm; dp.feed = l.plunge || dp.feed; dp.slowFeed = l.fast; } const g = PCBCAM.gcodeDrill(grp, Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: dp.depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: dp.tip, drillAngle: dp.angle, drillCanned: dp.canned }), dp.toolNo); outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_drill_' + grp.bit + 'mm' + ext, title: 'Drill Ø' + grp.bit + ' mm', tool: (o.dialect === 'linuxcnc' ? 'T' + dp.toolNo + ' · ' : '') + 'drill Ø' + grp.bit + ' mm · ' + g.count + (g.count === 1 ? ' hole' : ' holes') + ' · ' + ({ simple: 'simple', dwell: 'dwell', peck: 'peck', chip: 'chip break' }[dp.cycle] || '') + ', ' + g.depth.toFixed(2) + ' mm deep', time: g.time, text: g.text, toolSpec: { type: 'drill', d: grp.bit } }); });
+        drillFiles();
           await doSlots(slotGs.filter(g => g.mill.id !== lastIso).sort((a, b) => (a.mill.id === cutId) - (b.mill.id === cutId)));
         }
       };
@@ -17834,7 +17891,7 @@ async function run(refit, preview, isoOnly) {
         const what = multi ? (op.role === 'rough' ? 'Clearing' : 'Isolation edges') : 'Isolation routing';
         const tname = op.tool.type === 'v' ? 'V-bit ' + op.tool.angle + '°' : 'end mill Ø' + op.tool.tip;
         outs.push({ n: n++, file: base + sfx + '_' + (n - 1) + '_' + (op.role === 'rough' ? 'clear_' + String(op.tool.tip).replace('.', 'p') + 'mm' : 'isolation') + (notLeveled ? '_NOT_leveled' : '') + ext,
-          title: what + (multi ? ', ' + tname : '') + (level ? (level.inline ? ' (probes first)' : ' (leveled)') : (notLeveled ? ' (not leveled yet)' : '')), warn: notLeveled,
+          title: what + (multi ? ', ' + tname : '') + (level ? ' (leveled)' : (notLeveled ? ' (not leveled yet)' : '')), warn: notLeveled,
           tool: (o.dialect === 'linuxcnc' ? 'T' + op.tool.toolNo + ' · ' : '') + op.tool.desc.replace(' deg', '°') + ' · depth ' + op.tool.depth + ' mm' + (g.leads ? ' · leads on ' + g.leads.done + ' of ' + (g.leads.done + g.leads.skipped) + ' loops' : '') + (g.links ? ' · stays down ' + g.links + '×' : ''), time: g.time, text: g.text, toolSpec: specOf(op.tool) });
       }
       // the mask removal files are written on the helpers while the isolation is written (they need nothing from it)
@@ -17844,10 +17901,9 @@ async function run(refit, preview, isoOnly) {
         const ref = maskRef(o, grid, level); // Level Z at a reference point (mask Settings)
         const rp = ref && ref.p ? ref.p : null;
         const mo = Object.assign({}, o, { levelRef: rp });
-        let mlev = rp && level && level.inline ? Object.assign({}, level, { reuse: true }) : level;
-        // it probes again after this side's holes were drilled (they come before it): not over those holes. Their
-        // height comes from the points around them, like the points over holes from Side 1
-        if (mlev && mlev.grid && !mlev.reuse && $('drillOn').checked && (holesFirst || !maskFirst)) {
+        let mlev = level; // the heights of the probe file: it never probes the board again
+        // this side's holes were drilled before it: the tool sets Z0 at the first probe point that is not over a hole
+        if (mlev && mlev.grid && !rp && $('drillOn').checked && (holesFirst || !maskFirst)) {
           const H = ownHoles(job), G = mlev.grid;
           const near = (p) => H.some(([a, b, r]) => { const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy; let t = L2 ? ((p.x - a[0]) * vx + (p.y - a[1]) * vy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(a[0] + t * vx - p.x, a[1] + t * vy - p.y) < r + 0.25; });
           const off = H.length ? G.pts.filter(near) : [];
@@ -17964,7 +18020,7 @@ async function run(refit, preview, isoOnly) {
   updateBoard();
   $('dims').hidden = !job;
   dimsText();
-  $('busy').style.display = 'none';
+  clearTimeout(busyLaterT); $('busy').style.display = 'none';
   setStale(!!preview); document.body.classList.remove('calculating'); liveOuts = null;
   if (!preview && outputs && outputs.length) setOutShut(false); // Cook Toolpaths made the files: show them
   if (isoOnly) { document.body.classList.add('partial'); $('calcBtn').classList.add('stale'); } // only the isolation files so far
@@ -18025,6 +18081,14 @@ function renderMap() {
   const cut = parseFloat($('cutTool').value) || 1;
   const rows = job.mapInfo.map(m => {
     const cur = drillMap[m.key] || 'auto';
+    if (m.pin) { // two-sided pin holes: a drill, or none
+      let po = '<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>Automatic: Ø' + m.auto + ' drill</option>';
+      for (const bt of bits) po += '<option value="' + bt + '"' + (String(cur) === String(bt) ? ' selected' : '') + '>Drill Ø' + bt + ' mm' + (bt < m.d - 0.05 ? ' (smaller)' : bt > m.d + 0.05 ? ' (bigger)' : '') + '</option>';
+      po += '<option value="skip"' + (cur === 'skip' ? ' selected' : '') + '>Skip these</option>';
+      const tg = cur === 'auto' ? m.auto : cur, made = tg === 'skip' ? null : parseFloat(tg), diff = made === null ? 0 : made - m.d;
+      const size = Math.abs(diff) > 0.005 ? '<div class="msize">' + (diff > 0 ? 'Oversize' : 'Undersize') + ' pin holes: Ø' + fmt(+made.toFixed(3)) + ' mm (' + (diff > 0 ? '+' : '−') + fmt(+Math.abs(diff).toFixed(3)) + ')</div>' : '';
+      return '<tr class="mk-' + (tg === 'skip' ? 'skip' : 'drill') + '"><td><span class="mtag">pin</span>Ø' + esc(+m.d.toFixed(3)) + ' mm<div class="msize" style="color:var(--mut)">two-sided pins, into the base</div></td><td>' + m.count + '</td><td><select data-key="pins" aria-label="Drill for the two-sided pin holes">' + po + '</select>' + size + '</td></tr>';
+    }
     const em = (v) => { const t = libGet(String(v).slice(3)); return t ? 'end mill Ø' + t.dia + ' mm' + (t.toolNo ? ' (T' + t.toolNo + ')' : '') : 'end mill'; };
     const autoTxt = m.auto === 'mill' ? 'end mill (helix)' : m.auto === 'none' ? 'no end mill fits, left out' : String(m.auto).startsWith('em:') ? em(m.auto) + (m.slot ? '' : ', helix') : 'Ø' + m.auto + ' drill';
     let opts = '<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>Automatic: ' + autoTxt + '</option>';
@@ -18093,6 +18157,9 @@ function mkPath(list, close) {
   for (const pts of list) { if (!pts.length) continue; p.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) p.lineTo(pts[k][0], pts[k][1]); if (close) p.closePath(); }
   return p;
 }
+// a dropped board or X0 Y0 is drawn where it was dropped until the job with its new place is built
+let holdT = 0;
+function holdUntilBuilt() { clearTimeout(holdT); holdT = setTimeout(() => { if ((dragStock && dragStock.held) || (dragO && dragO.held)) { if (dragStock && dragStock.held) dragStock = null; if (dragO && dragO.held) dragO = null; draw(); } }, 6000); }
 function build2d(o) {
   try { tabsCapture(); } catch (e) {}
   // every hole and slot of the board, however it is made (drill, end mill, cutout): shown open from the start
@@ -18126,6 +18193,9 @@ function build2d(o) {
     drill, cut: (() => { const p = mkPath(job.cutLoops.filter(c => !c.open).map(c => c.pts).concat(job.millCircles.map(c => c.pts), (job.cutPockets || []).map(c => c.pts)), true); p.addPath(mkPath(job.cutLoops.filter(c => c.open).map(c => c.pts), false)); p.addPath(mkPath(job.cutRings || [], true)); for (const g of job.slotOps || []) for (const sl of g.slots) for (const q of sl.paths) p.addPath(mkPath([q.pts], !q.open)); return p; })(), isoW: o.isoWidth, cutW: o.cutTool,
     bounds: (() => { let a = [Infinity, Infinity, -Infinity, -Infinity]; const add = (L) => L.forEach(p => p.forEach(q => { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); })); add(job.board); add(job.copper); add(job.cutLoops.map(c => c.pts)); if (job.stock) { const s = job.stock; add([[[s.x0, s.y0], [s.x0 + s.w, s.y0 + s.h]]]); } if (grid) add([grid.pts.map(q => [q.x, q.y]).concat(grid.ref && $('levelEach').checked ? [[grid.ref.x - grid.ref.margin, grid.ref.y - grid.ref.margin], [grid.ref.x + grid.ref.margin, grid.ref.y + grid.ref.margin]] : [])]); if (a[0] === Infinity) a = [0, 0, 10, 10]; return a; })(),
   };
+  // a newer run than the drop: the board / X0 Y0 is now drawn at its new place
+  if (dragStock && dragStock.held && runSeq > dragStock.seq) dragStock = null;
+  if (dragO && dragO.held && runSeq > dragO.seq) dragO = null;
 }
 function size() {
   const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
@@ -18219,7 +18289,7 @@ function drawBaseAfterCut(ctx, px, fresh) {
       const S = job.stock; ctx.save(); ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = '#ff5ce1'; ctx.lineWidth = 1.5 * px; ctx.beginPath();
       if (P.ab) { ctx.moveTo(P.line.x, S.y0); ctx.lineTo(P.line.x, S.y0 + S.h); } else { ctx.moveTo(S.x0, P.line.y); ctx.lineTo(S.x0 + S.w, P.line.y); }
       ctx.stroke(); ctx.setLineDash([]);
-      for (const q of P.pts) { ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(P.r, 4 * px), 0, 2 * Math.PI); ctx.fillStyle = P.fits && !P.onBoard ? '#c9d1d6' : '#ff5c5c'; ctx.fill(); ctx.strokeStyle = '#2b3238'; ctx.lineWidth = 1.3 * px; ctx.stroke(); ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(P.r * 0.35, 1.5 * px), 0, 2 * Math.PI); ctx.fillStyle = '#2b3238'; ctx.fill(); }
+      for (const q of P.pts) { ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(P.r, 4 * px), 0, 2 * Math.PI); ctx.fillStyle = P.offStock.includes(q) || P.onBoardPts.includes(q) ? '#ff5c5c' : '#c9d1d6'; /* only the pin with the problem */ ctx.fill(); ctx.strokeStyle = '#2b3238'; ctx.lineWidth = 1.3 * px; ctx.stroke(); ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(P.r * 0.35, 1.5 * px), 0, 2 * Math.PI); ctx.fillStyle = '#2b3238'; ctx.fill(); }
       ctx.restore();
     }
   }
@@ -18334,7 +18404,7 @@ let baseSnap = null, overview = null, viewFast = false, viewRest = false, viewRe
 // a board with a lot to draw (or that took long to draw last time): moving the view moves the kept picture.
 // A light one is simply drawn again every frame, sharp all the time.
 const heavyView = () => !glR && !!(paths2d && ((paths2d.verts || 0) > 40000 || lastFullMs > 14));
-window.pcbcamView = () => ({ gl: !!glR && !glOff, heavy: heavyView(), verts: paths2d ? paths2d.verts : 0, fullMs: Math.round(lastFullMs), overview: !!overview }); // for tests
+window.pcbcamView = () => ({ gl: !!glR && !glOff, heavy: heavyView(), verts: paths2d ? paths2d.verts : 0, fullMs: Math.round(lastFullMs), overview: !!overview, tx: view.tx, ty: view.ty, held: !!((dragStock && dragStock.held) || (dragO && dragO.held)), drag: !!dragStock, stock: !!(paths2d && paths2d.stock), mv: moveArrows, locked: isLocked() }); // for tests
 function blitPic(P, d) {
   const k = view.s / P.s, a = d * k / P.d;
   ctx.setTransform(a, 0, 0, a, d * (view.tx - P.tx * k), d * (view.ty - P.ty * k)); ctx.drawImage(P.c, 0, 0);
@@ -18540,7 +18610,7 @@ function draw() {
       const ax0 = dragStock && dragStock.axis;
       ax(1, 0, '#ff4d4d', ax0 === 'y'); ax(0, -1, '#3ddc84', ax0 === 'x');
       ctx.beginPath(); ctx.arc(M.sx, M.sy, 7, 0, 2 * Math.PI); ctx.fillStyle = '#2f6fde'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-      if (dragStock && (dragStock.dx || dragStock.dy)) {
+      if (dragStock && !dragStock.held && (dragStock.dx || dragStock.dy)) {
         const t = 'ΔX ' + fmt(dragStock.dx) + '  ΔY ' + fmt(dragStock.dy) + ' mm'; ctx.font = '600 12px "Schibsted Grotesk",sans-serif';
         ctx.lineWidth = 3; ctx.strokeStyle = STAGE; ctx.strokeText(t, M.sx + 12, M.sy + 22); ctx.fillStyle = '#fff'; ctx.fillText(t, M.sx + 12, M.sy + 22);
       }
@@ -18683,7 +18753,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button !== 0) return; const h = gizmoHit(e); if (!h) return;
   cv.setPointerCapture(e.pointerId); dragStock = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: h }; cv.style.cursor = 'grabbing'; e.stopImmediatePropagation();
 }, true);
-cv.addEventListener('pointermove', e => { if (!dragStock && gizmoHit(e)) { const h = gizmoHit(e); cv.style.cursor = h === 'x' ? 'ew-resize' : h === 'y' ? 'ns-resize' : 'move'; e.stopImmediatePropagation(); } }, true);
+cv.addEventListener('pointermove', e => { if ((!dragStock || dragStock.held) && gizmoHit(e)) { const h = gizmoHit(e); cv.style.cursor = h === 'x' ? 'ew-resize' : h === 'y' ? 'ns-resize' : 'move'; e.stopImmediatePropagation(); } }, true);
 // is the pointer on the board (inside its outline's box) with a stock to move it on?
 function onBoard(e) {
   if (isLocked() || !moveArrows || rotMode || document.body.dataset.acc !== 'stock' || !paths2d || !paths2d.stock || !job || !job.board || !job.board.length) return false;
@@ -19034,7 +19104,7 @@ $('originMode').addEventListener('input', () => {
 });
 ['originX', 'originY'].forEach(id => $(id).addEventListener('input', () => { originChanged(); setTimeout(() => recompute('still'), 0); }));
 // Two-sided: the section's controls
-['tsOn', 'tsPins', 'tsDrill', 'tsSpace', 'stockOn'].forEach(id => $(id).addEventListener('input', () => { tsUpdate(); try { showLock(); draw(); } catch (e) {} }));
+['tsOn', 'tsPins', 'tsPinD', 'tsSpace', 'stockOn'].forEach(id => $(id).addEventListener('input', () => { tsUpdate(); try { showLock(); draw(); } catch (e) {} }));
 $('tsOn').addEventListener('change', () => recompute('preview')); // the view fits the stock (with the pins) or the board again
 let tsCenterWas = null;
 $('tsCenter').addEventListener('focus', () => { tsCenterWas = pinsPos(); });
@@ -19049,13 +19119,13 @@ $('tsCenter').addEventListener('change', () => {
   pinModes(); save(); tsUpdate(); setStale(true); recompute('still');
 });
 $('tsPins').addEventListener('change', () => { $('tsPX').value = 0; $('tsPY').value = 0; save(); tsUpdate(); recompute('still'); }); // the other line: the pins start in the middle again
-$('tsDrill').addEventListener('change', () => renderPinCard());
+$('tsPinD').addEventListener('change', () => { save(); recompute('remap'); }); // a new line in the drill map; the pin card follows the drill picked there
 function pinModes() { $('movePins').setAttribute('aria-pressed', String(pinArrows)); $('spacePins').setAttribute('aria-pressed', String(pinSpace)); try { draw(); } catch (e) {} }
 $('movePins').addEventListener('click', () => { pinArrows = !pinArrows; if (pinArrows) pinSpace = false; pinModes(); });
 $('spacePins').addEventListener('click', () => { pinSpace = !pinSpace; if (pinSpace) pinArrows = false; pinModes(); });
-$('pinCard').addEventListener('input', e => { const el = e.target; if (!el.dataset.pid) return; if (drillCardInput(el, PCARD, pinOv) && (el.type === 'checkbox' || el.tagName === 'SELECT')) setTimeout(() => { const a = document.activeElement; if (a) a.blur(); renderPinCard(); }, 0); });
-$('pinCard').addEventListener('change', () => { save(); recompute(); });
-$('pinCard').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (!b) return; delete pinOv[b.dataset.preset]; renderPinCard(); save(); recompute(); });
+$('drillLib').addEventListener('input', e => { const el = e.target; if (!el.dataset.pid) return; if (drillCardInput(el, PCARD, pinOv) && (el.type === 'checkbox' || el.tagName === 'SELECT')) setTimeout(() => renderDrillLib(true), 0); });
+$('drillLib').addEventListener('change', e => { if (e.target.dataset.pid) { save(); recompute(); } });
+$('drillLib').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (!b) return; delete pinOv[b.dataset.preset]; renderDrillLib(true); save(); recompute(); });
 $('sideBar').addEventListener('click', e => { if (faceDragged) { faceDragged = false; return; } const b = e.target.closest('[data-es]'); if (b) { sideSwitch(+b.dataset.es); tsUpdate(); } });
 // Front / Back: which face is milled first. Side 1 and Side 2 keep their own Setup (pins and drilling first, cutout last)
 function sideFlip() {
@@ -19197,7 +19267,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 0 && !dragRef && onOrigin(e)) { cv.setPointerCapture(e.pointerId); dragO = { p: { x: 0, y: 0 }, x0: parseFloat($('originX').value) || 0, y0: parseFloat($('originY').value) || 0 }; cv.style.cursor = 'grabbing'; e.stopImmediatePropagation(); }
 }, true);
 cv.addEventListener('pointermove', e => {
-  if (dragO) {
+  if (dragO && !dragO.held) {
     const r = cv.getBoundingClientRect(), sn = (v) => Math.round(v * 10) / 10;
     dragO.p = { x: sn((e.clientX - r.left - view.tx) / view.s), y: sn((view.ty - (e.clientY - r.top)) / view.s) };
     $('originX').value = +(dragO.x0 + dragO.p.x).toFixed(2); $('originY').value = +(dragO.y0 + dragO.p.y).toFixed(2);
@@ -19206,10 +19276,10 @@ cv.addEventListener('pointermove', e => {
   if (onOrigin(e)) { cv.style.cursor = 'move'; e.stopImmediatePropagation(); }
 }, true);
 cv.addEventListener('pointerup', e => {
-  if (!dragO) return;
-  const moved = dragO.p.x || dragO.p.y; dragO = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
+  if (!dragO || dragO.held) return;
+  const D = dragO, moved = dragO.p.x || dragO.p.y; dragO = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
   if (!moved) { draw(); return; }
-  originChanged(); originCommit();
+  originChanged(); dragO = Object.assign(D, { held: true, seq: runSeq }); holdUntilBuilt(); originCommit(); // X0 Y0 stays where it was dropped until the new picture is ready
 }, true);
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
@@ -19218,8 +19288,8 @@ cv.addEventListener('pointerdown', e => {
   drag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty }; cv.style.cursor = 'grabbing';
 });
 cv.addEventListener('pointermove', e => {
-  if (!drag && !dragStock) cv.style.cursor = onBoard(e) ? 'move' : 'grab';
-  if (dragStock) {
+  if (!drag && (!dragStock || dragStock.held)) cv.style.cursor = onBoard(e) ? 'move' : 'grab';
+  if (dragStock && !dragStock.held) {
     // board moves on the stock, snapped to 0.5 mm
     const snap = (v) => Math.round(v * 2) / 2;
     dragStock.dx = dragStock.axis === 'y' ? 0 : snap((e.clientX - dragStock.x) / view.s); dragStock.dy = dragStock.axis === 'x' ? 0 : snap(-(e.clientY - dragStock.y) / view.s);
@@ -19228,9 +19298,10 @@ cv.addEventListener('pointermove', e => {
   if (!drag) return; view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; drawView();
 });
 cv.addEventListener('pointerup', () => {
-  if (dragStock) {
+  if (dragStock && !dragStock.held) {
     const d = dragStock; dragStock = null; cv.style.cursor = 'move';
     if (d.dx || d.dy) {
+      dragStock = Object.assign(d, { held: true, seq: runSeq }); holdUntilBuilt(); // stays where it was dropped until the new picture is ready
       const mir = side === 'bottom' ? -1 : 1;
       // after the new job is built, keep the stock where it is on screen so the board stays where it was dropped
       $('stockX').value = +(parseFloat($('stockX').value) + mir * d.dx).toFixed(2);
@@ -20870,7 +20941,7 @@ function libCheck() {
   const seen = {}, dup = new Set(); lib.forEach(t => { if (seen[t.toolNo]) dup.add(t.toolNo); seen[t.toolNo] = 1; });
   $('libMsg').textContent = dup.size ? 'More than one tool has the number T' + [...dup].join(', T') + '. Give each tool its own number, or the machine will use the wrong tool length offset.' : '';
 }
-function libChanged() { renderLibSelects(); renderTsDrill(); renderTools(); renderDrillLib(); save(); updateCalc(); recompute(); }
+function libChanged() { renderLibSelects(); renderTools(); renderDrillLib(); save(); updateCalc(); recompute(); }
 // a change in Tools also updates Setup values that were taken from that tool and not changed there
 function libSync(t, old) {
   const km = { tip: 'dia', angle: 'angle', toolNo: 'toolNo', rpm: 'rpm', feed: 'feed', plunge: 'plunge', slowZ: 'slowZ', slowFeed: 'slowFeed' };
