@@ -12245,17 +12245,36 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         }
       };
       // a part above the flutes, with the tip at x, y, z: does it go through material
+      // its height from the spot's own distance to the axis (not the rounded one): a part as wide as the cutter, like the
+      // foot of a cone, must not meet the wall the flutes left just outside their circle
+      const BT_N = 128, BT = new Float64Array(BT_N + 1); for (let q = 0; q <= BT_N; q++) BT[q] = bAt(R * q / BT_N);
+      const bAtF = (d) => { if (d > R + 1e-9) return Infinity; const x = d / R * BT_N, q = Math.min(BT_N - 1, Math.floor(x)), f = x - q, a = BT[q], b = BT[q + 1]; return a === Infinity || b === Infinity ? Math.max(a, b) : a + (b - a) * f; };
       const discHit = (x, y, z) => {
         const ci = Math.round((x - X0) / cell), cj = Math.round((y - Y0) / cell);
         for (let u = 0; u < disc.length; u += 3) {
           const ii = ci + disc[u], jj = cj + disc[u + 1]; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
-          if (H[jj * nx + ii] > z + disc[u + 2] + TOL) return true;
+          const h = H[jj * nx + ii]; if (h <= z + bMin + TOL) continue; // below the lowest part: no need to look
+          const dd = Math.hypot(X0 + ii * cell - x, Y0 + jj * cell - y); let b = bAtF(dd + 1e-6); // (a part only as wide as the cutter does not reach past its edge)
+          if (dd > r - 1e-6 && dd <= r + rubC && bRub < b) b = bRub; // rubbing the wall
+          if (h > z + b + TOL) return true;
         }
         return false;
       };
       const st = Math.max(1, Math.round(0.08 / cell)), ds = Math.max(0.1, 2 * cell), disc = []; let bMin = Infinity;
       for (let jj = -Math.ceil(R / cell); jj <= Math.ceil(R / cell); jj += st) for (let ii = -Math.ceil(R / cell); ii <= Math.ceil(R / cell); ii += st) {
         const d = Math.hypot(ii, jj) * cell; if (d > R) continue; const b = bAt(d); if (b === Infinity) continue; disc.push(ii, jj, b); bMin = Math.min(bMin, b);
+      }
+      // a part above the flutes as wide as the cutter along its height (a shank as wide as the cutter, not just the foot of a
+      // cone) rubs the wall the flutes leave: it hits it as soon as it is in the material. bRub: where such a part starts
+      let bRub = Infinity; const RUB_H = 0.05, rubC = cell + 0.005;
+      { const sp = [];
+        for (const [h1, r1, h2, r2] of segs) { const rr = r - 1e-3; if (r1 >= rr && r2 >= rr) sp.push([h1, h2]); else if (r1 >= rr) sp.push([h1, h1 + (h2 - h1) * (r1 - rr) / Math.max(r1 - r2, 1e-9)]); else if (r2 >= rr) sp.push([h1 + (h2 - h1) * (rr - r1) / Math.max(r2 - r1, 1e-9), h2]); }
+        sp.sort((a, b) => a[0] - b[0]); let c = null;
+        for (const q of sp.concat([[Infinity, Infinity]])) { if (c && q[0] <= c[1] + 1e-6) { c[1] = Math.max(c[1], q[1]); continue; } if (c && c[1] - c[0] >= RUB_H - 1e-9) { bRub = c[0]; break; } c = q.slice(); } }
+      if (bRub < Infinity) { // every spot of the band just outside the cutter's circle
+        const n = Math.ceil((r + rubC) / cell) + 1;
+        for (let jj = -n; jj <= n; jj++) for (let ii = -n; ii <= n; ii++) { const d = Math.hypot(ii, jj) * cell; if (d > r - cell && d <= r + rubC + cell) disc.push(ii, jj, bRub); }
+        bMin = Math.min(bMin, bRub);
       }
       for (let mi = 0; mi < mv.length; mi++) {
         const m = mv[mi]; if (m.type === 'probe') continue;
@@ -12272,10 +12291,21 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         const len = Math.hypot(L, ze - za), k0 = Math.floor(acc / ds), k1 = Math.floor((acc + len) / ds), accA = acc; acc += len;
         let c0 = Infinity, c1 = -Infinity;
         if (Math.min(za, ze) + bMin < -TOL && disc.length && k1 > k0) {
+          let tp = 0, hp = false;
           for (let q = k0 + 1; q <= k1; q++) { // every ds of the way (short moves of a helix share the samples)
-            const t = len > 1e-12 ? Math.min(1, (q * ds - accA) / len) : 1, z = za + (ze - za) * t; if (z + bMin >= -TOL) continue;
-            if (discHit(ax + dx * t, ay + dy * t, z)) { if (t < c0) c0 = t; if (t > c1) c1 = t; }
+            const t = len > 1e-12 ? Math.min(1, (q * ds - accA) / len) : 1, z = za + (ze - za) * t;
+            if (z + bMin >= -TOL) { tp = t; hp = false; continue; }
+            const hit = discHit(ax + dx * t, ay + dy * t, z);
+            if (hit) {
+              let t0 = t; if (!hp) { let lo = tp, hi = t; for (let it = 0; it < 5; it++) { const tm = (lo + hi) / 2; if (discHit(ax + dx * tm, ay + dy * tm, za + (ze - za) * tm)) hi = tm; else lo = tm; } t0 = hi; } // where it starts, closer than ds
+              if (t0 < c0) c0 = t0; if (t > c1) c1 = t;
+            }
+            tp = t; hp = hit;
           }
+        }
+        if (disc.length && len > ds / 2 && ze < za && ze + bMin < -TOL && !(c1 >= 1) && discHit(ex, ey, ze)) { // the deepest point of a long move down
+          if (c0 > c1) { let lo = Math.max(0, 1 - ds / Math.max(len, 1e-9)), hi = 1; for (let it = 0; it < 6; it++) { const tm = (lo + hi) / 2; if (discHit(ax + dx * tm, ay + dy * tm, za + (ze - za) * tm)) hi = tm; else lo = tm; } c0 = hi; }
+          c1 = 1;
         }
         // then the parts above the flutes take away what they touched (with their shape), every ds as well
         if (sLo.length && Math.min(za, ze) + (sLo[0] || 0) < TOL && k1 > k0) {
@@ -12421,7 +12451,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
           if (!(ha >= 1e4 || hb >= 1e4)) {
             float up = mix(ha, hb, f); vec2 uvc = (wp - domC.xy) / (domC.zw - domC.xy);
             float tc = HMIN + texture(topC, uvc).r * (HMAX - HMIN);
-            bool buried = tc > zt + up + 0.01;
+            // the tool over this spot from where it comes over it to where it leaves: going down (a plunge, a ramp) it met the top
+            // at the highest of these, and cut all the way down from there
+            float zHi = max(A.z, B.z);
+            if (L2 > 1e-12) { float w = sqrt(max(r * r - dist * dist, 0.0) / L2); zHi = max(mix(A.z, B.z, clamp(t - w, 0.0, 1.0)), mix(A.z, B.z, clamp(t + w, 0.0, 1.0))); }
+            bool buried = tc > zHi + up + 0.01;
             if (vw == 0 && buried) { // under the material here: the tool takes away what its part above the gap (the shank) reaches; the hollow is the other maps
               float la = lo2[i], lb = lo2[i + 1], l2 = (la >= 1e4 || lb >= 1e4) ? 1e4 : mix(la, lb, f);
               if (l2 >= 1e3 || tc <= zt + l2) discard;
@@ -12429,7 +12463,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
             }
             if (vw != 0) { // the hollow the buried flutes leave inside the material (an undercut): its bottom (1) or its top (2)
               if (!buried) discard;
-              float vb = zt + off, vt = min(zt + up, tc);
+              float vb = zt + off, vt = min(zHi + up, tc);
               if (vt <= vb + 1e-3) discard;
               gl_FragDepth = clamp(((vw == 1 ? vb : vt) - HMIN) / (HMAX - HMIN), 0.0, 1.0); o = vec4(0.0); return;
             }
@@ -12476,7 +12510,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     }`;
     const RAY_FS = `#version 300 es
     precision highp float; precision highp int;
-    uniform highp sampler2D hTop, hBot, hVLo, hVHi; uniform sampler2D regions, maskT, bCut, bMask, coarse; uniform int hasVoid;
+    uniform highp sampler2D hTop, hBot, hVLo, hVHi; uniform sampler2D regions, maskT, bCut, bMask, coarse; uniform int hasVoid; uniform vec4 excl;
     uniform vec4 camA, camB, camC; uniform float dpr, dbias;
     uniform vec4 dom; uniform ivec2 N, NC; uniform float HMIN, HMAX, zs, thick; uniform int hasStock, bHasMask;
     out vec4 o;
@@ -12566,6 +12600,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       float tc = t0;
       vec3 col = vec3(0.0), n = vec3(0.0); bool hit = false; float th = 0.0;
       float eps = 2e-3 * zs, cuT = 0.02 * zs;
+      // the last sample of the cell before: where two cells meet, rounding can put the same point just above the surface in one
+      // and just below it in the next, and the crossing would be missed (a speck of background)
+      float pz0 = 1.0, pb0 = -1.0, pl0 = -1.0, ph0 = -1.0; bool hp = false;
       for (int k = 0; k < 2048 && !hit; k++) {
         float tec = min(min(bM.x, bM.y), t1);
         float za = ro.z + rd.z * tc, zb = ro.z + rd.z * tec;
@@ -12591,6 +12628,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
               T4[q] = max(tt, bb) * zs; B4[q] = bb * zs;
               hv[q] = vv.y > vv.x; if (hv[q]) { L4[q] = vv.x * zs; H4[q] = vv.y * zs; sl += L4[q]; sh += H4[q]; nv++; }
             }
+            { vec2 cm = org + (vec2(ci) + 0.5) * csz; if (cm.x > excl.x && cm.x < excl.z && cm.y > excl.y && cm.y < excl.w) { T4 = vec4(-thick * zs); B4 = T4; nv = 0; } } // left to the detail maps
             if (nv > 0) { // corners without a hollow: open where the material does not reach it, closed (pinched to the middle) where it does
               float al = sl / float(nv), ah = sh / float(nv), am = 0.5 * (al + ah);
               for (int q = 0; q < 4; q++) if (!hv[q]) { if (T4[q] <= ah || B4[q] >= al || T4[q] <= B4[q]) { L4[q] = al; H4[q] = ah; } else { L4[q] = am; H4[q] = am; } }
@@ -12606,6 +12644,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
               fz[q] = pq.z - tp[q]; fb[q] = pq.z - bt[q];
               if (nv > 0) { fl[q] = pq.z - mix(mix(L4.x, L4.y, uv.x), mix(L4.z, L4.w, uv.x), uv.y); fh[q] = pq.z - mix(mix(H4.x, H4.y, uv.x), mix(H4.z, H4.w, uv.x), uv.y); }
               else { fl[q] = -1.0; fh[q] = -1.0; }
+            }
+            if (hp) {
+              if (pz0 > 0.0 && fz[0] <= 0.0 && fz[0] > -eps) fz[0] = 1e-7;
+              if (pb0 < 0.0 && fb[0] >= 0.0 && fb[0] < eps) fb[0] = -1e-7;
+              if (nv > 0) { if (pl0 > 0.0 && fl[0] <= 0.0 && fl[0] > -eps) fl[0] = 1e-7; if (ph0 < 0.0 && fh[0] >= 0.0 && fh[0] < eps) fh[0] = -1e-7; }
             }
             if (i == 0 && k == 0 && fz[0] < 0.0 && fb[0] > 0.0 && tp[0] - bt[0] > eps && !(fl[0] > 0.0 && fh[0] < 0.0)) { th = tf; n = -rd; col = rgb(150.0, 138.0, 92.0); hit = true; break; }
             for (int q = 0; q < 2 && !hit; q++) {
@@ -12653,11 +12696,13 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
                 hit = true;
               }
             }
+            pz0 = fz[2]; pb0 = fb[2]; pl0 = fl[2]; ph0 = fh[2]; hp = true;
             if (hit || te >= tec) break;
             if (tM.x < tM.y) { ci.x += st.x; tf = tM.x; tM.x += tD.x; } else { ci.y += st.y; tf = tM.y; tM.y += tD.y; }
             if (ci.x < lo.x || ci.y < lo.y || ci.x > hi.x || ci.y > hi.y) break;
           }
         }
+        else hp = false; // the block was skipped: no sample to go on from
         if (hit || tec >= t1) break;
         if (bM.x < bM.y) { bi.x += st.x; tc = bM.x; bM.x += bD.x; } else { bi.y += st.y; tc = bM.y; bM.y += bD.y; }
         if (bi.x < 0 || bi.y < 0 || bi.x >= NC.x || bi.y >= NC.y) break;
@@ -12736,16 +12781,16 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const BUF = new Map();
     function cuts(key, moves, skip) {
       let b = BUF.get(key); if (b) return b;
-      const f = [], at = []; let maxD = 0;
+      const f = [], at = [], zl = []; let maxD = 0;
       const sk = new Map(); for (const q of skip || []) sk.set(q[0], q); // what the flutes could not reach (Collision detection): not cut
       for (let i = 0; i < moves.length; i++) {
         const m = moves[i]; if (m.type === 'rapid' || m.type === 'probe' || !m.sp) continue;
         const zmin = Math.min(m.z, m.z0); if (zmin >= 0) continue;
         const q = sk.get(i), P = (t) => [m.x0 + (m.x - m.x0) * t, m.y0 + (m.y - m.y0) * t, m.z0 + (m.z - m.z0) * t];
-        if (q) { if (q[1] > 1e-4) { f.push(...P(0), ...P(q[1])); at.push(i); } if (q[2] < 1 - 1e-4) { f.push(...P(q[2]), ...P(1)); at.push(i); } maxD = Math.max(maxD, -zmin); continue; }
-        f.push(m.x0, m.y0, m.z0, m.x, m.y, m.z); at.push(i); maxD = Math.max(maxD, -zmin);
+        if (q) { if (q[1] > 1e-4) { f.push(...P(0), ...P(q[1])); at.push(i); zl.push(zmin); } if (q[2] < 1 - 1e-4) { f.push(...P(q[2]), ...P(1)); at.push(i); zl.push(zmin); } maxD = Math.max(maxD, -zmin); continue; }
+        f.push(m.x0, m.y0, m.z0, m.x, m.y, m.z); at.push(i); zl.push(zmin); maxD = Math.max(maxD, -zmin);
       }
-      b = { n: at.length, at, maxD, buf: gl.createBuffer() };
+      b = { n: at.length, at, zl, maxD, buf: gl.createBuffer() };
       gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f), gl.STATIC_DRAW);
       BUF.set(key, b); if (BUF.size > 80) { const k0 = BUF.keys().next().value; gl.deleteBuffer(BUF.get(k0).buf); BUF.delete(k0); }
       return b;
@@ -12810,8 +12855,16 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     function stampCond(d, b, from, to, spec) {
       if (!d || !b || !b.n || !spec || !spec.lo) return;
       const i0 = lowerBound(b.at, from), i1 = lowerBound(b.at, to); if (i1 <= i0) return;
-      const step = Math.max(6, Math.ceil((i1 - i0) / 400)); // a fresh copy every few parts (each sees what the ones before it cut)
-      for (let j = i0; j < i1; j += step) { copyTop(d); stampBuried(d, b, b.at[j], j + step < i1 ? b.at[j + step] : to, spec, { j0: j, j1: Math.min(i1, j + step) }); }
+      // a fresh copy of the top every few parts, so each sees what the ones before it cut. The parts of one copy do not see each
+      // other: a new copy as soon as the tool has gone down more than half its flutes since the copy (going down into what the
+      // first parts opened, the later ones would take their spot for buried and leave material that is not there)
+      const step = Math.max(6, Math.ceil((i1 - i0) / 400));
+      let fl = Infinity; if (spec.hi) for (let q = 0; q <= 32; q++) { const h = spec.hi[q], l = spec.lo[q]; if (h > -1e4 && h < 1e4 && l < 1e4) fl = Math.min(fl, h - l); }
+      const dzMax = isFinite(fl) ? Math.max(0.005, fl / 2) : Infinity, zl = b.zl;
+      for (let j = i0; j < i1;) {
+        let e = j + 1; if (zl) { let z0 = zl[j]; for (; e < i1 && e - j < step; e++) { if (zl[e] < z0 - dzMax) break; z0 = Math.max(z0, zl[e]); } } else e = Math.min(i1, j + step);
+        copyTop(d); stampBuried(d, b, b.at[j], e < i1 ? b.at[e] : to, spec, { j0: j, j1: e }); j = e;
+      }
     }
     // one segment a → e (the part of the move under way that is done so far), cut like a move of the file b
     let segBuf = null;
@@ -12863,6 +12916,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         gl.uniform1f(u.HMIN, d.HMIN); gl.uniform1f(u.HMAX, HMAX); gl.uniform1f(u.thick, d.thick);
         gl.uniform1f(u.dbias, d.isDetail ? 3 * base.step * Math.max(1, zs) / 20000 : 0); // inside its rectangle the finer one wins
         gl.uniform1i(u.hasVoid, d.hasVoid ? 1 : 0);
+        // the base maps leave the detail's rectangle to it: their coarser walls would show through the finer ones (in steps)
+        if (!d.isDetail && detail) { const m = 1.5 * base.step; gl.uniform4f(u.excl, detail.dom[0] + m, detail.dom[1] + m, detail.dom[2] - m, detail.dom[3] - m); } else gl.uniform4f(u.excl, 1, 1, 0, 0);
         [[d.tTop, 'hTop'], [d.tBot, 'hBot'], [d.tReg, 'regions'], [d.tMask, 'maskT'], [d.tCut, 'bCut'], [d.tBMask, 'bMask'], [d.tCoarse, 'coarse'], [d.tVLo, 'hVLo'], [d.tVHi, 'hVHi']].forEach(([t, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[n], i); });
         quadDraw(p);
       }
