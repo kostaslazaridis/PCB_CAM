@@ -173,6 +173,7 @@ input[type=number],input[type=text],select{height:44px;border:1px solid var(--li
 .seg button[aria-pressed=true]{background:var(--em);color:#fff}
 .note{font-size:13px;color:var(--mut);margin:6px 0 0}
 .calc{font-size:15px;color:var(--ink);background:var(--pink);border-radius:6px;padding:8px 10px;grid-column:1/-1}
+.calc:empty{display:none} /* nothing to say: no empty pink bar */
 #drop{display:block;border:2px dashed var(--emd);background:var(--pink);border-radius:8px;padding:16px;text-align:center;cursor:pointer;color:var(--ink);font-size:15px}
 #drop.over{background:var(--em);color:#fff}
 #drop input{display:none}
@@ -217,6 +218,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <label>Spindle wait (s)<input id="dwell" type="number" step="1" value="3"></label>
       <label id="lRapid">Rapid feed (mm/min)<input id="rapidFeed" type="number" step="100" value="1000"></label>
       <label class="chk full" id="lTool"><input id="toolChange" type="checkbox" checked>T… M6 and G43 H… commands</label>
+      <label class="chk full hov" id="lG49"><input id="g49Touch" type="checkbox" checked>No tool length offset (G49) when each cutter sets its own Z0<span class="hovpop" role="tooltip"><span class="hovtxt">With <b>Level Z on each tool</b>, every cutter touches the copper and sets its own Z0, so the tool table is not needed: the files write <b>G49</b> instead of <b>G43 H…</b>. A wrong length in the tool table can then not run Z past its limit. Off: G43 H… as always.</span></span></label>
       <label class="chk full" id="lAB"><input id="zeroAB" type="checkbox" checked>Move the rotary axes at start</label>
       <label class="lab2">A angle (°)<input id="aAngle" type="number" step="1" value="90"></label>
       <label class="lab2">B angle (°)<input id="bAngle" type="number" step="1" value="0"></label>
@@ -266,7 +268,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
   <details class="acc">
     <summary><span class="acchd"><i class="adot" data-dot="al" title=""></i><svg class="aic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19c3-2.5 5 2 8 0s5-2.5 8 0 3 1 4 .5"/><path d="M12 3v10"/><path d="M9.5 10.5L12 14l2.5-3.5"/><circle cx="12" cy="15.6" r=".6" fill="currentColor"/></svg><span>Autoleveling</span></span></summary>
     <div class="grid">
-      <label class="chk full"><input id="alOn" type="checkbox" checked>Probe the copper and follow its height</label>
+      <label class="chk full"><input id="alOn" type="checkbox" checked>Probe the copper and follow its height<svg class="chkico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15 Q8 12 12 14 T21 13" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="5" cy="5" r="1.4"/><circle cx="5" cy="10" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="10" r="1.4"/><circle cx="19" cy="5" r="1.4"/><circle cx="19" cy="10" r="1.4"/></g><path d="M3 19 H21" stroke="currentColor" stroke-width="1.2" opacity=".5"/></svg></label>
       <label class="full" id="lAlTool">Probe with<select id="alTool"></select></label><p class="note full" id="alToolNote" style="margin:-6px 0 0"></p>
       <label>Grid spacing (mm)<span class="spinwrap"><input id="probeSpacing" type="number" step="any" min="2" value="10"><span class="spinbtns"><button type="button" data-spin="1" tabindex="-1" aria-label="Next bigger spacing that changes the grid"><svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><button type="button" data-spin="-1" tabindex="-1" aria-label="Next smaller spacing that changes the grid"><svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></span></span></label>
       <p class="note" id="spacingNote" style="margin:0;align-self:end;padding-bottom:12px"></p>
@@ -285,7 +287,7 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       </div></dialog>
       <div class="calc" id="alCalc"></div>
       <hr class="full sep" id="levelSep">
-      <label class="chk full" id="lLevelEach"><input id="levelEach" type="checkbox">Level Z on each tool at a reference point</label>
+      <label class="chk full" id="lLevelEach"><input id="levelEach" type="checkbox">Level Z on each tool at a reference point<svg class="chkico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V13" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 9.5 L12 13.5 L15.5 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="17.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="17.5" r="1" fill="currentColor"/><path d="M3 20.5 H21" stroke="currentColor" stroke-width="1.2" opacity=".5"/></svg></label>
       <label class="chk full levelRow" style="padding-left:28px"><input id="levelPause" type="checkbox" checked>Pause to move the probe clip to the new cutter</label>
       <label class="levelRow">Reference X (mm)<input id="refX" type="number" step="0.1" placeholder="auto"></label>
       <label class="levelRow">Reference Y (mm)<input id="refY" type="number" step="0.1" placeholder="auto"></label>
@@ -293,8 +295,6 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
       <input id="refOff" type="hidden" value="">
       <div class="full levelRow btnrow" style="margin-top:0"><button class="btn" id="refAuto" type="button">Pick it for me</button></div>
       <p class="note full" id="levelInfo"></p>
-      <p class="note full">Wiring: one wire from the controller's probe input to the board copper (a crocodile clip), the probe ground to the cutter through the spindle body. Spindle off while probing. Test it first: touch the clip to the cutter and check that the controller shows the probe triggered.</p>
-      <p class="note full" id="alPnc">On the Pocket NC the probe input is the one its tool-length probe uses. Check with Penta how to connect a clip to it before wiring anything.</p>
     </div>
   </details>
 
@@ -395,6 +395,8 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
         <label class="hov">Clearing overlap (%)<input id="cutOverlap" type="number" step="5" min="0" max="90" value="50"></label>
         <label>Plunge (mm/min)<input id="cutPlunge" type="number" step="5" value="40"></label>
         <label>Fast plunge feed (mm/min)<input id="cutSlowFeed" type="number" step="50" min="0" value="300"></label>
+        <label class="hov">Ramp spindle speed (RPM)<input id="cutRampRpm" type="number" step="1000" min="0" value="" placeholder="= Spindle"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Ramp spindle speed</b>: the spindle speed while the end mill spirals or ramps down (bores, ramps, milled holes). Empty: the spindle speed. Starts from the tool in Tools.</span></span></label>
+        <label class="hov">Ramp feed (mm/min)<input id="cutRampFeed" type="number" step="10" min="1" value="" placeholder="= Full-width"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore / ramp feed</b>: the feed while spiralling or ramping down into an area. Empty: the full-width feed (or Feed).</span></span></label>
         <label class="full">Direction<select id="cutClimb"><option value="1" selected>Climb</option><option value="0">Conventional</option></select></label>
         <div class="full grid" id="cutAdapt" style="margin:0"></div>
       </div>
@@ -403,7 +405,6 @@ textarea#probeText{width:100%;border:1px solid var(--line);background:var(--fiel
           <label class="chk hov"><input id="cutRamp" type="checkbox">Ramp<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Ramp</b>: no hole. The end mill goes down gradually while it moves along the cut itself, one lap per level (or more, to keep the ramp angle), then a flat lap at the bottom. Faster than Helix, but the tool enters the material at a slant along the path. Helix and Ramp: only one at a time.</span></span></label>
           <div class="sub grid" id="cutHelixSub"><label>Helix by<select id="cutHelixMode"><option value="pitch">Pitch</option><option value="angle">Ramp angle</option></select></label><label id="lCutAngle">Ramp angle (°)<input id="cutHelixAngle" type="number" step="0.5" min="0.5" max="45" value="3"></label>
 <label class="hov boreOnly">Bore diameter (mm)<input id="cutBoreD" type="number" step="0.05" min="0.05" value="" placeholder="1.8 × tool"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore diameter</b>: the size of the hole the helix cuts, once, in the middle of each area it clears; every level then starts from that hole and cuts outwards. It must be bigger than the tool (a hole the size of the tool is just a plunge) and at most 2 × the tool (wider would leave a core standing in the middle). Where it does not fit, the tool ramps down along the middle ring. Empty: 1.8 × the tool.</span></span></label><p class="note full msize boreOnly" id="boreErr" hidden></p>
-            <label class="hov">Bore / ramp feed (mm/min)<input id="cutRampFeed" type="number" step="10" min="1" value="" placeholder="= Full-width"><span class="hovpop" role="tooltip"><span class="hovtxt"><b>Bore / ramp feed</b>: the feed while spiralling or ramping down into an area. Empty: the full-width feed (or Feed).</span></span></label>
 <p class="note full" id="cutEntryNote"></p></div></div>
         <div class="opt"><label class="chk hov"><input id="cutMulti" type="checkbox" checked>Multiple depths<span class="hovpop" role="tooltip"><span class="hovtxt"><b>Multiple depths</b>: cuts through the board in levels instead of all at once. Each level is at most the <b>roughing stepdown</b> deep. Off: one pass at full depth.</span></span></label>
           <div class="sub grid" id="cutMultiSub">
@@ -875,7 +876,12 @@ dialog.impdlg{width:min(640px,94vw)}
 .dlghead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .dlgx{border:0;background:transparent;font-size:26px;line-height:1;color:var(--mut);cursor:pointer;min-width:40px;min-height:40px;border-radius:6px}.dlgx:hover{background:rgba(0,0,0,.06)}
 .dsel{display:flex;flex-direction:column;gap:3px}
+.chkico{width:34px;height:34px;flex:none;margin-left:auto;padding:3px;border-radius:7px;background:rgba(var(--emrgb),.12);color:var(--em)}
 .ttabs{display:flex;gap:4px;margin:10px 0 4px;border-bottom:1px solid var(--line)}
+.ttabs.lt7{flex-wrap:wrap;gap:0 2px}.ttabs.lt7 button{padding:0 8px;font-size:13px}
+.lsub{margin:8px 0 0;font-size:13px;color:var(--mut)}.lpair{display:flex;align-items:center;gap:8px}.lpair input{flex:1;min-width:0}.lso{font-size:12px;color:var(--mut);white-space:nowrap}
+.lsvgw{display:flex;flex-direction:column;align-items:center;color:var(--mut)}.lzoom input{width:auto;margin:0;flex:none}.lzoom{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--txt,inherit);margin-top:4px;cursor:pointer}.segbar{display:flex;gap:6px;margin:4px 0}.segb{min-width:34px;height:30px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font-size:16px;cursor:pointer}.segb:disabled{opacity:.4;cursor:default}
+.segt{width:100%;border-collapse:collapse;font-size:13px}.segt th{text-align:left;font-weight:600;color:var(--mut);padding:4px}.segt td{padding:3px 4px;border-top:1px solid var(--line)}.segt input{width:100%;min-width:0}.segt tr.on td{background:rgba(var(--emrgb),.12)}.segt tr[data-segrow]{cursor:pointer}
 .ttabs button{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 10px;white-space:nowrap;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent;color:var(--mut);font-size:14px;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0}
 .ttabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--tc,var(--em))}
 .ttabs button:hover{background:rgba(var(--emrgb),.1)}
@@ -10445,7 +10451,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     if (o.dialect === 'linuxcnc') { L.push('G21 G90 G17 G94 G40 G80', 'G54'); }
     else if (o.dialect === 'grbl') { L.push('G21 G90 G17 G94', 'G54'); }
     else { L.push('G21', 'G90'); }
-    if (o.dialect === 'linuxcnc' && o.toolChange) { L.push('T' + toolNo + ' M6', 'G43 H' + toolNo); }
+    // a file that touches this cutter off on the copper (Level Z on each tool) needs no length from the tool table: G49, so the
+    // first moves stay at the heights of the file before it (G43 H with a wrong or long table length can run Z past its limit)
+    if (o.dialect === 'linuxcnc' && o.toolChange) { const touch = o.g49Touch && (o.levelRef || o.levelEachJob); /* Settings: No tool length offset (G49) */ L.push('T' + toolNo + ' M6', touch ? 'G49' : 'G43 H' + toolNo); if (touch) L.push(cm(o, 'G49: no tool length offset. This cutter sets its own Z0 on the copper below, so the tool table is not used')); }
     L.push(G0z(o, o.safeZ));
     // rotary axes to where the board faces the spindle (Pocket NC); angles set in Setup
     if (o.dialect === 'linuxcnc' && o.zeroAB) L.push('G0 A' + f4(isFinite(o.aAngle) ? o.aAngle : 90) + ' B' + f4(isFinite(o.bAngle) ? o.bAngle : 0));
@@ -10959,7 +10967,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         // straight on to this loop at cut depth: no lift, no plunge
         const a = items[i - 1].lp[items[i - 1].lp.length - 1], b = lp[0], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const n = level ? Math.max(1, Math.ceil(d / seg)) : 1;
-        const fk = feedOf(a, b);
+        const fk = +(t && t.tFeed) > 0 ? +t.tFeed : feedOf(a, b); // Transition feedrate (Tools / Setup), else the cutting feed
         for (let q = 1; q <= n; q++) { const x = a[0] + (b[0] - a[0]) * q / n, y = a[1] + (b[1] - a[1]) * q / n; L.push('G1 X' + f4(x) + ' Y' + f4(y) + ' Z' + zAt(x, y) + (q === 1 ? ' F' + f4(fk) : '')); }
         linkLen += d; links++; curF = fk; cutT += d / fk; if (fk !== o.isoFeed) fullLen += d; gAdd([a, b]);
       } else {
@@ -11128,6 +11136,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     if (+m.clearZ > 0) o = Object.assign({}, o, { travelZ: +m.clearZ }); // this end mill's clearance height
     if (String(m.climb) === '0' || m.climb === false) grp = Object.assign({}, grp, { slots: grp.slots.map(sl => Object.assign({}, sl, { paths: sl.paths.map(q => q.open ? q : Object.assign({}, q, { pts: q.pts.slice().reverse() })) })) }); // conventional
     const S = { z: +m.slowZ || 0, f: +m.slowFeed || 0 };
+    const RFm = +m.rampFeed > 0 ? +m.rampFeed : 0, rpmM = +m.rpm || +o.cutRpm || 0, rsM = Math.min(+m.rampRpm || 0, +o.maxRpm > 0 ? +o.maxRpm : Infinity), RS = rsM > 0 && rsM !== rpmM && o.dialect !== 'marlin' ? rsM : 0; // ramp feed / spindle speed (Tools)
     const depth0 = Math.max(0.05, o.boardThick + (m.extra !== undefined && m.extra !== '' && isFinite(+m.extra) ? +m.extra : o.cutExtra)), depth = depth0;
     const stepsFor = (dp) => Math.max(1, Math.ceil(dp / (m.step || o.cutStep || 0.4) - 1e-9));
     const tanA = m.hmode === 'angle' && +m.angle > 0 ? Math.tan(Math.min(45, +m.angle) * Math.PI / 180) : 0;
@@ -11155,16 +11164,18 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       for (let s = 1; s <= steps; s++) {
         const nz = -depth * s / steps;
         if (at !== start) { L.push(lin(start, F)); time += Math.hypot(start[0] - at[0], start[1] - at[1]) / F; }
+        if (RS) L.push('S' + Math.round(RS)); // ramp spindle speed while going down
         if (first.open) {
           const [a, b] = first.pts, Ls = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          if (Ls < m.dia) { L.push('G1 Z' + f4(nz) + ' F' + f4(P)); time += (z - nz) / P; if (Ls > 1e-6) { L.push(lin(b, FF), lin(a)); time += 2 * Ls / FF; } }
-          else { const rf = Math.min(FF, P * Ls / Math.max(1e-6, z - nz)); L.push(linz(b, nz, rf), lin(a, FF)); time += Ls / rf + Ls / FF; }
+          if (Ls < m.dia) { L.push('G1 Z' + f4(nz) + ' F' + f4(P)); if (RS) L.push('S' + Math.round(rpmM)); time += (z - nz) / P; if (Ls > 1e-6) { L.push(lin(b, FF), lin(a)); time += 2 * Ls / FF; } }
+          else { const rf = RFm || Math.min(FF, P * Ls / Math.max(1e-6, z - nz)); L.push(linz(b, nz, rf)); if (RS) L.push('S' + Math.round(rpmM)); L.push(lin(a, FF)); time += Ls / rf + Ls / FF; }
           at = a;
         } else {
           // one lap ramping down, then one lap level
           // ramp feed: as fast as the cutting feed while the tool sinks no faster than its plunge feed
-          const pts = first.pts.concat([first.pts[0]]), lp = plen(pts), rf = Math.min(FF, P * lp / Math.max(1e-6, z - nz)); let acc = 0;
+          const pts = first.pts.concat([first.pts[0]]), lp = plen(pts), rf = RFm || Math.min(FF, P * lp / Math.max(1e-6, z - nz)); let acc = 0;
           for (let k = 1; k < pts.length; k++) { acc += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); L.push(linz(pts[k], z + (nz - z) * acc / (lp || 1), k === 1 ? rf : 0)); }
+          if (RS) L.push('S' + Math.round(rpmM)); // back to the spindle speed for the level lap
           L.push(lin(pts[1], FF)); for (let k = 2; k < pts.length; k++) L.push(lin(pts[k]));
           time += lp / rf + lp / FF; at = pts[0];
         }
@@ -11259,10 +11270,12 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       const turns = Math.max(1, Math.ceil(drop / pitch - 1e-9));
       L.push(G0z(o, o.travelZ), G0xy(o, pts[0][0], pts[0][1]), ...plungeTo(o, z0, o.cutPlunge, o.cutFast));
       let fset = false;
+      rsOn(); // ramp spindle speed while spiralling down
       for (let k = 1; k <= turns * n; k++) {
         const p = pts[k % n], z = z0 - drop * k / (turns * n);
         L.push('G1 X' + f4(p[0]) + ' Y' + f4(p[1]) + ' Z' + f4(z) + (fset ? '' : ' F' + f4(FF))); fset = true;
       }
+      rsOff();
       for (let k = 1; k <= n; k++) { const p = pts[k % n]; L.push('G1 X' + f4(p[0]) + ' Y' + f4(p[1])); } // clean the bottom
       L.push('G1 X' + f4(c.c[0]) + ' Y' + f4(c.c[1]), G0z(o, o.travelZ));
       const circ = 2 * Math.PI * r; len += circ * (turns + 1); time += circ * (turns + 1) / FF + 0.2 / o.cutPlunge;
@@ -11272,11 +11285,15 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     const area = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
     // ramp down along a closed ring from z0 to z1 (one lap, or more to keep the ramp angle)
     const RF = +o.cutRampFeed > 0 ? +o.cutRampFeed : FF; // ramp / bore feed
+    const rsC = Math.min(+o.cutRampRpm || 0, +o.maxRpm > 0 ? +o.maxRpm : Infinity), RSc = rsC > 0 && rsC !== +o.cutRpm && o.dialect !== 'marlin' ? rsC : 0; // ramp spindle speed (Tools / Setup)
+    const rsOn = () => { if (RSc) L.push('S' + Math.round(RSc)); }, rsOff = () => { if (RSc) L.push('S' + Math.round(+o.cutRpm)); };
     const rampRing = (ring, z0, z1, feed) => {
+      rsOn();
       const P = pathLen(ring.concat([ring[0]]), false) || 1e-6;
       const laps = tanCut ? Math.max(1, Math.ceil((z0 - z1) / Math.max(1e-4, P * tanCut) - 1e-9)) : 1;
       for (let l = 0; l < laps; l++) { let acc = 0; for (let k = 1; k <= ring.length; k++) { const a = ring[k - 1], b = ring[k % ring.length]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); L.push('G1 X' + f4(b[0]) + ' Y' + f4(b[1]) + ' Z' + f4(z0 + (z1 - z0) * (l * P + acc) / (laps * P)) + feed(RF)); } }
       len += P * laps; time += P * laps / RF;
+      rsOff();
     };
     // the bore: a helix of the set diameter (tool centre path) going down from z0 to z1 around c, then one flat
     // turn at the bottom. Each turn goes down the roughing stepdown (helix by pitch) or keeps the ramp angle.
@@ -11286,8 +11303,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       const n = Math.max(16, Math.min(72, Math.ceil(2 * Math.PI * boreR / 0.1))), C = 2 * Math.PI * boreR;
       const turns = tanCut ? Math.max(1, Math.ceil((z0 - z1) / Math.max(1e-4, C * tanCut) - 1e-9)) : Math.max(1, perPitch || 1);
       const at = (k) => { const a = (ccw ? 1 : -1) * 2 * Math.PI * k / n; return [c[0] + boreR * Math.cos(a), c[1] + boreR * Math.sin(a)]; };
+      rsOn();
       for (let k = 1; k <= n * (turns + 1); k++) { const q = at(k), z = k <= n * turns ? z0 + (z1 - z0) * k / (n * turns) : z1; L.push('G1 X' + f4(q[0]) + ' Y' + f4(q[1]) + ' Z' + f4(z) + feed(RF)); }
       len += C * (turns + 1); time += C * (turns + 1) / RF;
+      rsOff();
     };
     const pstep = Math.max(0.05, o.cutTool * Math.min(0.9, Math.max(0.1, 1 - (o.cutOverlap >= 0 ? o.cutOverlap : 0.5))));
     const doPocket = (pts) => {
@@ -12164,6 +12183,162 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
   }
 
   // ------------------------------------------------------------ helpers
+  // ---------- Collision detection with the material (end mills and drills), file after file of one side.
+  // A height map of what is left: the flutes cut only material they reach from where they meet it (a plunge goes down
+  // through it; a sideways move deeper than the flutes in uncut material cannot). What they cannot reach stays (it is cut
+  // less), and any part above the flutes (shoulder, shaft segments, shank) that meets material there rubs: Cutting with
+  // the shaft. The holder: it reaches the top of the material. Out: per file the times it hits ({k, i0, f0, i1, f1}, from
+  // move i0 at fraction f0 to i1/f1) and the parts of moves the flutes could not cut (skip: [i, a, b]).
+  function matCheck(files, M) {
+    const R0 = Math.max(0.05, ...files.filter(Boolean).map(F => F.R || 0));
+    let cell = Math.max(0.02, Math.min(0.05, ...files.filter(Boolean).map(F => (F.r || 0.5) / 3)));
+    const pad = R0 + 1, X0 = M.x0 - pad, Y0 = M.y0 - pad, W = M.x1 - M.x0 + 2 * pad, Hh = M.y1 - M.y0 + 2 * pad;
+    while ((W / cell) * (Hh / cell) > 12e6) cell *= 1.25;
+    const nx = Math.ceil(W / cell) + 1, ny = Math.ceil(Hh / cell) + 1, thick = M.thick || 1.6;
+    const H = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) { const y = Y0 + j * cell, inY = y >= M.y0 && y <= M.y1; for (let i = 0; i < nx; i++) { const x = X0 + i * cell; H[j * nx + i] = inY && x >= M.x0 && x <= M.x1 ? 0 : -thick; } } // the stock, on the base
+    const topAt = (x, y) => (x >= M.x0 && x <= M.x1 && y >= M.y0 && y <= M.y1 ? 0 : -thick);
+    const TOL = 0.01;
+    return files.map(F => {
+      if (!F) return null;
+      const r = F.r, fl = F.fl, segs = F.segs, hold = F.holderAt, R = Math.max(r, F.R || r), mv = F.moves;
+      // the lowest height (above the tip) of a part above the flutes as wide as rho, Infinity if none below the holder
+      const bAt = (rho) => { let b = Infinity; for (const q of segs) { const [h1, r1, h2, r2] = q; if (r1 >= rho - 1e-9) b = Math.min(b, h1); else if (r2 >= rho - 1e-9) b = Math.min(b, h1 + (h2 - h1) * (rho - r1) / Math.max(r2 - r1, 1e-9)); } return b; };
+      const hitS = [], hitH = [], skip = []; let acc = 0;
+      const RB = [Infinity, -Infinity];
+      // the flutes over one move: cut what they reach where they meet it; RB: from where to where they were buried
+      const cutMove = (ax, ay, za, ex, ey, ze) => {
+        RB[0] = Infinity; RB[1] = -Infinity;
+        const dx = ex - ax, dy = ey - ay, L2 = dx * dx + dy * dy, L = Math.sqrt(L2), rr = r * r;
+        const i0 = Math.max(0, Math.floor((Math.min(ax, ex) - r - X0) / cell)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, ex) + r - X0) / cell));
+        const j0 = Math.max(0, Math.floor((Math.min(ay, ey) - r - Y0) / cell)), j1 = Math.min(ny - 1, Math.ceil((Math.max(ay, ey) + r - Y0) / cell));
+        for (let j = j0; j <= j1; j++) {
+          const cy = Y0 + j * cell, row = j * nx;
+          for (let i = i0; i <= i1; i++) {
+            const cx = X0 + i * cell;
+            const tp = L2 > 1e-12 ? ((cx - ax) * dx + (cy - ay) * dy) / L2 : 0, px = cx - ax - tp * dx, py = cy - ay - tp * dy, dp2 = px * px + py * py;
+            if (dp2 > rr) continue;
+            let ta = 0, tb = 1; if (L > 1e-9) { const w = Math.sqrt(rr - dp2) / L; ta = tp - w; tb = tp + w; if (ta < 0) ta = 0; if (tb > 1) tb = 1; if (ta > tb) continue; }
+            const h = H[row + i], zA = za + (ze - za) * ta, zB = za + (ze - za) * tb, zmin = zA < zB ? zA : zB;
+            if (h > zmin + 1e-4) {
+              if (h <= zA + fl + TOL) H[row + i] = zmin;
+              else { if (ta < RB[0]) RB[0] = ta; if (tb > RB[1]) RB[1] = tb; } // buried: the flutes cut under it, its top stays
+            }
+          }
+        }
+      };
+      // what the tool takes away where it goes on up to the holder (its shaft too, with its shape: thinner above, the neck's cone)
+      const loC = F.loCore ? Float32Array.from(F.loCore) : null, loR = F.loR || 0;
+      let coreR = 0; if (loC) for (let q = 0; q <= 32; q++) if (loC[q] < 1e4) coreR = loR * q / 32;
+      // as discs every ds along the way (the cells nearest first by how low the tool reaches there, so it stops early)
+      const sdisc = [];
+      if (loC && coreR > 0) { const n = Math.ceil(coreR / cell); for (let jj = -n; jj <= n; jj++) for (let ii = -n; ii <= n; ii++) { const d = Math.hypot(ii, jj) * cell; if (d > coreR) continue; const lo = loAt(loC, loR, d); if (lo < 1e4) sdisc.push([ii, jj, lo, d]); } sdisc.sort((a, b) => a[2] - b[2]); }
+      const sOff = new Int32Array(sdisc.length * 2), sLo = new Float32Array(sdisc.length), sD = new Float32Array(sdisc.length);
+      sdisc.forEach((q, k) => { sOff[2 * k] = q[0]; sOff[2 * k + 1] = q[1]; sLo[k] = q[2]; sD[k] = q[3]; });
+      const scrapeAt = (x, y, z, buried) => {
+        const ci = Math.round((x - X0) / cell), cj = Math.round((y - Y0) / cell);
+        for (let k = 0; k < sLo.length; k++) {
+          const lo = sLo[k]; if (z + lo > TOL) break; // higher than the top of the stock from here on
+          if (!buried && sD[k] <= r) continue; // the flutes cut it already
+          const ii = ci + sOff[2 * k], jj = cj + sOff[2 * k + 1]; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+          const q = jj * nx + ii, zb = z + lo; if (H[q] > zb) H[q] = zb;
+        }
+      };
+      // a part above the flutes, with the tip at x, y, z: does it go through material
+      const discHit = (x, y, z) => {
+        const ci = Math.round((x - X0) / cell), cj = Math.round((y - Y0) / cell);
+        for (let u = 0; u < disc.length; u += 3) {
+          const ii = ci + disc[u], jj = cj + disc[u + 1]; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+          if (H[jj * nx + ii] > z + disc[u + 2] + TOL) return true;
+        }
+        return false;
+      };
+      const st = Math.max(1, Math.round(0.08 / cell)), ds = Math.max(0.1, 2 * cell), disc = []; let bMin = Infinity;
+      for (let jj = -Math.ceil(R / cell); jj <= Math.ceil(R / cell); jj += st) for (let ii = -Math.ceil(R / cell); ii <= Math.ceil(R / cell); ii += st) {
+        const d = Math.hypot(ii, jj) * cell; if (d > R) continue; const b = bAt(d); if (b === Infinity) continue; disc.push(ii, jj, b); bMin = Math.min(bMin, b);
+      }
+      for (let mi = 0; mi < mv.length; mi++) {
+        const m = mv[mi]; if (m.type === 'probe') continue;
+        const za = m.z0, ze = m.z; if (Math.min(za, ze) >= -1e-6 && Math.min(za, ze) + 0 >= 0) { /* above the copper: nothing to cut or hit */ }
+        const ax = m.x0, ay = m.y0, ex = m.x, ey = m.y, dx = ex - ax, dy = ey - ay, L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+        const zt = (t) => za + (ze - za) * t;
+        // the holder: from where its bottom is below the top of the material under it
+        { const ta = topAt(ax, ay), te = topAt(ex, ey), ha = za + hold - Math.max(ta, te), he = ze + hold - Math.max(ta, te);
+          if (ha < -TOL || he < -TOL) { const f0 = ha < -TOL ? 0 : Math.max(0, Math.min(1, ha / (ha - he))), f1 = he < -TOL ? 1 : Math.max(0, Math.min(1, ha / (ha - he))); hitH.push([mi, f0, f1]); } }
+        if (Math.min(za, ze) > 0.5) continue; // well above the stock
+        // small functions, called move after move, get fast at once (one long loop would start slow in a fresh worker)
+        cutMove(ax, ay, za, ex, ey, ze);
+        const b0 = RB[0], b1 = RB[1];
+        const len = Math.hypot(L, ze - za), k0 = Math.floor(acc / ds), k1 = Math.floor((acc + len) / ds), accA = acc; acc += len;
+        let c0 = Infinity, c1 = -Infinity;
+        if (Math.min(za, ze) + bMin < -TOL && disc.length && k1 > k0) {
+          for (let q = k0 + 1; q <= k1; q++) { // every ds of the way (short moves of a helix share the samples)
+            const t = len > 1e-12 ? Math.min(1, (q * ds - accA) / len) : 1, z = za + (ze - za) * t; if (z + bMin >= -TOL) continue;
+            if (discHit(ax + dx * t, ay + dy * t, z)) { if (t < c0) c0 = t; if (t > c1) c1 = t; }
+          }
+        }
+        // then the parts above the flutes take away what they touched (with their shape), every ds as well
+        if (sLo.length && Math.min(za, ze) + (sLo[0] || 0) < TOL && k1 > k0) {
+          const bur = b0 <= b1;
+          for (let q = k0 + 1; q <= k1; q++) { const t = len > 1e-12 ? Math.min(1, (q * ds - accA) / len) : 1; scrapeAt(ax + dx * t, ay + dy * t, za + (ze - za) * t, bur); }
+        }
+        if (c0 <= c1) hitS.push([mi, c0, Math.max(c0, c1)]);
+        if (b0 <= b1) skip.push([mi, b0, b1]);
+      }
+      // the times it hits: one from where it starts until it stops (moves that go on into each other are one)
+      // the hits are found where a part passes over a spot, so one long rub shows as close pieces: they are one as long as the
+      // tool stays in the material (no move between them comes up out of it) and the gap is shorter than the part is wide
+      const S = new Float64Array(mv.length + 1); for (let q = 0; q < mv.length; q++) { const m = mv[q]; S[q + 1] = S[q] + Math.hypot(m.x - m.x0, m.y - m.y0, m.z - m.z0); }
+      const at = (mi, f) => S[mi] + f * (S[mi + 1] - S[mi]), gapMax = Math.max(0.3, 2 * R);
+      const out = (a, b) => { for (let q = a + 1; q < b; q++) if (Math.max(mv[q].z0, mv[q].z) >= -1e-6) return true; return false; };
+      const merge = (list, k) => {
+        const iv = []; let cur = null;
+        for (const [mi, f0, f1] of list) {
+          if (cur && at(mi, f0) - at(cur.i1, cur.f1) <= gapMax && !out(cur.i1, mi)) { if (mi > cur.i1 || f1 > cur.f1) { cur.i1 = mi; cur.f1 = f1; } continue; }
+          cur = { k, i0: mi, f0, i1: mi, f1 }; iv.push(cur);
+        }
+        return iv;
+      };
+      return { iv: merge(hitS, 'shaft').concat(merge(hitH, 'holder')).sort((a, b) => a.i0 - b.i0 || a.f0 - b.f0), skip };
+    });
+  }
+  // How low the tool reaches at each distance from its axis (cutter and shaft parts, not the holder), as a table of
+  // LO_N + 1 values over 0..R. full: any part; core: only where the tool goes on up to the holder from there (a thin shaft
+  // over a wider cutter: the ring between them is the cutter only, so it is cut only where the flutes reach the top).
+  const LO_N = 32, LO_NONE = 1e4;
+  function loTables(geo) {
+    const P = geo.prof, part = geo.part, top = geo.holderAt, segs = [];
+    let R = 0;
+    for (let k = 0; k < part.length; k++) if (part[k] !== 'holder' && P[k][0] < top - 1e-9) { segs.push([P[k][0], P[k][1], Math.min(P[k + 1][0], top), P[k + 1][1]]); R = Math.max(R, P[k][1], P[k + 1][1]); }
+    const full = new Float32Array(LO_N + 1), core = new Float32Array(LO_N + 1), hi = new Float32Array(LO_N + 1), lo2 = new Float32Array(LO_N + 1);
+    for (let i = 0; i <= LO_N; i++) {
+      const d = Math.max(1e-4, R * i / LO_N) - (i === LO_N ? 1e-6 : 0), iv = [];
+      for (const [h1, r1, h2, r2] of segs) {
+        if (r1 >= d && r2 >= d) iv.push([h1, h2]);
+        else if (r1 >= d) iv.push([h1, h1 + (h2 - h1) * (r1 - d) / Math.max(r1 - r2, 1e-9)]);
+        else if (r2 >= d) iv.push([h1 + (h2 - h1) * (d - r1) / Math.max(r2 - r1, 1e-9), h2]);
+      }
+      if (!iv.length) { full[i] = core[i] = lo2[i] = LO_NONE; hi[i] = -LO_NONE; continue; }
+      iv.sort((a, b) => a[0] - b[0]); let e = iv[0][1], q = 1;
+      for (; q < iv.length && iv[q][0] <= e + 1e-6; q++) e = Math.max(e, iv[q][1]);
+      full[i] = iv[0][0]; core[i] = e >= top - 1e-6 ? iv[0][0] : LO_NONE; hi[i] = e >= top - 1e-6 ? LO_NONE : e;
+      lo2[i] = e >= top - 1e-6 ? LO_NONE : q < iv.length ? iv[q][0] : top; // above the gap: where the tool starts again at this distance (the shank, or the holder)
+    }
+    return { R, full, core, hi, lo2 };
+  }
+  const loAt = (T, R, d) => { if (d > R || R <= 0) return LO_NONE; const x = d / R * LO_N, i = Math.min(LO_N - 1, Math.floor(x)), f = x - i, a = T[i], b = T[i + 1]; return a >= LO_NONE || b >= LO_NONE ? (f < 0.5 ? a : b) : a + (b - a) * f; };
+  // what matCheck needs of a file and its tool: its moves, the cutter radius, how far up its flutes cut, the parts above
+  // them (ring pairs [h1, r1, h2, r2] below the holder) and where the holder starts. null: not checked this way
+  // (V-bits: their shank is wider than any cut, so how deep they go says it; solder mask removal: it barely cuts).
+  function matFile(out, moves, geo) {
+    const sp = out && out.toolSpec; if (!sp || sp.type === 'v' || /^Solder mask/i.test(out.title || '') || !geo || !geo.prof) return null;
+    const P = geo.prof, part = geo.part, r = (sp.d || 1) / 2;
+    let fl = 0; for (let k = 0; k < part.length; k++) if (part[k] === 'cutter') fl = Math.max(fl, P[k + 1][0]);
+    const segs = []; let R = r;
+    for (let k = 0; k < part.length; k++) if (part[k] === 'shaft' && P[k][0] < geo.holderAt - 1e-9) { const q = [P[k][0], P[k][1], P[k + 1][0], P[k + 1][1]]; segs.push(q); R = Math.max(R, q[1], q[3]); }
+    const LT = loTables(geo);
+    return { moves, r, fl: fl || 1, segs, R: Math.max(R, LT.R), holderAt: geo.holderAt, loR: LT.R, loCore: Array.from(LT.core) };
+  }
   function hull(pts) {
     pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -12228,6 +12403,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     precision highp float; precision highp int;
     in vec2 wp; flat in vec3 A; flat in vec3 B;
     uniform int ttype; uniform float r, tipR, tanH, thick, HMIN, HMAX, lim, val; uniform int mode;
+    uniform float lo[33]; uniform float hi[33]; uniform float lo2[33]; uniform highp sampler2D topC; uniform vec4 domC; uniform float coreOnly; uniform int vw;
     out vec4 o;
     void main() {
       vec2 d = B.xy - A.xy; float L2 = dot(d, d);
@@ -12235,6 +12411,37 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       float dist = length(wp - (A.xy + d * t)); float zt = L2 > 1e-12 ? mix(A.z, B.z, t) : min(A.z, B.z); float off; // straight down (drilling): its lowest point
       if (ttype == 1) off = max(0.0, dist - tipR) / tanH;
       else if (ttype == 2) { if (dist > r) discard; off = dist / tanH; }
+      else if (ttype == 3) { // the tool as it is: cutter, neck, shaft segments, shank
+        if (dist > r) discard;
+        float x = dist / r * 32.0; int i = min(31, int(floor(x))); float f = x - float(i), a = lo[i], b = lo[i + 1];
+        off = (a >= 1e4 || b >= 1e4) ? (f < 0.5 ? a : b) : mix(a, b, f);
+        if (off >= 1e3) discard;
+        if (mode == 4) { // where the flutes may be buried: cut a spot only if the tool there reaches its top (a copy of the top just before)
+          float ha = hi[i], hb = hi[i + 1];
+          if (!(ha >= 1e4 || hb >= 1e4)) {
+            float up = mix(ha, hb, f); vec2 uvc = (wp - domC.xy) / (domC.zw - domC.xy);
+            float tc = HMIN + texture(topC, uvc).r * (HMAX - HMIN);
+            bool buried = tc > zt + up + 0.01;
+            if (vw == 0 && buried) { // under the material here: the tool takes away what its part above the gap (the shank) reaches; the hollow is the other maps
+              float la = lo2[i], lb = lo2[i + 1], l2 = (la >= 1e4 || lb >= 1e4) ? 1e4 : mix(la, lb, f);
+              if (l2 >= 1e3 || tc <= zt + l2) discard;
+              gl_FragDepth = clamp((zt + l2 - HMIN) / (HMAX - HMIN), 0.0, 1.0); o = vec4(0.0); return;
+            }
+            if (vw != 0) { // the hollow the buried flutes leave inside the material (an undercut): its bottom (1) or its top (2)
+              if (!buried) discard;
+              float vb = zt + off, vt = min(zt + up, tc);
+              if (vt <= vb + 1e-3) discard;
+              gl_FragDepth = clamp(((vw == 1 ? vb : vt) - HMIN) / (HMAX - HMIN), 0.0, 1.0); o = vec4(0.0); return;
+            }
+          } else if (vw != 0) discard;
+          float s4 = zt + off; gl_FragDepth = clamp((s4 - HMIN) / (HMAX - HMIN), 0.0, 1.0); o = vec4(0.0); return;
+        }
+        if (mode == 3) {
+          if (zt + off > -thick + 1e-3) discard; // a hollow inside the board: it does not show
+          float ha = hi[i], hb = hi[i + 1], up = (ha >= 1e4 || hb >= 1e4) ? 1e3 : mix(ha, hb, f);
+          float hs = zt + up; gl_FragDepth = clamp((hs - HMIN) / (HMAX - HMIN), 0.0, 1.0); o = vec4(0.0); return;
+        }
+      }
       else { if (dist > r) discard; off = 0.0; }
       float s = zt + off;
       if (mode == 2) { if (s >= lim) discard; o = vec4(val); return; }
@@ -12269,13 +12476,22 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     }`;
     const RAY_FS = `#version 300 es
     precision highp float; precision highp int;
-    uniform highp sampler2D hTop, hBot; uniform sampler2D regions, maskT, bCut, bMask, coarse;
+    uniform highp sampler2D hTop, hBot, hVLo, hVHi; uniform sampler2D regions, maskT, bCut, bMask, coarse; uniform int hasVoid;
     uniform vec4 camA, camB, camC; uniform float dpr, dbias;
     uniform vec4 dom; uniform ivec2 N, NC; uniform float HMIN, HMAX, zs, thick; uniform int hasStock, bHasMask;
     out vec4 o;
     vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.0; }
     float hT(ivec2 c) { return mix(HMIN, HMAX, texelFetch(hTop, c, 0).r); }
     float hB(ivec2 c) { return mix(HMIN, HMAX, texelFetch(hBot, c, 0).r); }
+    // the hollow inside a column (a T-slot's undercut), or none (lo >= hi). Open to the top or the bottom: no hollow, the surface goes down (up) to it
+    vec2 hV(ivec2 c, inout float b, inout float t) {
+      if (hasVoid == 0) return vec2(1.0, 0.0);
+      float vl = mix(HMIN, HMAX, texelFetch(hVLo, c, 0).r), vh = mix(HMIN, HMAX, texelFetch(hVHi, c, 0).r);
+      if (vh <= vl + 1e-4 || t <= b) return vec2(1.0, 0.0);
+      if (t <= vh + 2e-3) { t = max(b, min(t, vl)); return vec2(1.0, 0.0); }
+      if (b >= vl - 2e-3) { b = min(t, max(b, vh)); return vec2(1.0, 0.0); }
+      return vec2(vl, vh);
+    }
     bool solid(ivec2 c, out float b, out float t) {
       if (c.x < 0 || c.y < 0 || c.x >= N.x || c.y >= N.y) return false;
       if (texelFetch(regions, c, 0).r < 0.5) return false;
@@ -12303,6 +12519,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       } }
       float gx = sx / max(wx, 1e-12), gy = sy / max(wy, 1e-12);
       return bottom ? normalize(vec3(gx, gy, -1.0)) : normalize(vec3(-gx, -gy, 1.0));
+    }
+    bool inHollow(vec3 ph, vec2 c0, vec2 csz, vec4 L4, vec4 H4) {
+      vec2 uv = clamp((ph.xy - c0) / csz, 0.0, 1.0);
+      return ph.z > mix(mix(L4.x, L4.y, uv.x), mix(L4.z, L4.w, uv.x), uv.y) && ph.z < mix(mix(H4.x, H4.y, uv.x), mix(H4.z, H4.w, uv.x), uv.y);
     }
     vec3 smoothN(vec2 p, bool bottom) { vec3 n = smoothNe(p, bottom, 2.0, 1); return abs(n.z) < 0.5 ? smoothNe(p, bottom, 5.0, 2) : n; } // steep walls: a wider look
     float upk(vec2 v) { return (floor(v.x * 255.0 + 0.5) * 256.0 + floor(v.y * 255.0 + 0.5)) / 65535.0; }
@@ -12360,28 +12580,37 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
           for (int i = 0; i < ${2 * B + 4}; i++) {
             float te = min(min(tM.x, tM.y), tec);
             // the four corners: top and bottom of the material (empty: no thickness)
-            vec4 T4, B4;
+            vec4 T4, B4, L4 = vec4(0.0), H4 = vec4(0.0); bool hv[4]; int nv = 0; float sl = 0.0, sh = 0.0;
             for (int q = 0; q < 4; q++) {
               ivec2 cc = clamp(ci + ivec2(q & 1, q >> 1), ivec2(0), N - 1);
-              float bb = hB(cc) * zs, tt = hT(cc) * zs;
+              float bb = hB(cc), tt = hT(cc);
               bool sol = texelFetch(regions, cc, 0).r > 0.5 && tt > bb;
-              if (!sol) { bb = -thick * zs; tt = bb; }
-              T4[q] = max(tt, bb); B4[q] = bb;
+              vec2 vv = sol ? hV(cc, bb, tt) : vec2(1.0, 0.0);
+              sol = sol && tt > bb;
+              if (!sol) { bb = -thick; tt = bb; }
+              T4[q] = max(tt, bb) * zs; B4[q] = bb * zs;
+              hv[q] = vv.y > vv.x; if (hv[q]) { L4[q] = vv.x * zs; H4[q] = vv.y * zs; sl += L4[q]; sh += H4[q]; nv++; }
+            }
+            if (nv > 0) { // corners without a hollow: open where the material does not reach it, closed (pinched to the middle) where it does
+              float al = sl / float(nv), ah = sh / float(nv), am = 0.5 * (al + ah);
+              for (int q = 0; q < 4; q++) if (!hv[q]) { if (T4[q] <= ah || B4[q] >= al || T4[q] <= B4[q]) { L4[q] = al; H4[q] = ah; } else { L4[q] = am; H4[q] = am; } }
             }
             vec2 c0 = org + vec2(ci) * csz;
             // along the ray in this cell: entry, middle, exit
             float tt3[3]; tt3[0] = tf; tt3[1] = 0.5 * (tf + te); tt3[2] = te;
-            float fz[3], fb[3], tp[3], bt[3];
+            float fz[3], fb[3], tp[3], bt[3], fl[3], fh[3];
             for (int q = 0; q < 3; q++) {
               vec3 pq = ro + rd * tt3[q]; vec2 uv = clamp((pq.xy - c0) / csz, 0.0, 1.0);
               tp[q] = mix(mix(T4.x, T4.y, uv.x), mix(T4.z, T4.w, uv.x), uv.y);
               bt[q] = mix(mix(B4.x, B4.y, uv.x), mix(B4.z, B4.w, uv.x), uv.y);
               fz[q] = pq.z - tp[q]; fb[q] = pq.z - bt[q];
+              if (nv > 0) { fl[q] = pq.z - mix(mix(L4.x, L4.y, uv.x), mix(L4.z, L4.w, uv.x), uv.y); fh[q] = pq.z - mix(mix(H4.x, H4.y, uv.x), mix(H4.z, H4.w, uv.x), uv.y); }
+              else { fl[q] = -1.0; fh[q] = -1.0; }
             }
-            if (i == 0 && k == 0 && fz[0] < 0.0 && fb[0] > 0.0 && tp[0] - bt[0] > eps) { th = tf; n = -rd; col = rgb(150.0, 138.0, 92.0); hit = true; break; }
+            if (i == 0 && k == 0 && fz[0] < 0.0 && fb[0] > 0.0 && tp[0] - bt[0] > eps && !(fl[0] > 0.0 && fh[0] < 0.0)) { th = tf; n = -rd; col = rgb(150.0, 138.0, 92.0); hit = true; break; }
             for (int q = 0; q < 2 && !hit; q++) {
               float ta = tt3[q], tb = tt3[q + 1];
-              if (fz[q] > 0.0 && fz[q + 1] <= 0.0) { // into the material through the top surface (from above, or from below where it rises steeply: a wall)
+              if (fz[q] > 0.0 && fz[q + 1] <= 0.0 && !(nv > 0 && inHollow(ro + rd * mix(ta, tb, fz[q] / (fz[q] - fz[q + 1])), c0, csz, L4, H4))) { // (into the hollow: an opening in the wall, not a hit) // into the material through the top surface (from above, or from below where it rises steeply: a wall)
                 float l = fz[q] / (fz[q] - fz[q + 1]); float tr = mix(ta, tb, l);
                 vec3 ph = ro + rd * tr; vec2 uv = clamp((ph.xy - c0) / csz, 0.0, 1.0);
                 float top = mix(mix(T4.x, T4.y, uv.x), mix(T4.z, T4.w, uv.x), uv.y), bot = mix(mix(B4.x, B4.y, uv.x), mix(B4.z, B4.w, uv.x), uv.y);
@@ -12394,9 +12623,12 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
                   bool side = false; for (int q2 = 0; q2 < 4; q2++) { ivec2 cc = clamp(ci + ivec2(q2 & 1, q2 >> 1), ivec2(0), N - 1); if (texelFetch(regions, cc, 0).r < 0.5) side = true; }
                   col = side ? (hasStock == 1 ? rgb(138.0, 106.0, 58.0) : rgb(59.0, 82.0, 38.0)) : (dz < 0.035 ? rgb(196.0, 128.0, 60.0) : mix(rgb(176.0, 163.0, 110.0), rgb(120.0, 110.0, 74.0), clamp(dz / thick, 0.0, 1.0)));
                   if (!side && dz < 0.05 && texelFetch(maskT, nc, 0).r > 0.5 && texelFetch(regions, nc, 0).g > 0.5) col = rgb(52.0, 128.0, 78.0); // the mask stays on top: it covers only the copper edge of a wall, not the fibreglass below
-                } else col = topCol(nc, ph.z);
+                } else {
+                  col = topCol(nc, ph.z);
+                  if (nv > 0 && hasVoid == 1) { float bq = hB(nc), tq = hT(nc); vec2 vq = hV(nc, bq, tq); if (vq.y > vq.x && ph.z / zs > vq.y) col = mix(col, rgb(70.0, 62.0, 52.0), 0.28); } // an undercut under the surface: seen through, a little darker
+                }
                 hit = true;
-              } else if (fb[q] < 0.0 && fb[q + 1] >= 0.0) { // into the material through the bottom face (also its walls, from above)
+              } else if (fb[q] < 0.0 && fb[q + 1] >= 0.0 && !(nv > 0 && inHollow(ro + rd * mix(ta, tb, fb[q] / (fb[q] - fb[q + 1])), c0, csz, L4, H4))) { // into the material through the bottom face (also its walls, from above)
                 float l = fb[q] / (fb[q] - fb[q + 1]); float tr = mix(ta, tb, l);
                 vec3 ph = ro + rd * tr; vec2 uv = clamp((ph.xy - c0) / csz, 0.0, 1.0);
                 float top = mix(mix(T4.x, T4.y, uv.x), mix(T4.z, T4.w, uv.x), uv.y), bot = mix(mix(B4.x, B4.y, uv.x), mix(B4.z, B4.w, uv.x), uv.y);
@@ -12406,6 +12638,18 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
                 ivec2 nc = clamp(ivec2(floor((ph.xy - dom.xy) / csz)), ivec2(0), N - 1);
                 col = botCol(nc, ph.z);
                 if (abs(n.z) < 0.35) col = mix(rgb(176.0, 163.0, 110.0), rgb(120.0, 110.0, 74.0), clamp((ph.z / zs + thick) / thick, 0.0, 1.0)); // a wall of a cut from below
+                hit = true;
+              } else if (nv > 0 && ((fl[q] > 0.0 && fl[q + 1] <= 0.0) || (fh[q] < 0.0 && fh[q + 1] >= 0.0))) { // inside the hollow: onto its floor or its roof
+                bool fln = fl[q] > 0.0 && fl[q + 1] <= 0.0;
+                float l = fln ? fl[q] / (fl[q] - fl[q + 1]) : fh[q] / (fh[q] - fh[q + 1]); float tr = mix(ta, tb, l);
+                vec3 ph = ro + rd * tr; vec2 uv = clamp((ph.xy - c0) / csz, 0.0, 1.0);
+                float top = mix(mix(T4.x, T4.y, uv.x), mix(T4.z, T4.w, uv.x), uv.y), bot = mix(mix(B4.x, B4.y, uv.x), mix(B4.z, B4.w, uv.x), uv.y);
+                float vl = mix(mix(L4.x, L4.y, uv.x), mix(L4.z, L4.w, uv.x), uv.y), vh = mix(mix(H4.x, H4.y, uv.x), mix(H4.z, H4.w, uv.x), uv.y);
+                if (ph.z >= top - 1e-5 || ph.z <= bot + 1e-5 || vh - vl <= 1e-5 * zs) continue;
+                vec4 S4 = fln ? L4 : H4;
+                float gx = (mix(S4.y, S4.w, uv.y) - mix(S4.x, S4.z, uv.y)) / csz.x, gy = (mix(S4.z, S4.w, uv.x) - mix(S4.x, S4.y, uv.x)) / csz.y;
+                n = fln ? normalize(vec3(-gx, -gy, 1.0)) : normalize(vec3(gx, gy, -1.0)); th = tr;
+                col = mix(rgb(186.0, 171.0, 116.0), rgb(128.0, 117.0, 78.0), clamp(-ph.z / zs / thick, 0.0, 1.0)) * (fln ? 1.0 : 0.82); // the cut fibreglass inside the undercut
                 hit = true;
               }
             }
@@ -12438,8 +12682,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
 
     function freeDomain(d) {
       if (!d) return;
-      ['tTop', 'tBot', 'tMask', 'tCut', 'tBMask', 'tReg', 'tCoarse'].forEach(k => d[k] && gl.deleteTexture(d[k]));
-      ['fTop', 'fBot', 'fMask', 'fCut', 'fBMask', 'fCoarse'].forEach(k => d[k] && gl.deleteFramebuffer(d[k]));
+      ['tTop', 'tBot', 'tMask', 'tCut', 'tBMask', 'tReg', 'tCoarse', 'tTopC', 'tVLo', 'tVHi'].forEach(k => d[k] && gl.deleteTexture(d[k]));
+      ['fTop', 'fBot', 'fMask', 'fCut', 'fBMask', 'fCoarse', 'fTopC', 'fVLo', 'fVHi'].forEach(k => d[k] && gl.deleteFramebuffer(d[k]));
     }
     // maps over the rectangle a = [x0, y0, x1, y1] at about `step` mm per texel
     function makeDomain(a, step, thick, job, slab, board) {
@@ -12450,6 +12694,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       d.ncx = Math.ceil(nx / B); d.ncy = Math.ceil(ny / B);
       d.tTop = tex(gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT32F, gl.FLOAT, nx, ny, gl.NEAREST); d.fTop = fboDepth(d.tTop);
       d.tBot = tex(gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT32F, gl.FLOAT, nx, ny, gl.NEAREST); d.fBot = fboDepth(d.tBot);
+      // a hollow inside the material (a T-slot's undercut): its lowest bottom and its highest top (none: bottom above top)
+      d.tVLo = tex(gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT32F, gl.FLOAT, nx, ny, gl.NEAREST); d.fVLo = fboDepth(d.tVLo);
+      d.tVHi = tex(gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT32F, gl.FLOAT, nx, ny, gl.NEAREST); d.fVHi = fboDepth(d.tVHi);
       d.tMask = tex(gl.RED, gl.R8, gl.UNSIGNED_BYTE, nx, ny, gl.NEAREST); d.fMask = fboColor(d.tMask);
       d.tCut = tex(gl.RED, gl.R8, gl.UNSIGNED_BYTE, nx, ny, gl.NEAREST); d.fCut = fboColor(d.tCut);
       d.tBMask = tex(gl.RED, gl.R8, gl.UNSIGNED_BYTE, nx, ny, gl.NEAREST); d.fBMask = fboColor(d.tBMask);
@@ -12487,12 +12734,15 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     }
     // the cuts of a file, ready for the card: [x0,y0,z0,x1,y1,z1] per cutting move, and which move each one is
     const BUF = new Map();
-    function cuts(key, moves) {
+    function cuts(key, moves, skip) {
       let b = BUF.get(key); if (b) return b;
       const f = [], at = []; let maxD = 0;
+      const sk = new Map(); for (const q of skip || []) sk.set(q[0], q); // what the flutes could not reach (Collision detection): not cut
       for (let i = 0; i < moves.length; i++) {
         const m = moves[i]; if (m.type === 'rapid' || m.type === 'probe' || !m.sp) continue;
         const zmin = Math.min(m.z, m.z0); if (zmin >= 0) continue;
+        const q = sk.get(i), P = (t) => [m.x0 + (m.x - m.x0) * t, m.y0 + (m.y - m.y0) * t, m.z0 + (m.z - m.z0) * t];
+        if (q) { if (q[1] > 1e-4) { f.push(...P(0), ...P(q[1])); at.push(i); } if (q[2] < 1 - 1e-4) { f.push(...P(q[2]), ...P(1)); at.push(i); } maxD = Math.max(maxD, -zmin); continue; }
         f.push(m.x0, m.y0, m.z0, m.x, m.y, m.z); at.push(i); maxD = Math.max(maxD, -zmin);
       }
       b = { n: at.length, at, maxD, buf: gl.createBuffer() };
@@ -12500,24 +12750,43 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       BUF.set(key, b); if (BUF.size > 80) { const k0 = BUF.keys().next().value; gl.deleteBuffer(BUF.get(k0).buf); BUF.delete(k0); }
       return b;
     }
+    // only the parts of moves where the flutes were buried (with the tool's shape that goes on up: its shaft cuts there)
+    const BUFB = new WeakMap();
+    function cutsB(key, moves, skip) {
+      let kb = BUFB.get(key); if (!kb) { kb = {}; BUFB.set(key, kb); }
+      const f = [], at = []; let maxD = 0;
+      if (BUF.get(kb)) return BUF.get(kb);
+      for (const q of skip || []) { const m = moves[q[0]]; if (!m) continue; const P = (t) => [m.x0 + (m.x - m.x0) * t, m.y0 + (m.y - m.y0) * t, m.z0 + (m.z - m.z0) * t]; f.push(...P(q[1]), ...P(q[2])); at.push(q[0]); maxD = Math.max(maxD, -Math.min(m.z, m.z0)); }
+      const b = { n: at.length, at, maxD, buf: gl.createBuffer() };
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f), gl.STATIC_DRAW);
+      BUF.set(kb, b); return b;
+    }
     const lowerBound = (arr, v) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo; };
-    const FB = { top: 'fTop', bot: 'fBot', mask: 'fMask', cut: 'fCut', bmask: 'fBMask' };
+    const FB = { top: 'fTop', bot: 'fBot', mask: 'fMask', cut: 'fCut', bmask: 'fBMask', vlo: 'fVLo', vhi: 'fVHi' };
     // draw the cuts [from, to) of a file into one map of a domain. mode 0: top (lowest wins), 1: bottom from below (highest wins), 2: 8-bit value where it cuts below lim
     function stamp(d, b, from, to, spec, mode, which, opt) {
       if (!d || !b || !b.n) return;
-      const i0 = lowerBound(b.at, from), i1 = lowerBound(b.at, to); if (i1 <= i0) return;
+      let i0 = lowerBound(b.at, from), i1 = lowerBound(b.at, to); if (opt && opt.j0 !== undefined) { i0 = opt.j0; i1 = opt.j1; } if (i1 <= i0) return;
       const { p, u } = P1; gl.useProgram(p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mode === 4 ? d.tTopC : null); gl.uniform1i(u.topC, 0); // never the map being drawn into
+      if (mode === 4) gl.uniform4f(u.domC, d.dom[0], d.dom[1], d.dom[2], d.dom[3]);
       gl.bindFramebuffer(gl.FRAMEBUFFER, d[FB[which]]); gl.viewport(0, 0, d.nx, d.ny);
       const t = spec || { type: 'flat', d: 1 }, deg = Math.PI / 180;
       let tt = 0, r = (t.d || 1) / 2, tipR = 0, tanH = 1;
       if (t.type === 'v') { tt = 1; tipR = (t.tip || 0.1) / 2; tanH = Math.tan(Math.max(5, t.angle || 30) / 2 * deg); r = tipR + b.maxD * tanH + 0.01; }
       else if (t.type === 'drill') { tt = 2; tanH = Math.tan(Math.min(179, Math.max(60, t.point || 118)) / 2 * deg); }
+      if (t.lo && t.type !== 'v') { tt = 3; r = t.R; } // its shape from Tools (flutes, shoulder, shaft segments, shank)
       gl.uniform4f(u.dom, d.dom[0], d.dom[1], d.dom[2], d.dom[3]); gl.uniform1f(u.R, r + 1.5 * d.step);
       gl.uniform1i(u.ttype, tt); gl.uniform1f(u.r, r); gl.uniform1f(u.tipR, tipR); gl.uniform1f(u.tanH, tanH);
+      if (tt === 3 && u['lo[0]']) gl.uniform1fv(u['lo[0]'], t.lo);
+      if (tt === 3 && u['hi[0]'] && t.hi) gl.uniform1fv(u['hi[0]'], t.hi);
+      if (tt === 3 && u['lo2[0]']) gl.uniform1fv(u['lo2[0]'], t.lo2 || new Float32Array(33).fill(1e4));
+      if (mode === 3 && tt !== 3) return; // from below: only with the tool's shape
       gl.uniform1f(u.thick, d.thick); gl.uniform1f(u.HMIN, d.HMIN); gl.uniform1f(u.HMAX, HMAX);
-      gl.uniform1i(u.mode, mode); gl.uniform1f(u.lim, opt && opt.lim !== undefined ? opt.lim : 0); gl.uniform1f(u.val, opt && opt.val !== undefined ? opt.val : 0);
+      gl.uniform1i(u.mode, mode); gl.uniform1i(u.vw, which === 'vlo' ? 1 : which === 'vhi' ? 2 : 0); gl.uniform1f(u.lim, opt && opt.lim !== undefined ? opt.lim : 0); gl.uniform1f(u.val, opt && opt.val !== undefined ? opt.val : 0);
       if (mode === 2) gl.disable(gl.DEPTH_TEST);
-      else { gl.enable(gl.DEPTH_TEST); gl.depthFunc(mode === 1 ? gl.GREATER : gl.LESS); gl.depthMask(true); }
+      else { gl.enable(gl.DEPTH_TEST); gl.depthFunc(mode === 1 || mode === 3 || which === 'vhi' ? gl.GREATER : gl.LESS); gl.depthMask(true); }
+      if (mode === 4 && tt !== 3) return;
       gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       const lc = gl.getAttribLocation(p, 'corner'), la = gl.getAttribLocation(p, 'a0'), lb = gl.getAttribLocation(p, 'a1');
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 2, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(lc, 0);
@@ -12527,6 +12796,22 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i1 - i0);
       gl.vertexAttribDivisor(la, 0); gl.vertexAttribDivisor(lb, 0); gl.disableVertexAttribArray(la); gl.disableVertexAttribArray(lb); gl.disableVertexAttribArray(lc);
       if (which === 'top' || which === 'bot') d.coarseDirty = true;
+      if (which === 'vlo') d.hasVoid = true;
+    }
+    // the buried parts: the top where the tool reaches it, and the hollow it leaves where it does not (all with the same copy of the top)
+    function stampBuried(d, b, from, to, spec, opt) { for (const w of ['top', 'vlo', 'vhi']) stamp(d, b, from, to, spec, 4, w, opt); }
+    // a copy of a domain's top (to read while cutting into it), and stamping buried parts a few at a time with it
+    function copyTop(d) {
+      if (!d.tTopC) { d.tTopC = tex(gl.DEPTH_COMPONENT, gl.DEPTH_COMPONENT32F, gl.FLOAT, d.nx, d.ny, gl.NEAREST); d.fTopC = fboDepth(d.tTopC); }
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, d.fTop); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, d.fTopC);
+      gl.blitFramebuffer(0, 0, d.nx, d.ny, 0, 0, d.nx, d.ny, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    }
+    function stampCond(d, b, from, to, spec) {
+      if (!d || !b || !b.n || !spec || !spec.lo) return;
+      const i0 = lowerBound(b.at, from), i1 = lowerBound(b.at, to); if (i1 <= i0) return;
+      const step = Math.max(6, Math.ceil((i1 - i0) / 400)); // a fresh copy every few parts (each sees what the ones before it cut)
+      for (let j = i0; j < i1; j += step) { copyTop(d); stampBuried(d, b, b.at[j], j + step < i1 ? b.at[j + step] : to, spec, { j0: j, j1: Math.min(i1, j + step) }); }
     }
     // one segment a → e (the part of the move under way that is done so far), cut like a move of the file b
     let segBuf = null;
@@ -12540,7 +12825,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     function clearDomain(d) {
       gl.depthMask(true);
       gl.bindFramebuffer(gl.FRAMEBUFFER, d.fTop); gl.viewport(0, 0, d.nx, d.ny); gl.clearDepth((0 - d.HMIN) / (HMAX - d.HMIN)); gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, d.fBot); gl.clearDepth((-d.thick - d.HMIN) / (HMAX - d.HMIN)); gl.clear(gl.DEPTH_BUFFER_BIT); gl.clearDepth(1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, d.fBot); gl.clearDepth((-d.thick - d.HMIN) / (HMAX - d.HMIN)); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, d.fVLo); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, d.fVHi); gl.clearDepth(0); gl.clear(gl.DEPTH_BUFFER_BIT); gl.clearDepth(1); d.hasVoid = false;
       gl.clearColor(0, 0, 0, 0); for (const f of ['fMask', 'fCut', 'fBMask']) { gl.bindFramebuffer(gl.FRAMEBUFFER, d[f]); gl.clear(gl.COLOR_BUFFER_BIT); }
       d.coarseDirty = true;
     }
@@ -12575,13 +12862,14 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         gl.uniform4f(u.dom, d.dom[0], d.dom[1], d.dom[2], d.dom[3]); gl.uniform2i(u.N, d.nx, d.ny); gl.uniform2i(u.NC, d.ncx, d.ncy);
         gl.uniform1f(u.HMIN, d.HMIN); gl.uniform1f(u.HMAX, HMAX); gl.uniform1f(u.thick, d.thick);
         gl.uniform1f(u.dbias, d.isDetail ? 3 * base.step * Math.max(1, zs) / 20000 : 0); // inside its rectangle the finer one wins
-        [[d.tTop, 'hTop'], [d.tBot, 'hBot'], [d.tReg, 'regions'], [d.tMask, 'maskT'], [d.tCut, 'bCut'], [d.tBMask, 'bMask'], [d.tCoarse, 'coarse']].forEach(([t, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[n], i); });
+        gl.uniform1i(u.hasVoid, d.hasVoid ? 1 : 0);
+        [[d.tTop, 'hTop'], [d.tBot, 'hBot'], [d.tReg, 'regions'], [d.tMask, 'maskT'], [d.tCut, 'bCut'], [d.tBMask, 'bMask'], [d.tCoarse, 'coarse'], [d.tVLo, 'hVLo'], [d.tVHi, 'hVHi']].forEach(([t, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[n], i); });
         quadDraw(p);
       }
     }
     return {
       el, get lost() { return lost || gl.isContextLost(); },
-      baseDomain, detailDomain, cuts, stamp, clearDomain, fillBoard, render,
+      baseDomain, detailDomain, cuts, cutsB, stamp, stampCond, copyTop, clearDomain, fillBoard, render,
       get base() { return base; }, get detail() { return detail; },
       domains() { return [base, detail].filter(Boolean); }, stampSeg,
       reset() { freeDomain(base); freeDomain(detail); base = detail = null; },
@@ -13080,13 +13368,13 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         }
         if (G.some(g => g.mask.length)) { gpuBMask = true; GPU.fillBoard(d, 'bmask', 1); for (const g of G) GPU.stamp(d, GPU.cuts(g.mask, g.mask), 0, Infinity, g.spec, 2, 'bmask', { lim: 0, val: 0 }); }
       }
-      for (let k = 0; k < cur; k++) { if (isMaskOp(k)) continue; const Q = parsed(k); if (Q) GPU.stamp(d, GPU.cuts(Q, Q.moves), 0, Infinity, toolSpec(k), 0, 'top'); }
-      if (data && !isMaskOp(cur)) GPU.stamp(d, GPU.cuts(data, data.moves), 0, idx, toolSpec(), 0, 'top');
+      for (let k = 0; k < cur; k++) { if (isMaskOp(k)) continue; const Q = parsed(k); if (Q) stampFile(d, k, Q, 0, Infinity, 0, 'top'); }
+      if (data && !isMaskOp(cur)) stampFile(d, cur, data, 0, idx, 0, 'top');
       const mf = maskFrom(); gpuMaskLive = mf >= 0 && cur >= mf;
       if (gpuMaskLive) { // the mask goes on from the start of its file; that file and every later cut open it
         GPU.fillBoard(d, 'mask', 1);
-        for (let k = mf; k < cur; k++) { const Q = parsed(k); if (Q) GPU.stamp(d, GPU.cuts(Q, Q.moves), 0, Infinity, toolSpec(k), 2, 'mask', { lim: 0, val: 0 }); }
-        if (data) GPU.stamp(d, GPU.cuts(data, data.moves), 0, idx, toolSpec(), 2, 'mask', { lim: 0, val: 0 });
+        for (let k = mf; k < cur; k++) { const Q = parsed(k); if (Q) stampFile(d, k, Q, 0, Infinity, 2, 'mask', { lim: 0, val: 0 }); }
+        if (data) stampFile(d, cur, data, 0, idx, 2, 'mask', { lim: 0, val: 0 });
       }
     }
     function gpuRebuild(idx) {
@@ -13109,6 +13397,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       return a;
     }
     // zoomed in: finer maps for what is on screen (worked out again when the view stops moving)
+    window.pcbcamSimCam = (o) => { if (o) { Object.assign(cam, o); staticDirty = true; } return Object.assign({}, cam); }; // tests: the camera
     window.pcbcamSimInfo = () => GPU ? { qual, domains: GPU.domains().map(d => ({ dom: d.dom.map(v => +v.toFixed(3)), step: +d.step.toFixed(5), nx: d.nx, ny: d.ny })), rect: viewRect() } : null;
     function gpuDetail() {
       const Q = QUAL[qual], B0 = GPU.base;
@@ -13169,10 +13458,19 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       if (key === partKey) return;
       if (partKey && +partKey.split(':')[0] === idx && f < +partKey.split(':')[1] - 1e-6) { gpuRebuild(idx); partKey = ''; } // went back within the move: start it again
       const q = [m.x0 + (m.x - m.x0) * f, m.y0 + (m.y - m.y0) * f, m.z0 + (m.z - m.z0) * f];
-      const b = GPU.cuts(data, data.moves), A = [m.x0, m.y0, m.z0];
+      const b = GPU.cuts(data, data.moves, matSkip(cur)), A = [m.x0, m.y0, m.z0];
+      const sq = (matSkip(cur) || []).find(z => z[0] === idx), P = (t) => [m.x0 + (m.x - m.x0) * t, m.y0 + (m.y - m.y0) * t, m.z0 + (m.z - m.z0) * t];
       for (const d of GPU.domains()) {
-        if (!isMaskOp(cur)) GPU.stampSeg(d, b, A, q, toolSpec(), 0, 'top');
-        if (gpuMaskLive) GPU.stampSeg(d, b, A, q, toolSpec(), 2, 'mask', { lim: 0, val: 0 });
+        const part = (mode, which, opt) => { // the flutes where they reach; where they were buried, the shape that goes on up
+          const SF = specOf(cur, false), SC = specOf(cur, true);
+          if (mode === 0 && undercut(SF)) { GPU.copyTop(d); for (const w of ['top', 'vlo', 'vhi']) GPU.stampSeg(d, b, A, q, SF, 4, w, opt); return; }
+          if (!sq) { GPU.stampSeg(d, b, A, q, SF, mode, which, opt); return; }
+          if (sq[1] > 1e-4) GPU.stampSeg(d, b, A, P(Math.min(f, sq[1])), SF, mode, which, opt);
+          if (f > sq[1]) { if (mode === 0 && SF.lo) { GPU.copyTop(d); for (const w of ['top', 'vlo', 'vhi']) GPU.stampSeg(d, b, P(sq[1]), P(Math.min(f, sq[2])), SF, 4, w, opt); } else GPU.stampSeg(d, b, P(sq[1]), P(Math.min(f, sq[2])), SC, mode, which, opt); }
+          if (f > sq[2]) GPU.stampSeg(d, b, P(sq[2]), q, SF, mode, which, opt);
+        };
+        if (!isMaskOp(cur)) { part(0, 'top'); if (specOf(cur, false).lo && Math.min(m.z, m.z0) < -thickMM()) GPU.stampSeg(d, b, A, q, specOf(cur, false), 3, 'bot'); }
+        if (gpuMaskLive) part(2, 'mask', { lim: 0, val: 0 });
       }
       partKey = key;
     }
@@ -13180,10 +13478,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       if (GPU) {
         if (idx < removedIdx) { gpuRebuild(idx); removedIdx = idx; clearCanvas(LY.done); if (show.done) drawMoves(LY.done.g, 0, idx, false); return; }
         if (idx > removedIdx) {
-          const b = GPU.cuts(data, data.moves);
           for (const d of GPU.domains()) {
-            if (!isMaskOp(cur)) GPU.stamp(d, b, removedIdx, idx, toolSpec(), 0, 'top');
-            if (gpuMaskLive) GPU.stamp(d, b, removedIdx, idx, toolSpec(), 2, 'mask', { lim: 0, val: 0 });
+            if (!isMaskOp(cur)) stampFile(d, cur, data, removedIdx, idx, 0, 'top');
+            if (gpuMaskLive) stampFile(d, cur, data, removedIdx, idx, 2, 'mask', { lim: 0, val: 0 });
           }
           drawMoves(LY.done.g, removedIdx, idx, false); removedIdx = idx;
         }
@@ -13204,6 +13501,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       const t = toolSpec();
       // the tool as it is in Tools: flute length, shaft (diameter and stick-out) and its holder (Tools → Holders)
       const geo = (window.pcbToolGeo && window.pcbToolGeo(t, outputs[cur])) || {};
+      if (geo.prof && geo.part) return { t, prof: geo.prof, part: geo.part, cutTop: geo.cutTop, holderAt: geo.holderAt }; // Tools: flutes, shoulder, shaft segments, shank, holder
       const rs = (geo.shaftD || 3.175) / 2, sl = geo.shaftL !== undefined ? geo.shaftL : 12, hd = geo.holder || { nutD: 19, nutL: 11.5, bodyD: 22, bodyL: 30 };
       const prof = [], part = []; // part[i]: what the piece between ring i and i+1 is: cutter, shaft or holder
       let top;
@@ -13225,10 +13523,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       prof.push([top, nr], [top + hd.nutL, nr], [top + hd.nutL, br], [top + hd.nutL + hd.bodyL, br]); part.push('holder', 'holder', 'holder', 'holder'); // collet nut, then the holder body / spindle nose
       return { t, prof, part, cutTop, holderAt: top };
     }
-    function drawTool(g, x, y, zt, spin) {
+    function drawTool(g, x, y, zt, spin, ghost) { // ghost: seen from under the board (it is behind it): see-through
       const { t, prof, part, cutTop, holderAt } = toolProfile();
       // too deep: the shaft cuts (the tool turns red) or the holder reaches the board (the holder turns red)
-      const deep = -zt, rubs = deep > cutTop + 1e-3, hits = deep > holderAt - 1e-3;
+      const ms = matState(T), deep = -zt, rubs = ms ? ms.rubs : deep > cutTop + 1e-3, hits = ms ? ms.hits : deep > holderAt - 1e-3; // with the material when known
 
       const N = 28, z0 = zt * zs, rings = prof.map(([h, r]) => { const pts = []; for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; pts.push(P(x + r * Math.cos(a), y + r * Math.sin(a), z0 + h)); } return pts; });
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -13244,7 +13542,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
         else if (isSpindle) { gr.addColorStop(0, '#3d4650'); gr.addColorStop(0.45, '#8995a1'); gr.addColorStop(1, '#2b3238'); }
         else if (part[i] === 'cutter') { const fc = FLUTE_COL[t.type] || FLUTE_COL.flat; gr.addColorStop(0, fc[0]); gr.addColorStop(0.4, spin ? fc[2] : fc[1]); gr.addColorStop(1, fc[3]); } // the flutes: the colour of the kind of tool (as in Tools)
         else { gr.addColorStop(0, '#7d8288'); gr.addColorStop(0.4, '#e9ecef'); gr.addColorStop(1, '#5a5f64'); }
-        g.globalAlpha = isSpindle ? (hits ? 0.85 : 0.5) : 0.95;
+        g.globalAlpha = (isSpindle ? (hits ? 0.85 : 0.5) : 0.95) * (ghost ? 0.55 : 1);
         g.fillStyle = gr; g.beginPath(); g.moveTo(hp[0][0], hp[0][1]); for (const p of hp) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
       }
       g.globalAlpha = 1;
@@ -13310,7 +13608,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
           ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
         }
       }
-      if ((show.cutter || show.holder || show.shaft) && !below) drawTool(ctx, pos[0], pos[1], pos[2], m.sp && m.type !== 'rapid' && m.type !== 'probe');
+      if (show.cutter || show.holder || show.shaft) drawTool(ctx, pos[0], pos[1], pos[2], m.sp && m.type !== 'rapid' && m.type !== 'probe', below && !!GPU); // from under the board too
       else { const q = P(pos[0], pos[1], pos[2] * zs); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#04140d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); } // just a dot where the tip is
       hud(i, pos, m);
     }
@@ -13343,12 +13641,70 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     // Too deep for the tool: the shaft cuts (deeper than the flutes) or the holder reaches the board. Playing stops
     // there with a message; Play goes on (and stops again only at the next time it happens).
     let reachMsg = '';
+    // Collision detection with the material (end mills and drills): worked out once per set of files, file after file
+    let matRes = null, matKey = null;
+    function matAll() {
+      if (matKey === outputs && matRes) return matRes;
+      matKey = outputs;
+      if (outputs.length && outputs.every(o => o && o._mat !== undefined)) { matRes = outputs.map(o => o._mat); return matRes; } // done when the files were made
+      const S = (slabPoly() || []).concat(job && job.board || []); let a = [Infinity, Infinity, -Infinity, -Infinity]; // the stock and the board
+      for (const r of S) for (const q of r) { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); }
+      if (a[0] === Infinity) { matRes = outputs.map(() => null); return matRes; }
+      try {
+        const files = outputs.map((o, k) => { const sp = toolSpec(k); if (sp.type === 'v' || isMaskOp(k)) return null; const Q = parsed(k); return Q ? matFile(o, Q.moves, window.pcbToolGeo && window.pcbToolGeo(sp, o)) : null; });
+        matRes = matCheck(files, { x0: a[0], y0: a[1], x1: a[2], y1: a[3], thick: thickMM() });
+      } catch (e) { console.warn(e); matRes = outputs.map(() => null); }
+      return matRes;
+    }
+    // a file's tool for the card: its shape from Tools (full; or core: only what goes on up to the holder)
+    let specMemo = new WeakMap();
+    function specOf(k, core) {
+      const o = outputs[k], sp = toolSpec(k); if (!o || sp.type === 'v') return sp;
+      let e = specMemo.get(o);
+      if (!e) { e = { f: sp, c: sp }; try { const g = window.pcbToolGeo && window.pcbToolGeo(sp, o); if (g && g.prof) { const T = loTables(g); if (T.R > 0) e = { f: Object.assign({}, sp, { lo: T.full, hi: T.hi, lo2: T.lo2, R: T.R }), c: Object.assign({}, sp, { lo: T.core, hi: T.hi, lo2: T.lo2, R: T.R }) }; } } catch (err) {} specMemo.set(o, e); }
+      return core ? e.c : e.f;
+    }
+    // a tool wider below than above somewhere (a T-slot, a dovetail, a neck thinner than the flutes): what it cuts depends on
+    // where the material is, spot by spot. Each spot of the tool cuts down from the top where that part of the tool reaches
+    // the top, and leaves a hollow inside the material (an undercut) where it does not
+    const undercut = (sp) => !!(sp && sp.lo && sp.hi && Array.prototype.some.call(sp.hi, v => v > -LO_NONE && v < LO_NONE));
+    const ALLK = new WeakMap(), kAll = (Q) => { let x = ALLK.get(Q); if (!x) { x = {}; ALLK.set(Q, x); } return x; };
+    function stampFile(d, k, Q, from, to, mode, which, opt) {
+      const sk = matSkip(k);
+      if (mode === 0 && which === 'top' && undercut(specOf(k, false))) GPU.stampCond(d, GPU.cuts(kAll(Q), Q.moves, null), from, to, specOf(k, false));
+      else GPU.stamp(d, GPU.cuts(Q, Q.moves, sk), from, to, specOf(k, false), mode, which, opt);
+      if (mode === 0 && which === 'top' && undercut(specOf(k, false))) {}
+      else if (sk && sk.length) { if (mode === 0 && which === 'top' && specOf(k, false).lo) GPU.stampCond(d, GPU.cutsB(Q, Q.moves, sk), from, to, specOf(k, false)); else GPU.stamp(d, GPU.cutsB(Q, Q.moves, sk), from, to, specOf(k, true), mode, which, opt); }
+      if (mode === 0 && which === 'top' && specOf(k, false).lo) { // under the board: the whole tool, where it reaches below it
+        const SF = specOf(k, false), b = GPU.cuts(Q, Q.moves, sk);
+        if (b.maxD > thickMM() || (sk && sk.length)) { GPU.stamp(d, b, from, to, SF, 3, 'bot'); if (sk && sk.length) GPU.stamp(d, GPU.cutsB(Q, Q.moves, sk), from, to, SF, 3, 'bot'); }
+      }
+    }
+    const matSkip = (k) => { const r = matAll(); return r && r[k] ? r[k].skip : null; };
+    const matCur = () => { const r = matAll(); return r ? r[cur] : null; };
+    const ivT = (q, end) => { const mv = data.moves, m = mv[end ? q.i1 : q.i0]; if (!m) return 0; const f = end ? q.f1 : q.f0; return m.t0 + f * (m.t1 - m.t0); };
+    // at time t: is the shaft going through material, is the holder on it
+    function matState(t) {
+      const R = matCur(); if (!R || !data) return null;
+      const st = { rubs: false, hits: false };
+      for (const q of R.iv) { if (t >= ivT(q, false) - 1e-6 && t <= ivT(q, true) + 1e-6) { if (q.k === 'shaft') st.rubs = true; else st.hits = true; } }
+      return st;
+    }
     function zAt(t) {
       const mv = data.moves; if (!mv.length) return 0; const i = idxAt(t); if (i >= mv.length) return mv[mv.length - 1].z;
       const m = mv[i], f = Math.max(0, Math.min(1, (t - m.t0) / Math.max(m.t1 - m.t0, 1e-9))); return m.z0 + (m.z - m.z0) * f;
     }
     function reachStop(T0, only) { // only: 'shaft' or 'holder' (Collision detection → Show), else whichever comes first
       if (!data || !data.moves.length || T <= T0) return;
+      const R = matCur();
+      if (R) { // with the material: stop where a hit starts; while it goes on Play does not stop again
+        let best = null;
+        for (const q of R.iv) { if (only && q.k !== only) continue; const t = ivT(q, false); if (t > T0 + 1e-9 && t <= T + 1e-9 && (!best || t < best.t)) best = { t, q }; }
+        if (!best) return;
+        T = Math.min(data.total, best.t + 1e-6); playing = false; setPlayIcon();
+        reachMsg = (best.q.k === 'shaft' ? 'Cutting with the shaft' : 'The holder hits the board') + '. Press play to go on.';
+        lastSig = ''; return;
+      }
       const tp = toolProfile(), lim = [{ k: 'shaft', d: tp.cutTop + 1e-3, msg: 'Cutting with the shaft' }, { k: 'holder', d: tp.holderAt - 1e-3, msg: 'The holder hits the board' }].filter(L => !only || L.k === only);
       const z0 = zAt(T0), mv = data.moves;
       let best = null;
@@ -13656,7 +14012,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
     return {
       setData(outs, j, o) {
         const prevTitle = outputs[cur] && outputs[cur].title;
-        outputs = outs; job = j; gopt = o || {}; cache.clear(); staticDirty = true; gpuDirty = true; lastSig = '';
+        outputs = outs; job = j; gopt = o || {}; cache.clear(); specMemo = new WeakMap(); staticDirty = true; gpuDirty = true; lastSig = '';
         const keep = new Set(outs.map(x => x.text)); for (const k of PREP.keys()) if (!keep.has(k)) PREP.delete(k);
         let i = outs.findIndex(x => x.title === prevTitle); if (i < 0) i = outs.findIndex(x => !/^Probe/.test(x.title)); if (i < 0) i = 0;
         open(outs.length ? i : -1); renderOps();
@@ -13667,7 +14023,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       hit(i, only) {
         if (i !== undefined && outputs[i]) open(i); resize(); fit(); lastSig = ''; prepStart();
         if (!data || !data.moves.length) return false;
-        T = data.total; reachStop(0, only);
+        T = data.total; reachStop(-1, only);
         if (!reachMsg) T = 0;
         return !!reachMsg;
       },
@@ -13676,7 +14032,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:8px 0 2px}
       parse,
     };
   }
-  window.PCBSIM = { create, parse };
+  // the same check in a worker of its own: the page goes on (parse and matCheck travel as their own source)
+  const matWorkerSrc = () => "'use strict';\nconst LO_N = 32, LO_NONE = 1e4;\nconst loAt = " + loAt.toString() + ';\n' + evalBr.toString() + '\n' + parse.toString() + '\n' + matCheck.toString() +
+    "\nonmessage = (e) => { const D = e.data; try { const files = D.files.map(F => F ? Object.assign({}, F, { moves: parse(F.text, D.po).moves, text: undefined }) : null); postMessage({ ok: true, res: matCheck(files, D.box) }); } catch (err) { postMessage({ ok: false, error: String(err && err.message || err) }); } };";
+  window.PCBSIM = { create, parse, matCheck, matFile, matWorkerSrc };
 })();
 
 </script>
@@ -15063,6 +15422,38 @@ function deepestCut(text) {
   }
   return deep;
 }
+// Collision detection with the material, for the files of one side in order: what the flutes really cut (a sideways
+// move deeper than the flutes in uncut material cannot), and where a part above them or the holder meets material.
+// The result stays on each file (out._mat): the warnings and Simulate use the same.
+async function matSideCheck(outs, j, o, field) {
+  if (!window.PCBSIM || !PCBSIM.matCheck || !j) return;
+  window.pcbcamMat = matSideCheck; // for tests
+  // the material: the stock, and the board itself even where it sticks out of a stock set too small
+  let a = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const r of j.board || []) for (const q of r) { a[0] = Math.min(a[0], q[0]); a[1] = Math.min(a[1], q[1]); a[2] = Math.max(a[2], q[0]); a[3] = Math.max(a[3], q[1]); }
+  if (j.stock) { a[0] = Math.min(a[0], j.stock.x0); a[1] = Math.min(a[1], j.stock.y0); a[2] = Math.max(a[2], j.stock.x0 + j.stock.w); a[3] = Math.max(a[3], j.stock.y0 + j.stock.h); }
+  if (a[0] === Infinity) return;
+  const box = { x0: a[0], y0: a[1], x1: a[2], y1: a[3], thick: o.boardThick || 1.6 }, po = { safeZ: o.safeZ, rapid: o.dialect === 'marlin' ? o.rapidFeed : 1500 };
+  const want = (x) => x && x.toolSpec && x.text && !/^Probe/.test(x.title) && x.toolSpec.type !== 'v' && !/^Solder mask/i.test(x.title);
+  // what each file's tool is (no moves yet: the worker reads them from the text)
+  const files = outs.map(x => { if (!want(x)) return null; const F = PCBSIM.matFile(x, [], toolGeo(x.toolSpec, x)); return F ? Object.assign(F, { moves: undefined, text: x.text }) : null; });
+  const texts = outs.map(x => x && x.text);
+  const put = (R) => outs.forEach((x, k) => { if (x && (!field || x.text === texts[k])) x[field || '_matW'] = R && R[k] || null; }); // _matW: the warnings; _mat: Simulate (the final text, its move numbers)
+  if (!files.some(Boolean)) { put(null); return; }
+  let R = null;
+  try {
+    R = await new Promise((res, rej) => {
+      const url = URL.createObjectURL(new Blob([PCBSIM.matWorkerSrc()], { type: 'text/javascript' })), w = new Worker(url);
+      const end = () => { try { w.terminate(); } catch (e) {} URL.revokeObjectURL(url); };
+      w.onmessage = (e) => { end(); e.data && e.data.ok ? res(e.data.res) : rej(new Error(e.data && e.data.error)); };
+      w.onerror = (e) => { end(); rej(e); };
+      w.postMessage({ files, po, box });
+    });
+  } catch (e) { // no worker: here, the same way
+    try { R = PCBSIM.matCheck(files.map(F => F ? Object.assign({}, F, { moves: PCBSIM.parse(F.text, po).moves }) : null), box); } catch (e2) { console.warn('collision check', e2); }
+  }
+  put(R);
+}
 function reachCheck(out) {
   if (!out || !out.toolSpec || !out.text || /^Probe/.test(out.title)) return null;
   const g = toolGeo(out.toolSpec, out), d = deepestCut(out.text), w = [], t = g.lib;
@@ -15074,32 +15465,69 @@ function reachCheck(out) {
   const sd = twoSidedOn() ? 'Side ' + editSide + ' · ' : '', fx = t ? '[[fix:op:' + kind + ':' + t.id + ']]' : '';
   // Show: Simulate at the first time that very thing happens (the shaft cutting, or the holder reaching the board)
   const sh = (k) => out.file ? '[[sim:' + encodeURIComponent(out.file) + '|' + k + ']]' : '';
+  const M = out._matW; // end mills and drills: worked out with the material, file after file (matSideCheck)
+  if (M) { if (M.iv.some(q => q.k === 'shaft')) w.push('[[col]]' + sd + name + ': **Cutting with the shaft**' + fx + sh('shaft')); if (M.iv.some(q => q.k === 'holder')) w.push('[[col]]' + sd + name + ': **The holder hits the board**' + fx + sh('holder')); return w; }
   if (!g.shaftFree && d > g.cut + 1e-3) w.push('[[col]]' + sd + name + ': **Cutting with the shaft**' + fx + sh('shaft')); // a shaft thinner than the cutter: only the holder can hit
   if (d > g.stick + 1e-3) w.push('[[col]]' + sd + name + ': **The holder hits the board**' + fx + sh('holder'));
   return w.length ? w : null;
 }
 // the shape of a tool for the simulation: how long it cuts, its shaft, and its holder (from Tools)
 const SHAFT_D = 3.175, SHAFT_L = 12;
+// The shape of a tool from the tip up, as rings [height, radius]: the flutes (or the V-bit's cone), the body up to the
+// shoulder at the cutting diameter, the shaft segments (Tools → Shaft, from the shoulder up), the shank up to the
+// holder (length below holder), then the holder. part[i] is what lies between ring i and i+1.
+// cutTop: from how deep a part wider than the cut it made rubs (Infinity: none below the holder; only the holder can hit).
+function toolShape(ty, d, angle, G) {
+  const rs = (+G.shaftD > 0 ? +G.shaftD : SHAFT_D) / 2, prof = [], part = [];
+  let top, cut, neck = 0;
+  if (ty === 'v') {
+    const r0 = d / 2, hc = Math.max(0.05, (rs - r0) / Math.tan((+angle || 30) / 2 * Math.PI / 180));
+    prof.push([0, r0], [hc, rs]); part.push('cutter'); top = cut = hc;
+  } else {
+    const r = d / 2, fl = +G.flute > 0 ? +G.flute : Math.min(6, 3 + r * 4);
+    if (ty === 'drill') { const tip = r / Math.tan(Math.min(179, Math.max(60, +G.point || 118)) / 2 * Math.PI / 180); prof.push([0, 0.02], [tip, r], [Math.max(fl, tip + 0.1), r]); part.push('cutter', 'cutter'); cut = Math.max(fl, tip + 0.1); }
+    else { prof.push([0, r], [fl, r]); part.push('cutter'); cut = fl; }
+    top = Math.max(fl, prof[prof.length - 1][0]);
+    if (+G.shoulder > top + 1e-6) { prof.push([+G.shoulder, r]); part.push('shaft'); top = +G.shoulder; } // the body at the cutting diameter, no flutes
+  }
+  const segs = (Array.isArray(G.shaft) ? G.shaft : []).filter(q => +q.h > 0);
+  let rr = prof[prof.length - 1][1];
+  if (segs.length) {
+    for (const q of segs) {
+      const dl = +q.dl > 0 ? +q.dl / 2 : rr, du = +q.du > 0 ? +q.du / 2 : dl;
+      if (Math.abs(dl - rr) > 1e-6) { prof.push([top, dl]); part.push('shaft'); }
+      prof.push([top + +q.h, du]); part.push('shaft'); top += +q.h; rr = du;
+    }
+    if (Math.abs(rr - rs) > 1e-6) { prof.push([top, rs]); part.push('shaft'); }
+  } else if (ty !== 'v' && Math.abs(rr - rs) > 0.05) { neck = 0.6; prof.push([top + neck, rs]); part.push('shaft'); top += neck; } // the neck up to the shank
+  // the holder: where the length below holder says; a tool from before that field: the stick-out above the flutes
+  const oldNeck = ty !== 'v' && Math.abs(d / 2 - rs) > 0.05 ? 0.6 : 0; // as tools were measured before Length below holder: flutes + neck + shaft length
+  const lbh = +G.lbh > 0 ? +G.lbh : cut + oldNeck + (G.shaftL !== undefined && G.shaftL !== null && G.shaftL !== '' && isFinite(+G.shaftL) ? +G.shaftL : SHAFT_L);
+  if (lbh > top + 1e-6) { prof.push([lbh, rs]); part.push('shaft'); }
+  else { while (prof.length > 2 && prof[prof.length - 1][0] > lbh + 1e-6 && prof[prof.length - 2][0] >= lbh - 1e-6) { prof.pop(); part.pop(); } if (prof[prof.length - 1][0] > lbh) prof[prof.length - 1] = [lbh, prof[prof.length - 1][1]]; }
+  // rubbing: the first piece above the flutes that is wider than the cut
+  let cutTop = Infinity;
+  if (ty === 'v') cutTop = cut;
+  else { const r = d / 2; for (let k = 0; k < prof.length - 1; k++) { if (prof[k + 1][0] <= cut + 1e-6) continue; if (prof[k][1] > r + 1e-6 || prof[k + 1][1] > r + 1e-6) { cutTop = Math.max(cut, prof[k][0]); break; } } }
+  const h = G.holder || {}, hd = { nutD: +h.nutD || 19, nutL: +h.nutL || 11.5, bodyD: +h.bodyD || 22, bodyL: +h.bodyL || 30 };
+  const nr = hd.nutD / 2, br = hd.bodyD / 2;
+  prof.push([lbh, nr], [lbh + hd.nutL, nr], [lbh + hd.nutL, br], [lbh + hd.nutL + hd.bodyL, br]); part.push('holder', 'holder', 'holder', 'holder'); // collet nut, then the holder body
+  return { prof, part, cut, neck, cutTop, holderAt: lbh, holder: hd, rs };
+}
 function toolGeo(spec, out) {
   if (!spec) return null;
   const ty = spec.type === 'v' ? 'v' : spec.type === 'drill' ? 'drill' : 'flat', d = ty === 'v' ? +(spec.tip || spec.d || 0.1) : +(spec.d || 1);
-  if (spec.geo) { // an imported file's tool: its shape as the file (or you) said, not looked up by number
-    const G = spec.geo, h = G.holder || {}, g = { point: +G.point || 118, flute: +G.flute > 0 ? +G.flute : null, shaftD: +G.shaftD || SHAFT_D, shaftL: G.shaftL !== undefined && G.shaftL !== null ? +G.shaftL : SHAFT_L, holder: { nutD: +h.nutD || 19, nutL: +h.nutL || 11.5, bodyD: +h.bodyD || 22, bodyL: +h.bodyL || 30 } }, rs = g.shaftD / 2;
-    if (ty === 'v') { g.cut = Math.max(0.05, (rs - d / 2) / Math.tan(+(spec.angle || 30) / 2 * Math.PI / 180)); g.neck = 0; }
-    else { const r = d / 2, fl = g.flute || Math.min(6, 3 + r * 4); g.cut = ty === 'drill' ? Math.max(fl, r / Math.tan(Math.min(179, Math.max(60, g.point)) / 2 * Math.PI / 180) + 0.1) : fl; g.neck = Math.abs(r - rs) > 0.05 ? 0.6 : 0; }
-    g.stick = g.cut + g.neck + g.shaftL; g.shaftFree = ty !== 'v' && g.shaftD < d - 1e-6; g.lib = null; return g;
+  let G, t = null;
+  if (spec.geo) G = spec.geo; // an imported file's tool: its shape as the file (or you) said, not looked up by number
+  else {
+    const tn = out && out.tool ? (String(out.tool).match(/^T(\d+)/) || [])[1] : null;
+    const same = lib.filter(x => x.type === ty && Math.abs(+x.dia - d) < 1e-6 && (ty !== 'v' || +(x.angle || 30) === +(spec.angle || 30)));
+    t = (tn && same.find(x => +x.toolNo === +tn)) || same[0] || null;
+    G = t ? { point: t.type === 'drill' && +t.angle > 0 ? +t.angle : 118, flute: t.flute, shaftD: t.shaftD, shaftL: t.shaftL, lbh: t.lbh, shoulder: t.shoulder, shaft: t.shaft, holder: holderGet(t.holder) } : { holder: holderGet(null) };
   }
-  const tn = out && out.tool ? (String(out.tool).match(/^T(\d+)/) || [])[1] : null;
-  const same = lib.filter(t => (t.type === ty || (ty === 'flat' && t.type === 'drill' && false)) && Math.abs(+t.dia - d) < 1e-6 && (ty !== 'v' || +(t.angle || 30) === +(spec.angle || 30)));
-  const t = (tn && same.find(x => +x.toolNo === +tn)) || same[0] || null, h = holderGet(t && t.holder);
-  const g = { point: t && t.type === 'drill' && +t.angle > 0 ? +t.angle : 118, flute: t && +t.flute > 0 ? +t.flute : null, shaftD: t && +t.shaftD > 0 ? +t.shaftD : SHAFT_D, shaftL: t && +t.shaftL >= 0 && t.shaftL !== '' && t.shaftL !== undefined ? +t.shaftL : SHAFT_L,
-    holder: { nutD: +h.nutD || 19, nutL: +h.nutL || 11.5, bodyD: +h.bodyD || 22, bodyL: +h.bodyL || 30 } };
-  // how far it cuts (the flutes) and how far the holder is above the tip: the same as the simulation draws
-  const rs = g.shaftD / 2;
-  if (ty === 'v') { const r0 = d / 2, a = +(spec.angle || 30); g.cut = Math.max(0.05, (rs - r0) / Math.tan(a / 2 * Math.PI / 180)); g.neck = 0; }
-  else { const r = d / 2, fl = g.flute || Math.min(6, 3 + r * 4); g.cut = ty === 'drill' ? Math.max(fl, r / Math.tan(Math.min(179, Math.max(60, g.point)) / 2 * Math.PI / 180) + 0.1) : fl; g.neck = Math.abs(r - rs) > 0.05 ? 0.6 : 0; }
-  g.stick = g.cut + g.neck + g.shaftL; g.lib = t;
-  g.shaftFree = ty !== 'v' && g.shaftD < d - 1e-6; // a shaft no wider than the cutter stays in the cut: it never rubs
+  const S = toolShape(ty, d, spec.angle, G);
+  const g = { point: +G.point > 0 ? +G.point : 118, flute: +G.flute > 0 ? +G.flute : null, shaftD: S.rs * 2, shaftL: Math.max(0, S.holderAt - S.cut - S.neck), lbh: S.holderAt, shoulder: +G.shoulder > 0 ? +G.shoulder : null, shaft: Array.isArray(G.shaft) ? G.shaft : [],
+    holder: S.holder, cut: isFinite(S.cutTop) ? S.cutTop : S.cut, neck: S.neck, stick: S.holderAt, shaftFree: !isFinite(S.cutTop), prof: S.prof, part: S.part, cutTop: S.cutTop, holderAt: S.holderAt, lib: t };
   return g;
 }
 window.pcbToolGeo = toolGeo;
@@ -15134,7 +15562,7 @@ function smallestMill() {
 }
 // what the tool is comes only from Tools; speeds, feeds and depths can be changed per job
 const MASK_ID = [['maskTip', 'dia'], ['maskAngle', 'angle'], ['maskToolNo', 'toolNo']], MASK_PROC = [['maskRpm', 'rpm'], ['maskFeed', 'feed'], ['maskPlunge', 'plunge'], ['maskSlowZ', 'slowZ'], ['maskSlowFeed', 'slowFeed'], ['maskOverlap', 'overlap']];
-const CUT_ID = [['cutTool', 'dia'], ['cutToolNo', 'toolNo']], CUT_PROC = [['cutRpm', 'rpm'], ['cutFeed', 'feed'], ['cutPlunge', 'plunge'], ['cutStep', 'step'], ['cutSlowZ', 'slowZ'], ['cutSlowFeed', 'slowFeed'], ['cutOverlap', 'overlap'], ['cutSlotFeed', 'slotFeed']];
+const CUT_ID = [['cutTool', 'dia'], ['cutToolNo', 'toolNo']], CUT_PROC = [['cutRpm', 'rpm'], ['cutFeed', 'feed'], ['cutPlunge', 'plunge'], ['cutStep', 'step'], ['cutSlowZ', 'slowZ'], ['cutSlowFeed', 'slowFeed'], ['cutOverlap', 'overlap'], ['cutSlotFeed', 'slotFeed'], ['cutRampFeed', 'rampFeed'], ['cutHelixAngle', 'rampAngle'], ['cutRampRpm', 'rampRpm']];
 const MASK_MAP = MASK_ID.concat(MASK_PROC), CUT_MAP = CUT_ID.concat(CUT_PROC);
 function applyLib(map, t) { for (const [id, k] of map) if (t[k] !== undefined && t[k] !== null && t[k] !== '') $(id).value = t[k]; }
 function libDiffers(map, t, obj) { return map.some(([id, k]) => t[k] !== undefined && t[k] !== '' && +(obj ? obj[id] : $(id).value) !== +t[k]); }
@@ -15231,7 +15659,7 @@ function pinsPos(j) {
 function pinsDrill(o) {
   const P = pinsPos(); if (!P || !P.t) return null; // drilled even when one is off the stock or on the board: the warning says so
   const dp = drillParamsT(P.t, pinOvVal), depth = +dp.depth || 0, into = depth - (o.boardThick || 1.6);
-  const po = Object.assign({}, o, { levelRef: null, travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: false, drillAngle: dp.angle, drillCanned: dp.canned });
+  const po = Object.assign({}, o, { travelZ: +dp.clearZ > 0 ? +dp.clearZ : o.travelZ, drillRpm: dp.rpm, drillPlunge: dp.feed, drillRetract: Math.max(0, dp.slowZ), drillFastFeed: dp.slowFeed, drillCycle: dp.cycle, drillDepth: depth, drillDwell: dp.dwell, drillPeck: dp.peck, drillChip: dp.chip, drillTip: false, drillAngle: dp.angle, drillCanned: dp.canned });
   return { P, dp, o: po, depth, into, deep: depth.toFixed(2) + ' mm deep' + (into > 0 ? ' (' + fmt(+into.toFixed(2)) + ' mm into the base)' : '') };
 }
 // a file of their own, when no drill file of the board uses the same drill
@@ -15413,7 +15841,7 @@ const MS_IDS = ['msTravX', 'msTravY', 'msTravZ', 'msFeedXY', 'msFeedZ', 'msRpmMi
 let msByMachine = {}, msCur = $('machine').value;
 function msStore() { if (!msCur) return; const v = {}; MS_IDS.forEach(id => v[id] = $(id).value); msByMachine[msCur] = v; }
 // a slot end mill with your changes for this job; its helix pitch is how deep each lap goes
-const SLOT_KEYS = [['rpm', 'Spindle (RPM)', 1000], ['feed', 'Feed (mm/min)', 10], ['plunge', 'Plunge (mm/min)', 5], ['slowFeed', 'Fast plunge feed (mm/min)', 50], ['hmode', 'Helix by', 0], ['step', 'Pitch (mm per turn)', 0.05], ['angle', 'Ramp angle (°)', 0.5], ['clearZ', 'Clearance height', 0.5], ['slowZ', 'Retract height', 0.1], ['extra', 'Bottom height', 0.05], ['bfrom', 'From', 0], ['climb', 'Direction', 0], ['slotFeed', 'Full-width feed (mm/min)', 10], ['overlap', 'Clearing overlap (%)', 5]];
+const SLOT_KEYS = [['rpm', 'Spindle (RPM)', 1000], ['feed', 'Feed (mm/min)', 10], ['plunge', 'Plunge (mm/min)', 5], ['slowFeed', 'Fast plunge feed (mm/min)', 50], ['hmode', 'Helix by', 0], ['step', 'Pitch (mm per turn)', 0.05], ['angle', 'Ramp angle (°)', 0.5], ['clearZ', 'Clearance height', 0.5], ['slowZ', 'Retract height', 0.1], ['extra', 'Bottom height', 0.05], ['bfrom', 'From', 0], ['climb', 'Direction', 0], ['slotFeed', 'Full-width feed (mm/min)', 10], ['overlap', 'Clearing overlap (%)', 5], ['rampFeed', 'Ramp feed (mm/min)', 10], ['rampRpm', 'Ramp spindle speed (RPM)', 1000]];
 function slotWith(t, base) { const ov = slotOv[t.id] || {}; const m = Object.assign({}, base); SLOT_KEYS.forEach(([k]) => { if (k in ov) m[k] = ov[k]; }); m.base = base; return m; }
 // tool cards: the title, then two tabs — Feeds & speeds | Heights (each card remembers which one is open)
 const TI = {"clear": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2\" y=\"11\" width=\"14\" height=\"5\" rx=\"1\" fill=\"#c9a36a\"/><rect x=\"2\" y=\"11\" width=\"14\" height=\"1.4\" fill=\"#d98a35\"/><path d=\"M1 3.5H17\" stroke=\"#e5484d\" stroke-width=\"2.2\"/></svg>", "retract": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2\" y=\"11\" width=\"14\" height=\"5\" rx=\"1\" fill=\"#c9a36a\"/><rect x=\"2\" y=\"11\" width=\"14\" height=\"1.4\" fill=\"#d98a35\"/><path d=\"M1 7.5H17\" stroke=\"#f5a524\" stroke-width=\"2.2\"/></svg>", "bottom": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"14\" height=\"8\" rx=\"1\" fill=\"#c9a36a\"/><rect x=\"2\" y=\"5\" width=\"14\" height=\"1.4\" fill=\"#d98a35\"/><path d=\"M1 15H17\" stroke=\"#7c5cff\" stroke-width=\"2.2\"/></svg>", "ftop": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"14\" height=\"7\" rx=\"1\" fill=\"#c9a36a\" opacity=\".7\"/><path d=\"M1 6H17\" stroke=\"#00a86b\" stroke-width=\"2.4\"/></svg>", "fbottom": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"14\" height=\"7\" rx=\"1\" fill=\"#c9a36a\" opacity=\".7\"/><path d=\"M1 12H17\" stroke=\"#00a86b\" stroke-width=\"2.4\"/></svg>", "tf": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"6.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M9 9 L13 5.5\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"9\" cy=\"9\" r=\"1.4\" fill=\"currentColor\"/></svg>", "th": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M2 3.5H16\" stroke=\"#e5484d\" stroke-width=\"1.8\"/><path d=\"M2 8H16\" stroke=\"#f5a524\" stroke-width=\"1.8\"/><path d=\"M2 15H16\" stroke=\"#7c5cff\" stroke-width=\"1.8\"/><path d=\"M9 4.5V14\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-dasharray=\"1.5 1.5\"/></svg>"};
@@ -15708,7 +16136,7 @@ function slotCards(J) {
     const ang = val('hmode') === 'angle';
     return '<div class="lt dcard" data-card="slot' + id + '" style="--tc:' + TOOL_TINT.flat + '"><div class="lth">' + skipBox('s' + t.id) + toolIcon('flat', 30) + '<b>T' + t.toolNo + '</b><span>End mill Ø' + fmt(t.dia) + ' mm · ' + [g.slots.length ? holesSlots(g.slots.filter(s => s.hole).length, g.slots.filter(s => !s.hole).length) : '', g.pins ? '2 pin holes (two-sided)' : ''].filter(Boolean).join(' · ') + '</span>' +
       (Object.keys(ov).length ? '<button type="button" data-sreset="' + id + '" title="Back to the values in Tools">Reset</button>' : '') + '</div>' +
-      ttabs('slot' + t.id, '<div class="grid">' + f('rpm') + f('feed') + f('slotFeed') + f('overlap') + f('plunge') + f('slowFeed') + dirSel('data-sid="' + id + '" data-sk="climb"', String(val('climb')) !== '0') + adaptHtml('slot:' + t.id, t.id) +
+      ttabs('slot' + t.id, '<div class="grid">' + f('rpm') + f('feed') + f('slotFeed') + f('overlap') + f('plunge') + f('slowFeed') + f('rampFeed') + f('rampRpm') + dirSel('data-sid="' + id + '" data-sk="climb"', String(val('climb')) !== '0') + adaptHtml('slot:' + t.id, t.id) +
         '<label class="hov">Helix by<select data-sid="' + id + '" data-sk="hmode"><option value="pitch"' + (ang ? '' : ' selected') + '>Pitch</option><option value="angle"' + (ang ? ' selected' : '') + '>Ramp angle</option></select>' + HELIX_POP + '</label>' +
         (ang ? f('angle') : f('step')) + '</div><p class="note" style="margin:6px 0 0">Each lap round the slot or hole goes one ' + (ang ? 'ramp' : 'pitch') + ' deeper (a helix).' + (t.id === $('cutLib').value ? ' Starts from the Board cutout values: it is the same end mill.' : '') + '</p>',
         hrow('clear', 'Clearance height', 'top', hin('clearZ'), H_NOTE.clear) + hrow('retract', 'Retract height', 'top', hin('slowZ'), H_NOTE.retract) +
@@ -15738,8 +16166,8 @@ $('maskLib').value = libMatch($('maskType').value, parseFloat($('maskTip').value
 $('cutLib').value = libMatch('flat', parseFloat($('cutTool').value)); libTitle($('cutLib'));
 renderDrillLib();
 
-const NUM = ['cutWide','tsSpace','tsPinD','tsPX','tsPY','originX','originY','cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
-const CHK = ['maskSkipCut','maskLevel','optMask','originSame','doIso','doCutout','drillOn','tsOn','tabsOn','levelEach','levelPause','cutClear','cutMulti','cutEven','cutKeepDown','maskOn','stockOn','cutHelix','cutRamp','drillTip','drillCanned','helix','alOn','toolChange','zeroAB'];
+const NUM = ['cutWide','tsSpace','tsPinD','cutRampRpm','tsPX','tsPY','originX','originY','cutBoreD','cutRampFeed','cutSlotFeed','cutOverlap','maskClearZ','cutClearZ','helixAngle','cutHelixAngle','levelRoom','msTravX','msTravY','msTravZ','msFeedXY','msFeedZ','msRpmMin','msRpmMax','msChange','cuThick','maskSlowZ','maskSlowFeed','cutSlowZ','cutSlowFeed','tzSearch','tzFeed','tzPlate','tzLift','probeSearch','aAngle','bAngle','maskTip','maskAngle','maskDepth','maskOverlap','maskRpm','maskFeed','maskPlunge','maskToolNo','stockW','stockH','stockX','stockY','drillRetract','drillDwell','drillPeck','drillChip','helixPitch','rapidFeed','probeSpacing','probeFeed','probeDepth','probeClear','safeZ','travelZ','dwell','boardThick','isoPasses','isoOverlap','bandWidth','clearOverlap','drillDepth','drillRpm','drillPlunge','drillToolNo','cutTool','cutToolNo','cutStep','cutExtra','cutRpm','cutFeed','cutPlunge','tabs','tabHeight','tabWidth','margin'];
+const CHK = ['maskSkipCut','maskLevel','optMask','originSame','doIso','doCutout','drillOn','tsOn','tabsOn','levelEach','levelPause','cutClear','cutMulti','cutEven','cutKeepDown','maskOn','stockOn','cutHelix','cutRamp','drillTip','drillCanned','helix','alOn','toolChange','g49Touch','zeroAB'];
 const SEL = ['cutWideOrder','alTool','msArcs','maskRefMode','maskRefOff','tsFirst','tsCenter','tsPins','tabPts','boardRot','maskBFrom','cutBFrom','helixMode','cutHelixMode','maskOrder','refOff','pncAddr','maskLib','cutLib','maskType','clearFinish','drillCycle','machine','alMode','origin','clearMode','cutClimb','maskClimb','drillBits'];
 const KEY = 'pcbcam-settings-v1';
 const defaults = {};
@@ -15853,8 +16281,9 @@ function leadsHtml(at, t, note) {
 function renderMaskLeads() {
   const el = $('maskLeads'); if (!el) return;
   el.innerHTML = leadsHtml('data-ml="1"', maskLead, 'Leads stay inside the mask openings; where they don\u2019t fit they are made smaller, or left out.');
-  const fd = n => '<label>' + n[1] + '<input type="number" step="10" min="0" data-ml="1" data-k="' + n[0] + '" value="' + (maskLead[n[0]] || parseFloat($('maskFeed').value) || 100) + '"></label>';
-  $('maskLeadFeeds').innerHTML = (maskLead.leadIn ? fd(['liFeed', 'Lead-in feed (mm/min)']) : '') + (maskLead.leadOut ? fd(['loFeed', 'Lead-out feed (mm/min)']) : '');
+  const lt = libGet($('maskLib').value) || {};
+  const fd = n => '<label>' + n[1] + '<input type="number" step="10" min="0" data-ml="1" data-k="' + n[0] + '" value="' + (maskLead[n[0]] || lt[n[0]] || parseFloat($('maskFeed').value) || 100) + '"></label>';
+  $('maskLeadFeeds').innerHTML = fd(['liFeed', 'Lead-in feed (mm/min)']) + fd(['loFeed', 'Lead-out feed (mm/min)']) + fd(['tFeed', 'Transition feed (mm/min)']); // used with leads / Keep tool down
 }
 $('maskCard').addEventListener('input', e => {
   const el = e.target; if (!el.hasAttribute('data-ml')) return;
@@ -15877,7 +16306,8 @@ function renderTools() {
       '<label class="hov">Clearing overlap (%)<input type="number" step="5" min="0" max="90" id="t' + i + '_overlap" data-t="' + i + '" data-k="overlap" value="' + (t.overlap ?? (lt && lt.overlap) ?? 40) + '">' + OVERLAP_POP + '</label>' +
       f(i, 'plunge', 'Plunge (mm/min)', 5, t.plunge) + f(i, 'slowFeed', 'Fast plunge feed (mm/min)', 50, t.slowFeed) +
       dirSel('data-t="' + i + '" data-k="climb"', t.climb !== false) + adaptHtml('iso:' + i, t.lib) +
-      (t.leadIn ? f(i, 'liFeed', 'Lead-in feed (mm/min)', 10, t.liFeed || t.feed) : '') + (t.leadOut ? f(i, 'loFeed', 'Lead-out feed (mm/min)', 10, t.loFeed || t.feed) : '') + '</div>',
+      f(i, 'liFeed', 'Lead-in feed (mm/min)', 10, t.liFeed || (lt && lt.liFeed) || t.feed) + f(i, 'loFeed', 'Lead-out feed (mm/min)', 10, t.loFeed || (lt && lt.loFeed) || t.feed) +
+      f(i, 'tFeed', 'Transition feed (mm/min)', 10, t.tFeed || (lt && lt.tFeed) || t.feed) + '</div>',
       hrow('clear', 'Clearance height', 'top', hin(i, 'clearZ', 0.5, t.clearZ ?? ''), H_NOTE.clear) + hrow('retract', 'Retract height', 'top', hin(i, 'slowZ', 0.1, t.slowZ), H_NOTE.retract) +
       '<div class="hgt"><div class="hgh hov">' + TI.bottom + 'Depth of cut' + DOC_POP + '</div><div class="hgr"><span>From</span><select class="fromsel" data-t="' + i + '" data-k="dfrom"><option value="cu"' + (t.dfrom !== 'top' ? ' selected' : '') + '>Copper bottom (−' + fmt(cuThick()) + ')</option><option value="top"' + (t.dfrom === 'top' ? ' selected' : '') + '>PCB top (Z0)</option></select></div>' +
       '<label class="hgr"><span>Offset (mm)</span>' + hin(i, 'depth', 0.005, t.dfrom === 'top' ? -isoDepth(t) : +(cuThick() - isoDepth(t)).toFixed(4), 'raw') + '</label>' +
@@ -16771,7 +17201,7 @@ function opts(cardsOv) {
   const isoTools = cards.map((t, i) => {
     const dep = isoDepth(t), w = t.type === 'v' ? t.tip + 2 * dep * Math.tan(t.angle / 2 * Math.PI / 180) : t.tip;
     const desc = (t.type === 'v' ? 'V-bit ' + t.angle + ' deg, tip ' + t.tip + ' mm' : 'end mill ' + t.tip + ' mm') + ', width ' + w.toFixed(3) + ' mm';
-    return { type: t.type, tip: t.tip, angle: t.angle, depth: +dep.toFixed(4), width: w, rpm: t.rpm, feed: t.feed || 100, plunge: t.plunge || 30, slowZ: Math.max(0, +t.slowZ || 0), slowFeed: +t.slowFeed || 0, clearZ: +t.clearZ || 0, climb: t.climb !== false, keepDown: !!t.keepDown, overlap: Math.min(0.9, Math.max(0, (+(t.overlap ?? (libGet(t.lib) || {}).overlap ?? 40)) / 100)), slotFeed: t.type === 'flat' ? +(t.slotFeed ?? (libGet(t.lib) || {}).slotFeed) || 0 : 0, toolNo: t.toolNo, desc, idx: i, lead: leadOf(t), lib: t.lib, adapt: (() => { const a = adaptGet('iso:' + i, t.lib); return [a.on, a.inc]; })() };
+    return { type: t.type, tip: t.tip, angle: t.angle, depth: +dep.toFixed(4), width: w, rpm: t.rpm, feed: t.feed || 100, plunge: t.plunge || 30, slowZ: Math.max(0, +t.slowZ || 0), slowFeed: +t.slowFeed || 0, clearZ: +t.clearZ || 0, climb: t.climb !== false, keepDown: !!t.keepDown, overlap: Math.min(0.9, Math.max(0, (+(t.overlap ?? (libGet(t.lib) || {}).overlap ?? 40)) / 100)), slotFeed: t.type === 'flat' ? +(t.slotFeed ?? (libGet(t.lib) || {}).slotFeed) || 0 : 0, toolNo: t.toolNo, desc, idx: i, lead: leadOf(Object.assign({}, t, { liFeed: t.liFeed || (libGet(t.lib) || {}).liFeed, loFeed: t.loFeed || (libGet(t.lib) || {}).loFeed })), tFeed: +(t.tFeed || (libGet(t.lib) || {}).tFeed) || 0, lib: t.lib, adapt: (() => { const a = adaptGet('iso:' + i, t.lib); return [a.on, a.inc]; })() };
   });
   isoTools.forEach(t => limApply(cardsOv ? null : 'Isolation ' + t.desc.replace(/, width.*$/, '').replace(' deg', '°'), t));
   { const mx = parseFloat($('msFeedXY').value) || 0; if (mx > 0) isoTools.forEach(t => { if (t.lead) { t.lead.inFeed = Math.min(t.lead.inFeed, mx); t.lead.outFeed = Math.min(t.lead.outFeed, mx); } }); }
@@ -16792,13 +17222,13 @@ function opts(cardsOv) {
     isoDepth: dep, isoFeed: fine.feed, isoPlunge: fine.plunge, isoRpm: fine.rpm, isoToolNo: fine.toolNo, isoToolDesc: fine.desc,
     maskOn: $('maskOn').checked, maskOverlap: n('maskOverlap') / 100,
     maskTool: (() => { const ty = $('maskType').value, tp = n('maskTip') || 0.3, an = n('maskAngle') || 30, dp = n('maskDepth') || 0.03, w = ty === 'v' ? tp + 2 * dp * Math.tan(an / 2 * Math.PI / 180) : tp;
-      return { type: ty, tip: tp, angle: an, depth: dp, width: w, rpm: n('maskRpm'), feed: n('maskFeed') || 100, plunge: n('maskPlunge') || 30, slowZ: Math.max(0, n('maskSlowZ')), slowFeed: n('maskSlowFeed') || 0, clearZ: n('maskClearZ'), climb: $('maskClimb').value === '1', keepDown: !!maskLead.keepDown, lead: leadOf(Object.assign({ feed: n('maskFeed') || 100 }, maskLead)), toolNo: Math.round(n('maskToolNo')), desc: (ty === 'v' ? 'V-bit ' + an + ' deg, tip ' + tp + ' mm' : 'end mill ' + tp + ' mm') + ', width ' + w.toFixed(3) + ' mm' }; })(),
+      return { type: ty, tip: tp, angle: an, depth: dp, width: w, rpm: n('maskRpm'), feed: n('maskFeed') || 100, plunge: n('maskPlunge') || 30, slowZ: Math.max(0, n('maskSlowZ')), slowFeed: n('maskSlowFeed') || 0, clearZ: n('maskClearZ'), climb: $('maskClimb').value === '1', keepDown: !!maskLead.keepDown, lead: leadOf(Object.assign({ feed: n('maskFeed') || 100, liFeed: (libGet($('maskLib').value) || {}).liFeed, loFeed: (libGet($('maskLib').value) || {}).loFeed }, maskLead)), tFeed: +(maskLead.tFeed || (libGet($('maskLib').value) || {}).tFeed) || 0, toolNo: Math.round(n('maskToolNo')), desc: (ty === 'v' ? 'V-bit ' + an + ' deg, tip ' + tp + ' mm' : 'end mill ' + tp + ' mm') + ', width ' + w.toFixed(3) + ' mm' }; })(),
     // end mills for slots: the Tools list; the cutout end mill keeps this job's Setup values
     slotMills: lib.filter(t => t.type === 'flat' && t.dia > 0).map(t => slotWith(t, t.id === $('cutLib').value
-      ? { id: t.id, dia: t.dia, toolNo: Math.round(n('cutToolNo')) || t.toolNo, rpm: n('cutRpm') || t.rpm, feed: n('cutFeed') || t.feed, plunge: n('cutPlunge') || t.plunge, step: n('cutStep') || t.step, slowZ: Math.max(0, n('cutSlowZ')), slowFeed: n('cutSlowFeed') || 0, hmode: $('cutHelixMode').value, angle: n('cutHelixAngle') || 3, clearZ: $('cutClearZ').value === '' ? '' : n('cutClearZ'), extra: n('cutExtra'), bfrom: 'bottom', climb: $('cutClimb').value, slotFeed: $('cutSlotFeed').value === '' ? '' : n('cutSlotFeed'), overlap: $('cutOverlap').value === '' ? 50 : n('cutOverlap') }
-      : { id: t.id, dia: t.dia, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, step: t.step, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0, hmode: 'pitch', angle: 3, clearZ: '', extra: n('cutExtra'), bfrom: 'bottom', climb: '1', slotFeed: t.slotFeed ?? '', overlap: t.overlap ?? 40 })),
+      ? { id: t.id, dia: t.dia, toolNo: Math.round(n('cutToolNo')) || t.toolNo, rpm: n('cutRpm') || t.rpm, feed: n('cutFeed') || t.feed, plunge: n('cutPlunge') || t.plunge, step: n('cutStep') || t.step, slowZ: Math.max(0, n('cutSlowZ')), slowFeed: n('cutSlowFeed') || 0, hmode: $('cutHelixMode').value, angle: n('cutHelixAngle') || 3, rampFeed: $('cutRampFeed').value === '' ? '' : n('cutRampFeed'), rampRpm: $('cutRampRpm').value === '' ? '' : n('cutRampRpm'), clearZ: $('cutClearZ').value === '' ? '' : n('cutClearZ'), extra: n('cutExtra'), bfrom: 'bottom', climb: $('cutClimb').value, slotFeed: $('cutSlotFeed').value === '' ? '' : n('cutSlotFeed'), overlap: $('cutOverlap').value === '' ? 50 : n('cutOverlap') }
+      : { id: t.id, dia: t.dia, toolNo: t.toolNo, rpm: t.rpm, feed: t.feed, plunge: t.plunge, step: t.step, slowZ: t.slowZ || 0, slowFeed: t.slowFeed || 0, hmode: +t.rampAngle > 0 ? 'angle' : 'pitch', angle: +t.rampAngle > 0 ? +t.rampAngle : 3, rampFeed: t.rampFeed ?? '', rampRpm: t.rampRpm ?? '', clearZ: '', extra: n('cutExtra'), bfrom: 'bottom', climb: '1', slotFeed: t.slotFeed ?? '', overlap: t.overlap ?? 40 })),
     drillMap, pinHole: twoSidedOn() && editSide !== 2 ? { d: pinD() } : null, stock: { on: $('stockOn').checked, w: n('stockW') || 50, h: n('stockH') || 40, offX: n('stockX'), offY: n('stockY') },
-    isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked && !$('cutRamp').checked, cutRamp: $('cutRamp').checked, cutClear: $('cutClear').checked, cutMulti: $('cutMulti').checked, cutBoreD: (() => { const v = n('cutBoreD'), d = n('cutTool') || 1; return v > 0 ? Math.min(2 * d, Math.max(d * 1.05, v)) : 0; })(), cutRampFeed: n('cutRampFeed'), cutEven: $('cutEven').checked, cutKeepDown: $('cutKeepDown').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
+    isoTools, clearMode: $('clearMode').value, clearFinish: $('clearFinish').value, cutHelix: $('cutHelix').checked && !$('cutRamp').checked, cutRamp: $('cutRamp').checked, cutClear: $('cutClear').checked, cutMulti: $('cutMulti').checked, cutBoreD: (() => { const v = n('cutBoreD'), d = n('cutTool') || 1; return v > 0 ? Math.min(2 * d, Math.max(d * 1.05, v)) : 0; })(), cutRampFeed: n('cutRampFeed'), cutRampRpm: n('cutRampRpm'), maxRpm: (() => { try { return msLim().rpmMax || 0; } catch (e) { return 0; } })(), levelEachJob: !!($('levelEach') && $('levelEach').checked) && $('g49Touch').checked, g49Touch: $('g49Touch').checked, // every cutter touches off its own Z0: G49, not G43 H (core header) cutEven: $('cutEven').checked, cutKeepDown: $('cutKeepDown').checked, bandWidth: n('bandWidth') || 1.5, clearOverlap: Math.min(0.9, Math.max(0, n('clearOverlap') / 100)),
     drillDepth: n('drillDepth'), drillPlunge: n('drillPlunge') || 30, drillRpm: n('drillRpm'), drillToolNo: Math.round(n('drillToolNo')),
     cutToolNo: Math.round(n('cutToolNo')), cutRpm: n('cutRpm'), cutClearZ: n('cutClearZ'), cutSlotFeed: n('cutSlotFeed'), cutOverlap: $('cutOverlap').value === '' ? 0.5 : Math.min(0.9, Math.max(0, n('cutOverlap') / 100)), cutHelixMode: $('cutHelixMode').value, cutHelixAngle: n('cutHelixAngle') || 3, boardThick: n('boardThick'), cutExtra: n('cutExtra'), cutStep: n('cutStep') || 0.3,
     cutFeed: n('cutFeed') || 100, cutPlunge: n('cutPlunge') || 20, tabs: !$('tabsOn').checked ? 0 : tabsLockPts() ? tabsLockPts().length : tabHand() ? tabHand().length : Math.max(1, Math.round(n('tabs')) || 4), tabPts: $('tabsOn').checked && tabsLockPts() ? tabsLockPts() : $('tabsOn').checked && tabHand() ? tabHand() : undefined, tabHeight: Math.max(0, Math.min(n('tabHeight'), n('boardThick') || 1.6)), tabWidth: tabsLockPts() && sides.tabs1.width ? sides.tabs1.width : n('tabWidth'),
@@ -16845,13 +17275,13 @@ function updateMachineUI() {
   $('machNote').textContent = M.note + ' Speed and feed limits, travel and tool-change time are in Settings.';
   $('lRapid').style.display = M.dialect === 'marlin' ? '' : 'none';
   $('lTool').style.display = M.dialect === 'linuxcnc' ? '' : 'none';
+  $('lG49').style.display = M.dialect === 'linuxcnc' ? '' : 'none';
   $('lAB').style.display = M.pocket ? '' : 'none';
   // the Machine tab talks to a Pocket NC only
   $('tabMc').hidden = !M.pocket;
   placeMaskSection();
   if (!M.pocket && !$('mcView').hidden) setTab('setup');
   document.querySelectorAll('.lab2').forEach(e => e.style.display = M.pocket && $('zeroAB').checked ? '' : 'none');
-  $('alPnc').style.display = M.pocket ? '' : 'none';
   document.querySelectorAll('.pncOnly').forEach(e => e.style.display = M.pocket ? '' : 'none');
   const inl = $('alMode').querySelector('option[value=inline]');
   inl.disabled = M.dialect !== 'linuxcnc';
@@ -17365,7 +17795,7 @@ function updateAlStatus(o, prev) {
   // no grid yet: before Cook Toolpaths it is only in the preview; after it, say why there is none
   else if (!grid) t = !job ? '' : !o.doIso ? 'Nothing to level: “Make the isolation routing” is off on this side, and only the isolation follows the height map.' : prev ? '' : 'Nothing to level: this side has no isolation paths (no copper to isolate on this face).';
   else {
-    t = gridCount(grid) + ' probe points, every ' + grid.dx.toFixed(1) + ' × ' + grid.dy.toFixed(1) + ' mm.' + (grid.skipped && grid.skipped.length ? ' ' + grid.skipped.length + (grid.skipped.length === 1 ? ' point is' : ' points are') + ' over holes (red ×): not probed, their height comes from the points around them.' : '');
+    t = (grid.skipped && grid.skipped.length ? grid.skipped.length + (grid.skipped.length === 1 ? ' point is' : ' points are') + ' over holes (red ×): not probed, their height comes from the points around them.' : '');
     if (o.alInline) t += ' The probe file measures them and LinuxCNC keeps the heights in #1000–#' + (999 + grid.nx * grid.ny) + ' for the isolation and mask removal files (run them without restarting LinuxCNC).';
   }
   $('alCalc').textContent = t;
@@ -18009,6 +18439,9 @@ async function run(refit, preview, isoOnly) {
     keepStock = null;
     if (refit || !view.fitted) fit();
   }
+  // Collision detection with the material: in a worker of its own, while the helpers turn lines into arcs (the moves are
+  // the same; Simulate works the hits out again from the final files, for its own move numbers)
+  const matP = !preview ? matSideCheck(outs, job, o).catch(e => console.warn('collision check', e)) : null;
   if (!preview && !isoOnly && job && $('msArcs').value !== 'off') { // G2/G3 where round: every file at the same time, on the helpers (the biggest first)
     const todo = outs.filter(x => x.text && !/^Probe/.test(x.title)).sort((a, b) => b.text.length - a.text.length);
     if (todo.length) await tick(98, 'Writing G-code: arcs…');
@@ -18034,7 +18467,11 @@ async function run(refit, preview, isoOnly) {
     return true;
   };
   const warns = errs.concat(job ? job.warnings.filter(madeHere) : [], notes);
-  if (!preview) for (const x of outs) { const w = reachCheck(x); if (w) warns.push(...w); }
+  if (!preview) {
+    await matP; for (const x of outs) { const w = reachCheck(x); if (w) warns.push(...w); }
+    // the same on the final files (with their arcs) for Simulate, in the background: there it is ready before you open it
+    if (outs.some(x => x && x._matW)) { const jj = job, later = () => document.body.classList.contains('calculating') ? setTimeout(later, 300) : matSideCheck(outs, jj, o, '_mat').catch(() => {}); setTimeout(later, 300); } // once the cook is over
+  }
   if (maskOptOn() && !maskOptUse()) { if (maskOptRun) warns.unshift('Finding the fastest mask removal tools… These files still use the tools in Setup until it is done.'); else if (maskOptRes && maskOptRes.error) warns.unshift('Optimized mask removal tools: ' + maskOptRes.error); }
   if (optOn() && !optUse()) { if (optRun) warns.unshift('Finding the fastest isolation tools (Settings)… These files still use the tools in Setup until it is done.'); else if (optRes && optRes.error) warns.unshift('Optimized isolation tools: ' + optRes.error); }
   if (!preview && !isoOnly && optOn() && (!optRes || optRes.key !== optKey()) && !(optRun && optRun.key === optKey())) setTimeout(() => optStart('full'), 0);
@@ -19825,7 +20262,7 @@ function stampOuts(outs, job, o) {
     const name = t ? gAscii(t.name || '') : '', hn = gAscii((holderGet(t && t.holder) || {}).name || '');
     const ty = sp.type === 'v' ? 'v' : sp.type === 'drill' ? 'drill' : 'flat';
     const data = { v: 1, app: 'PCB CAM', n: x.n, of: outs.length, side: two ? editSide : 0, title: x.title, op: x.tool, time: +(+x.time || 0).toFixed(3),
-      tool: { no, type: ty, d: +(ty === 'v' ? (sp.tip || sp.d || 0.1) : (sp.d || 1)), angle: ty === 'v' ? +(sp.angle || 30) : undefined, point: ty === 'drill' ? g.point : undefined, flute: ty !== 'v' ? +(g.flute || g.cut || 0).toFixed(3) || undefined : undefined, teeth: ty !== 'drill' && t && +t.teeth > 0 ? Math.round(+t.teeth) : undefined, cut: g.cut ? +g.cut.toFixed(3) : undefined, shaftD: g.shaftD, shaftL: g.shaftL, holder: Object.assign({ name: hn || undefined }, g.holder), name: name || undefined },
+      tool: { no, type: ty, d: +(ty === 'v' ? (sp.tip || sp.d || 0.1) : (sp.d || 1)), angle: ty === 'v' ? +(sp.angle || 30) : undefined, point: ty === 'drill' ? g.point : undefined, flute: ty !== 'v' ? +(g.flute || g.cut || 0).toFixed(3) || undefined : undefined, teeth: ty !== 'drill' && t && +t.teeth > 0 ? Math.round(+t.teeth) : undefined, cut: g.cut ? +g.cut.toFixed(3) : undefined, shaftD: g.shaftD, shaftL: g.shaftL, lbh: +(+g.lbh).toFixed(3), shoulder: g.shoulder || undefined, shaft: g.shaft && g.shaft.length ? g.shaft : undefined, holder: Object.assign({ name: hn || undefined }, g.holder), name: name || undefined },
       units: 'mm', zZero: 'top', safeZ: o.safeZ, thick: o.boardThick, dialect: o.dialect, rapid: o.dialect === 'marlin' ? o.rapidFeed : undefined, stock: st, board: bx, origin: { xy: o.origin, words: originWords(o), z: 'top of copper' }, flipY: !!o.flipY };
     const tw = gToolWords(sp, g, no, name);
     const head = [cmt('PCB CAM file ' + x.n + ' of ' + outs.length + (two ? ', Side ' + editSide : '') + ': ' + gAscii(x.title)), cmt('Tool ' + tw), cmt('X0 Y0 at ' + gAscii(originWords(o)) + ', Z0 on top of the copper'), cmt('Board thickness ' + fmt(o.boardThick) + ' mm' + (bx ? ', board ' + fmt(bx.w) + ' x ' + fmt(bx.h) + ' mm' : '') + (st ? ' on ' + fmt(st.w) + ' x ' + fmt(st.h) + ' mm stock' : ''))];
@@ -19839,7 +20276,10 @@ function stampOuts(outs, job, o) {
         ty === 'drill' ? [cmt('  Point angle (deg): ' + fmt(data.tool.point || 118))] : [],
         ty !== 'v' ? [cmt('  Flute length (mm): ' + fmt(data.tool.flute || 0))] : [cmt('  Cutting length (mm): ' + fmt(data.tool.cut || 0))],
         ty !== 'drill' ? [cmt('  Flutes (number): ' + (data.tool.teeth ? data.tool.teeth : 'not set'))] : [],
-        [cmt('  Shaft diameter (mm): ' + fmt(g.shaftD)), cmt('  Shaft length (mm): ' + fmt(g.shaftL)),
+        [cmt('  Shaft diameter (mm): ' + fmt(g.shaftD)), cmt('  Shaft length (mm): ' + fmt(g.shaftL)), cmt('  Length below holder (mm): ' + fmt(+(+g.lbh).toFixed(3)))],
+        g.shoulder ? [cmt('  Shoulder length (mm): ' + fmt(g.shoulder))] : [],
+        (g.shaft || []).map((q, k) => cmt('  Shaft segment ' + (k + 1) + ' (mm): height ' + fmt(+q.h || 0) + ', lower dia ' + fmt(+q.dl || 0) + ', upper dia ' + fmt(+q.du || 0))),
+        [
          cmt('  Holder: ' + (hn ? hn + ' - ' : '') + 'nut dia ' + fmt(H.nutD) + ' x ' + fmt(H.nutL) + ' mm, body dia ' + fmt(H.bodyD) + ' x ' + fmt(H.bodyL) + ' mm')],
         gChunks('PCBCAM-DATA', gJson(data), cmt), board ? gChunks('PCBCAM-OUTLINE', board, cmt) : [], cuText ? gChunks('PCBCAM-COPPER', cuText, cmt) : []);
     const L = x.text.split('\n'); let k = 0; while (k < L.length && /^\s*[(;]/.test(L[k])) k++;
@@ -19908,7 +20348,7 @@ function gImportFile(name, text) {
   });
 }
 // a tool from your Tools as a spec with its real shape
-const gSpecOfLib = (t) => ({ type: t.type === 'v' ? 'v' : t.type === 'drill' ? 'drill' : 'flat', d: +t.dia, teeth: t.type !== 'drill' && +t.teeth > 0 ? Math.round(+t.teeth) : undefined, angle: t.type === 'v' ? +t.angle || 30 : undefined, point: t.type === 'drill' && +t.angle > 0 ? +t.angle : undefined, flute: +t.flute > 0 ? +t.flute : undefined, shaftD: +t.shaftD > 0 ? +t.shaftD : SHAFT_D, shaftL: +t.shaftL >= 0 && t.shaftL !== '' && t.shaftL !== undefined ? +t.shaftL : SHAFT_L, holder: (() => { const h = holderGet(t.holder); return { name: h.name || '', nutD: +h.nutD || 19, nutL: +h.nutL || 11.5, bodyD: +h.bodyD || 22, bodyL: +h.bodyL || 30 }; })(), name: libShortName(t) });
+const gSpecOfLib = (t) => ({ type: t.type === 'v' ? 'v' : t.type === 'drill' ? 'drill' : 'flat', d: +t.dia, teeth: t.type !== 'drill' && +t.teeth > 0 ? Math.round(+t.teeth) : undefined, angle: t.type === 'v' ? +t.angle || 30 : undefined, point: t.type === 'drill' && +t.angle > 0 ? +t.angle : undefined, flute: +t.flute > 0 ? +t.flute : undefined, shaftD: +t.shaftD > 0 ? +t.shaftD : SHAFT_D, shaftL: +t.shaftL >= 0 && t.shaftL !== '' && t.shaftL !== undefined ? +t.shaftL : SHAFT_L, holder: (() => { const h = holderGet(t.holder); return { name: h.name || '', nutD: +h.nutD || 19, nutL: +h.nutL || 11.5, bodyD: +h.bodyD || 22, bodyL: +h.bodyL || 30 }; })(), name: libShortName(t) , lbh: +t.lbh > 0 ? +t.lbh : undefined, shoulder: +t.shoulder > 0 ? +t.shoulder : undefined, shaft: Array.isArray(t.shaft) && t.shaft.length ? t.shaft : undefined });
 let simImp = null, simImpDraft = null, simWant = null, simShown = null;
 const SIM_BLANK = { outputs: [], job: null, o: {} };
 // what Simulate shows: imported files; else the cooked ones (none while they are out of date)
@@ -20029,6 +20469,7 @@ function impFromFile(x) { // what the file itself says (made here: everything; a
     const T = x.data.tool; fv.type = T.type === 'v' ? 'v' : T.type === 'drill' ? 'drill' : 'flat';
     for (const k of ['d', 'angle', 'point', 'flute', 'teeth', 'shaftD', 'shaftL']) if (+T[k] > 0 || (k === 'shaftL' && +T[k] === 0)) fv[k] = +T[k];
     if (fv.type !== 'v' && fv.flute === undefined && +T.cut > 0) fv.flute = +T.cut;
+    if (+T.lbh > 0) fv.lbh = +T.lbh; if (+T.shoulder > 0) fv.shoulder = +T.shoulder; if (Array.isArray(T.shaft) && T.shaft.length) fv.shaft = T.shaft; // Length below holder, shoulder, shaft segments
     if (T.holder && +T.holder.nutD > 0) fv.holder = impHolderOf(T.holder);
   } else if (x.hint) {
     const h = x.hint; fv.type = h.type || (h.angle ? 'v' : 'flat');
@@ -20110,7 +20551,7 @@ function simImpGo0() {
   const outs = D.ops.map((x, i) => {
     const s = x.spec, ty = s.type === 'v' ? 'v' : s.type === 'drill' ? 'drill' : 'flat', d = +s.d || (ty === 'v' ? 0.1 : 1);
     const spec = ty === 'v' ? { type: 'v', tip: d, angle: +s.angle || 30 } : { type: ty, d };
-    spec.geo = { flute: +s.flute > 0 ? +s.flute : null, point: +s.point > 0 ? +s.point : 118, shaftD: +s.shaftD > 0 ? +s.shaftD : SHAFT_D, shaftL: s.shaftL !== undefined && +s.shaftL >= 0 ? +s.shaftL : SHAFT_L, holder: s.holder || null };
+    spec.geo = { flute: +s.flute > 0 ? +s.flute : null, point: +s.point > 0 ? +s.point : 118, shaftD: +s.shaftD > 0 ? +s.shaftD : SHAFT_D, shaftL: s.shaftL !== undefined && +s.shaftL >= 0 ? +s.shaftL : SHAFT_L, lbh: +s.lbh > 0 ? +s.lbh : undefined, shoulder: +s.shoulder > 0 ? +s.shoulder : undefined, shaft: Array.isArray(s.shaft) ? s.shaft : undefined, holder: s.holder || null };
     const desc = ty === 'v' ? 'V-bit ' + fmt(spec.angle) + '°, tip ' + fmt(d) + ' mm' : ty === 'drill' ? 'drill Ø' + fmt(d) + ' mm' : 'end mill Ø' + fmt(d) + ' mm';
     const no = x.data ? x.data.tool && x.data.tool.no : x.toolNo;
     let P = null; try { P = PCBSIM.parse(x.text, { safeZ: x.data ? x.data.safeZ : 5, zOff: under && !x.data ? -thick : 0 }); } catch (e) {}
@@ -20579,7 +21020,7 @@ const fileTool = (text) => { const m = text.match(/^\s*T(\d+)\s*M0?6\b/m); retur
 const isProbeFile = (o) => /_probe\.[a-z]+$/i.test(o.file) || /^Probe the height map/.test(o.title);
 async function mcRunOp(o, force) {
   const ft = fileTool(o.text);
-  if (!force && ft && mc.z0 && mc.z0.tool !== ft) {
+  if (!force && ft && mc.z0 && mc.z0.tool !== ft && !/^G49\b/m.test(o.text)) { // G49: the file touches this cutter off itself
     mc.run = { file: o.file, n: o.n, title: o.title, total: 1, prog: 0, done: true, err: true, warnTool: true,
       text: 'This file loads T' + ft + ' with its length offset (M6, G43 H' + ft + '), but Z0 was touched off with ' + (mc.z0.tool > 0 ? 'T' + mc.z0.tool : 'no tool loaded') + '. Z0 would be wrong and the probe or the cut can hit the Z limit. Load T' + ft + ' with “Change tool”, Touch off Z, then run. Press ▶ twice to run anyway.' };
     mcLog(o.n + '. ' + o.title + ': Z0 was set with another tool', true); mc.queue = null; $('mcNext').innerHTML = ''; mcRenderOps(); return;
@@ -20717,6 +21158,20 @@ function toolIcon(ty, h) {
 const LIB_HELP = {
   teeth: 'How many cutting edges the tool has (2 for most end mills, 1 for most V-bits). Suggest uses it for the feed, and every G-code file says it, so Import in Simulate can tell your tool from another.',
   name: 'Your own name for this tool: the brand, coating, or where it is kept. It shows in the tool lists.',
+  vendor: 'Who makes or sells this tool. For your records.',
+  link: 'The product page of this tool. For your records: open it from here.',
+  overall: 'The whole length of the tool, tip to the end of the shank. For your records: the part inside the holder is not drawn.',
+  lbh: 'How far the tool sticks out of the holder, from the tip to the collet nut. The simulation puts the holder there, and Collision detection says when it would reach the board. Empty: worked out from the flutes plus the old shaft length.',
+  shoulder: 'From the tip to where the body above the flutes ends (at the cutting diameter, no flutes). Above it come the shaft segments, then the shank. Empty: the same as the flute length.',
+  vc: 'How fast the cutting edge moves (m/min) = π × diameter × RPM / 1000. Change it and the spindle speed follows.',
+  fz: 'How much each flute cuts per turn = feed ÷ (RPM × flutes). Change it and the cutting feed follows; a new spindle speed keeps it.',
+  fpr: 'How far the tool goes down per turn = plunge feed ÷ RPM. Change it and the plunge feed follows; a new spindle speed keeps it.',
+  rampRpm: 'The spindle speed while the tool ramps or spirals down (cutout, slots, milled holes). Empty: the spindle speed.',
+  liFeed: 'The feed on the lead-in (the line and arc onto the cut). The starting value for Setup. Empty: the cutting feed.',
+  loFeed: 'The feed on the lead-out. The starting value for Setup. Empty: the cutting feed.',
+  tFeed: 'The feed between two cuts when the tool stays down (Keep tool down). Empty: the cutting feed.',
+  rampFeed: 'The feed while ramping or spiralling down (cutout bores and ramps, slots, milled holes). Empty: worked out so the tool sinks no faster than its plunge feed.',
+  rampAngle: 'How steep a ramp or helix goes down, in degrees. The starting value for the slots, holes and cutout of this tool. Empty: a helix by pitch (Depth per pass).',
   dia: { v: 'The width of the V-bit\u2019s tip. The cut gets wider the deeper it goes (Angle).', flat: 'The cutting diameter of the end mill: the width of the groove it cuts.', drill: 'The size of the hole the drill makes.' },
   angle: { v: 'The included angle of the V-bit\u2019s point (30° is common for PCBs). With the depth it sets how wide the cut is.', drill: 'The point angle of the drill (118° is the usual one; 135° on some carbide drills). It sets how long the point is: used for the depth when Setup → Drilling adds the point length, and in the simulation.' },
   flute: { flat: 'How long the cutting part is. Cutting through the board needs flutes longer than the board thickness plus the extra depth.', drill: 'How long the cutting part is. It must be longer than the board is thick.' },
@@ -20732,36 +21187,103 @@ const LIB_HELP = {
 };
 const libHelp = (k, ty) => { if (k === 'slotFeed') return FULLFEED_POP; if (k === 'overlap') return OVERLAP_POP; if (k === 'slowZ') return heightPop('retract');
   const v = LIB_HELP[k]; const s = typeof v === 'string' ? v : v && (v[ty] || v.flat); return s ? '<span class="hovpop" role="tooltip"><span class="hovtxt" style="margin-top:0">' + s + '</span></span>' : ''; };
+// the tool's shape in Tools: the same rings the simulation draws, as a side view (tip at the bottom)
+function libShape(t) {
+  const ty = t.type === 'v' ? 'v' : t.type === 'drill' ? 'drill' : 'flat', d = +t.dia > 0 ? +t.dia : (ty === 'v' ? 0.1 : 1);
+  return toolShape(ty, d, t.angle || 30, { point: t.type === 'drill' && +t.angle > 0 ? +t.angle : 118, flute: t.flute, shaftD: t.shaftD, shaftL: t.shaftL, lbh: t.lbh, shoulder: t.shoulder, shaft: t.shaft, holder: holderGet(t.holder) });
+}
+let libZoom = false; try { libZoom = localStorage.getItem('pcbcam.libZoom') === '1'; } catch (e) {}
+function libSvg(t) {
+  const S = libShape(t), W = 260, H = 230;
+  let P = S.prof, top = P[P.length - 1][0], maxR = Math.max(...P.map(q => q[1])), k = Math.min((H - 24) / top, (W / 2 - 40) / maxR);
+  if (libZoom) { // Zoom to the tool: what is below the holder fills the drawing; the holder and anything wider are cut off at the edges
+    const rs = []; for (let i = 0; i < S.part.length; i++) if (S.part[i] !== 'holder' && P[i][0] < S.holderAt - 1e-9) rs.push(P[i][1], P[i + 1][1]); // the tool's own parts, not the holder
+    top = S.holderAt * 1.08; const tR = Math.max(1e-3, ...rs);
+    k = Math.min((H - 24) / top, (W / 2 - 40) / tR); const cap = (W / 2 - 4) / k;
+    const Q = []; for (let i = 0; i < P.length; i++) { const q = P[i]; if (q[0] <= top) Q.push([q[0], Math.min(q[1], cap)]); else { const a = P[i - 1]; if (a && a[0] < top) Q.push([top, Math.min(a[1] + (q[1] - a[1]) * (top - a[0]) / Math.max(q[0] - a[0], 1e-9), cap)]); break; } }
+    P = Q; maxR = Math.max(...P.map(q => q[1]));
+  }
+  const cx = W / 2, y0 = H - 12, X = (r) => r * k, Y = (h) => y0 - h * k;
+  const col = { cutter: TOOL_TINT[t.type === 'v' ? 'v' : t.type === 'drill' ? 'drill' : 'flat'], shaft: '#c3ccd1', holder: '#7d8790' };
+  let g = '';
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i + 1]; if (Math.abs(b[0] - a[0]) < 1e-9 && Math.abs(b[1] - a[1]) < 1e-9) continue;
+    g += '<polygon points="' + [[cx - X(a[1]), Y(a[0])], [cx + X(a[1]), Y(a[0])], [cx + X(b[1]), Y(b[0])], [cx - X(b[1]), Y(b[0])]].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + col[S.part[i]] + '" stroke="#4a545c" stroke-width=".8"' + (S.part[i] === 'holder' ? ' opacity=".55"' : '') + '/>';
+  }
+  const yh = Y(S.holderAt), xr = cx + X(maxR) + 6;
+  g += '<line x1="' + (cx - X(maxR)) + '" y1="' + yh.toFixed(1) + '" x2="' + xr + '" y2="' + yh.toFixed(1) + '" stroke="#e5484d" stroke-dasharray="4 3"/><text x="' + (xr + 2) + '" y="' + (yh + 4).toFixed(1) + '" font-size="11" fill="currentColor">holder ' + fmt(+S.holderAt.toFixed(2)) + ' mm</text>';
+  if (isFinite(S.cutTop)) { const yc = Y(S.cutTop); g += '<line x1="' + (cx - X(maxR)) + '" y1="' + yc.toFixed(1) + '" x2="' + xr + '" y2="' + yc.toFixed(1) + '" stroke="#f5a524" stroke-dasharray="2 3"/><text x="' + (xr + 2) + '" y="' + (yc + 4).toFixed(1) + '" font-size="11" fill="currentColor">cuts to ' + fmt(+S.cutTop.toFixed(2)) + ' mm</text>'; }
+  return '<svg class="lsvg" viewBox="0 0 ' + (W + 90) + ' ' + H + '" width="100%" style="max-height:240px" aria-label="The tool from the side, as the simulation draws it">' + g + '</svg>' +
+    '<label class="lzoom"><input type="checkbox" data-libzoom' + (libZoom ? ' checked' : '') + '> Zoom to the tool</label>';
+}
+// Fusion-like linked values: surface speed ↔ RPM, feed per tooth ↔ cutting feed, feed per revolution ↔ plunge
+const libVc = (t) => +t.rpm > 0 && +t.dia > 0 ? +(Math.PI * +t.dia * +t.rpm / 1000).toFixed(2) : '';
+const libTeeth = (t) => Math.max(1, Math.round(+t.teeth || (t.type === 'v' ? 1 : 2)));
+const libFz = (t) => +t.rpm > 0 && +t.feed > 0 ? +(+t.feed / (+t.rpm * libTeeth(t))).toFixed(5) : '';
+const libFpr = (t) => +t.rpm > 0 && +t.plunge > 0 ? +(+t.plunge / +t.rpm).toFixed(5) : '';
+let libSegSel = {}; // the row picked in the shaft table, per tool
+function libSegTable(t) {
+  const id = esc(t.id), segs = Array.isArray(t.shaft) ? t.shaft : [], sel = libSegSel[t.id];
+  const inp = (i, k, v) => '<input type="number" step="0.1" min="0" data-shid="' + id + '" data-seg="' + i + '" data-sk="' + k + '" value="' + (v ?? '') + '">';
+  return '<div class="segbar"><button type="button" class="segb" data-segadd="' + id + '" title="Add a segment" aria-label="Add a segment">+</button><button type="button" class="segb" data-segdel="' + id + '" title="Delete the selected segment" aria-label="Delete the selected segment"' + (segs.length ? '' : ' disabled') + '>🗑</button></div>' +
+    '<table class="segt"><thead><tr><th>Index</th><th>Height (mm)</th><th>Upper diameter (mm)</th><th>Lower diameter (mm)</th></tr></thead><tbody>' +
+    (segs.length ? segs.map((q, i) => '<tr data-segrow="' + i + '" data-shid="' + id + '"' + (sel === i ? ' class="on"' : '') + '><td>' + (i + 1) + '</td><td>' + inp(i, 'h', q.h) + '</td><td>' + inp(i, 'du', q.du) + '</td><td>' + inp(i, 'dl', q.dl) + '</td></tr>').join('')
+      : '<tr><td colspan="4" class="note">No segments: the shank (Shaft diameter) goes from the shoulder up to the holder.</td></tr>') + '</tbody></table>' +
+    '<p class="note">From the shoulder up: index 1 is just above the cutter. Lower diameter is the bottom of the segment, upper the top. Above the last segment the shank (Cutter → Shaft diameter) goes up to the holder.</p>';
+}
 function libFields(t) {
-  const f = (k, label, step, val, ph) => '<label class="hov">' + label + '<input type="number" step="' + step + '" data-id="' + esc(t.id) + '" data-k="' + k + '" value="' + (val ?? '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>' + libHelp(k, t.type) + '</label>';
-  let a = '<label class="full hov">Name (optional)<input type="text" data-id="' + esc(t.id) + '" data-k="name" value="' + esc(t.name || '') + '" placeholder="Brand, coating, where it is kept… (the title is the part before the first comma)">' + libHelp('name') + '</label>';
-  a += f('dia', t.type === 'v' ? 'Tip width (mm)' : 'Diameter (mm)', 0.01, t.dia);
-  a += t.type === 'v' ? f('angle', 'Angle (°)', 5, t.angle) : f('flute', 'Flute length (mm)', 0.5, t.flute);
-  if (t.type !== 'drill') a += f('teeth', 'Flutes (number)', 1, t.teeth, t.type === 'v' ? '1' : '2');
-  if (t.type === 'drill') a += f('angle', 'Point angle (°)', 1, t.angle, '118');
-  a += f('toolNo', 'Tool number (T)', 1, t.toolNo) + f('rpm', 'Spindle (RPM)', 1000, t.rpm);
-  a += f('shaftD', 'Shaft diameter (mm)', 0.001, t.shaftD, String(SHAFT_D)) + f('shaftL', 'Shaft length (mm)', 0.5, t.shaftL, String(SHAFT_L));
-  a += '<label class="full hov">Holder<select data-id="' + esc(t.id) + '" data-k="holder">' + holders.map((h, i) => '<option value="' + esc(h.id) + '"' + ((t.holder || holders[0].id) === h.id ? ' selected' : '') + '>' + esc(h.name || 'Holder ' + (i + 1)) + '</option>').join('') + '</select>' + libHelp('holder') + '</label>';
-  let b = '';
-  if (t.type !== 'drill') b += f('feed', 'Feed (mm/min)', 10, t.feed);
-  if (t.type === 'flat') b += f('slotFeed', 'Full-width feed (mm/min)', 10, t.slotFeed, '= Feed');
-  if (t.type !== 'drill') b += f('overlap', 'Clearing overlap (%)', 5, t.draft ? t.overlap : t.overlap ?? 40);
-  b += f('plunge', t.type === 'drill' ? 'Drilling feed (mm/min)' : 'Plunge (mm/min)', 5, t.plunge);
-  b += f('slowZ', 'Fast plunge down to (mm above Z0)', 0.1, t.slowZ) + f('slowFeed', t.type === 'drill' ? 'Fast plunge feed (mm/min, 0 = rapid)' : 'Fast plunge feed (mm/min)', 50, t.slowFeed);
-  if (t.type === 'flat') b += f('step', 'Depth per pass / helix pitch (cutting through, mm)', 0.05, t.step);
-  if (t.type !== 'drill') b += adaptHtml('lib:' + t.id, t.id).replace('>Adaptive feed<', '>Adaptive feed (starting value for new cards)<');
-  const key = 'lib' + t.id, on = cardTab[key] || 't';
-  const btn = (v, ic, label) => '<button type="button" role="tab" data-tt="' + v + '" aria-selected="' + (on === v) + '">' + ic + label + '</button>';
-  const icTool = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="6.5" y="1.5" width="5" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9.5 L7 14 L9 16.5 L11 14 L11 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-  return '<div class="ttabs" role="tablist" data-ck="' + key + '">' + btn('t', icTool, 'Tool') + btn('f', TI.tf, 'Feeds') + '</div>' +
-    '<div class="tpane grid" data-tp="t"' + (on === 't' ? '' : ' hidden') + '>' + a + '</div><div class="tpane grid" data-tp="f"' + (on === 'f' ? '' : ' hidden') + '>' + b + '</div>';
+  const f = (k, label, step, val, ph) => '<label class="hov">' + label + '<input type="number" step="' + step + '" data-id="' + esc(t.id) + '" data-k="' + k + '" value="' + (val ?? '') + '"' + (ph !== undefined && ph !== '' ? ' placeholder="' + ph + '"' : '') + '>' + libHelp(k, t.type) + '</label>';
+  const tx = (k, label, val, ph, type) => '<label class="full hov">' + label + '<input type="' + (type || 'text') + '" data-id="' + esc(t.id) + '" data-k="' + k + '" value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>' + libHelp(k, t.type) + '</label>';
+  const dr = t.type === 'drill', vb = t.type === 'v', S = libShape(t);
+  // 1 General
+  const gen = tx('name', 'Description', t.name, 'Brand, coating, where it is kept… (the title is the part before the first comma)') + tx('vendor', 'Vendor', t.vendor) +
+    tx('link', 'Product link', t.link, 'https://…') + (t.link && /^https?:\/\//i.test(t.link) ? '<p class="note full"><a href="' + esc(t.link) + '" target="_blank" rel="noopener">Open the product page</a></p>' : '');
+  // 2 Cutter
+  let cut = f('dia', vb ? 'Tip width (mm)' : 'Diameter (mm)', 0.01, t.dia);
+  if (vb) cut += f('angle', 'Angle (°)', 5, t.angle);
+  if (dr) cut += f('angle', 'Point angle (°)', 1, t.angle, '118');
+  cut += f('shaftD', 'Shaft diameter (mm)', 0.001, t.shaftD, String(SHAFT_D)) + f('overall', 'Overall length (mm)', 0.5, t.overall) +
+    f('lbh', 'Length below holder (mm)', 0.5, t.lbh, fmt(+S.holderAt.toFixed(2)));
+  if (!vb) cut += f('shoulder', 'Shoulder length (mm)', 0.1, t.shoulder, fmt(+(+t.flute > 0 ? +t.flute : S.cut).toFixed(2))) + f('flute', 'Flute length (mm)', 0.5, t.flute);
+  cut += '<div class="full lsvgw">' + libSvg(t) + '</div>';
+  // 3 Shaft
+  const sha = '<div class="full">' + libSegTable(t) + '</div><div class="full lsvgw">' + libSvg(t) + '</div>';
+  // 4 Holder
+  const h = holderGet(t.holder);
+  const hol = '<label class="full hov">Holder<select data-id="' + esc(t.id) + '" data-k="holder">' + holders.map((x, i) => '<option value="' + esc(x.id) + '"' + ((t.holder || holders[0].id) === x.id ? ' selected' : '') + '>' + esc(x.name || 'Holder ' + (i + 1)) + '</option>').join('') + '</select>' + libHelp('holder') + '</label>' +
+    '<p class="note full">Nut Ø' + fmt(h.nutD) + ' × ' + fmt(h.nutL) + ' mm, body Ø' + fmt(h.bodyD) + ' × ' + fmt(h.bodyL) + ' mm. Add and size holders in Tools → Holders.</p><div class="full lsvgw">' + libSvg(t) + '</div>';
+  // 5 Cutting data
+  let cd = f('rpm', 'Spindle speed (RPM)', 1000, t.rpm);
+  if (!dr) cd += f('teeth', 'Flutes (number)', 1, t.teeth, vb ? '1' : '2');
+  cd += f('vc', 'Surface speed (m/min)', 1, libVc(t));
+  if (!dr) cd += f('rampRpm', 'Ramp spindle speed (RPM)', 1000, t.rampRpm, '= Spindle speed');
+  // 6 Feeds
+  let fe = '';
+  if (!dr) {
+    const D = +t.dia || 0, ov = t.draft ? t.overlap : t.overlap ?? 40, so = D > 0 && ov !== '' && ov !== undefined ? D * (1 - Math.min(90, Math.max(0, +ov)) / 100) : null;
+    fe += '<h4 class="full lsub">Feedrates</h4>' + f('feed', 'Cutting feedrate (mm/min)', 10, t.feed) + f('fz', 'Feed per tooth (mm)', 0.001, libFz(t)) +
+      f('liFeed', 'Lead-in feedrate (mm/min)', 10, t.liFeed, '= Cutting feed') + f('loFeed', 'Lead-out feedrate (mm/min)', 10, t.loFeed, '= Cutting feed') +
+      f('tFeed', 'Transition feedrate (mm/min)', 10, t.tFeed, '= Cutting feed') + f('rampFeed', 'Ramp feedrate (mm/min)', 10, t.rampFeed, 'automatic') + f('rampAngle', 'Ramp angle (°)', 0.5, t.rampAngle, 'pitch instead');
+    if (t.type === 'flat') fe += f('slotFeed', 'Full-width feed (mm/min)', 10, t.slotFeed, '= Feed');
+    fe += '<label class="hov">Clearing overlap (%)<span class="lpair"><input type="number" step="5" data-id="' + esc(t.id) + '" data-k="overlap" value="' + (ov ?? '') + '"><span class="lso" data-so="' + esc(t.id) + '">' + (so !== null ? 'stepover ' + fmt(+so.toFixed(3)) + ' mm' : '') + '</span></span>' + libHelp('overlap', t.type) + '</label>';
+    if (t.type === 'flat') fe += f('step', 'Depth per pass / helix pitch (cutting through, mm)', 0.05, t.step);
+  }
+  fe += '<h4 class="full lsub">Vertical feedrates</h4>' + f('plunge', dr ? 'Drilling feedrate (mm/min)' : 'Plunge feedrate (mm/min)', 5, t.plunge) + f('fpr', dr ? 'Feed per revolution (mm)' : 'Plunge feed per revolution (mm)', 0.001, libFpr(t)) +
+    f('slowZ', 'Fast plunge down to (mm above Z0)', 0.1, t.slowZ) + f('slowFeed', dr ? 'Fast plunge feed (mm/min, 0 = rapid)' : 'Fast plunge feed (mm/min)', 50, t.slowFeed);
+  if (!dr) fe += adaptHtml('lib:' + t.id, t.id).replace('>Adaptive feed<', '>Adaptive feed (starting value for new cards)<');
+  // 7 Post processor
+  const post = f('toolNo', 'Tool number (T)', 1, t.toolNo);
+  const key = 'lib' + t.id; let on = cardTab[key] || 'g'; if (!'gcshdfp'.includes(on)) on = 'g';
+  const tabs = [['g', 'General', gen], ['c', 'Cutter', cut], ['s', 'Shaft', sha], ['h', 'Holder', hol], ['d', 'Cutting data', cd], ['f', 'Feeds', fe], ['p', 'Post processor', post]];
+  return '<div class="ttabs lt7" role="tablist" data-ck="' + key + '">' + tabs.map(([v, l]) => '<button type="button" role="tab" data-tt="' + v + '" aria-selected="' + (on === v) + '">' + l + '</button>').join('') + '</div>' +
+    tabs.map(([v, , html]) => '<div class="tpane grid" data-tp="' + v + '"' + (on === v ? '' : ' hidden') + '>' + html + '</div>').join('');
 }
 // ---------- Suggest speeds and feeds (Tools): chip per tooth × flutes × RPM, inside the Settings limits
 // Starting values for carbide cutters on a small machine; the cut itself is the final judge.
 const SUG_MAT = {
-  fr4: { name: 'FR4 circuit board', vc: [100, 150, 200], fz: 0.006, fzV: 0.006, ap: 0.5, drill: 0.008 },
-  al: { name: 'Aluminium', vc: [80, 120, 160], fz: 0.006, fzV: 0.003, ap: 0.2, drill: 0.008 },
-  plastic: { name: 'Plastics (acrylic, Delrin)', vc: [60, 90, 120], fz: 0.02, fzV: 0.01, ap: 0.5, drill: 0.02 }
+  fr4: { name: 'FR4 circuit board', vc: [100, 150, 200], fz: 0.006, fzV: 0.006, ap: 0.5, drill: 0.008, ramp: [2, 3, 5] },
+  al: { name: 'Aluminium', vc: [80, 120, 160], fz: 0.006, fzV: 0.003, ap: 0.2, drill: 0.008, ramp: [1, 2, 3] },
+  plastic: { name: 'Plastics (acrylic, Delrin)', vc: [60, 90, 120], fz: 0.02, fzV: 0.01, ap: 0.5, drill: 0.02, ramp: [3, 5, 8] }
 };
 const SUG_LV = [{ name: 'Conservative', k: 0.6, pl: 0.25, ap: 0.6 }, { name: 'Normal', k: 1, pl: 0.33, ap: 1 }, { name: 'Fast', k: 1.4, pl: 0.5, ap: 1.3 }];
 let sug = null; // { id, mat, lv, rpm (typed by you, or null), teeth }
@@ -20790,6 +21312,17 @@ function sugCalc(t, s) {
   if (t.type === 'flat') out.slotFeed = r5(feed * [0.5, 0.6, 0.75][lvl]);
   // clearing overlap: more for small cutters and careful work, less to finish sooner
   out.overlap = Math.min(60, [50, 40, 30][lvl] + (D < 0.5 ? 10 : 0));
+  // onto and off the cut, and between cuts with the tool down: in at a gentler feed, out at the feed
+  out.liFeed = r5(feed * [0.6, 0.8, 1][lvl]); out.loFeed = feed;
+  out.tFeed = r5(feed * [0.5, 0.6, 0.75][lvl]); // the tool stays down and may cross uncut copper: like full width
+  if (t.type === 'flat') {
+    // ramping or spiralling down (cutout, slots, milled holes): the whole cutter goes into the material, so slower and shallow
+    out.rampFeed = r5(capF(feed * [0.4, 0.5, 0.65][lvl]));
+    out.rampAngle = (M.ramp || [2, 3, 5])[lvl] * (D < 0.5 ? 0.6 : 1); out.rampAngle = +out.rampAngle.toFixed(1);
+    let rr = rpm * [0.8, 0.9, 1][lvl]; // a little slower on the way down: less heat in the hole, where chips get out worst
+    if (lim.rpmMin > 0 && rr < lim.rpmMin) rr = lim.rpmMin;
+    out.rampRpm = Math.max(500, Math.round(rr / 500) * 500);
+  }
   Object.assign(out, appr);
   return out;
 }
@@ -20801,7 +21334,9 @@ function sugPanel(t) {
     '<div class="grid"><label>Spindle (RPM)<input type="number" step="500" data-sr value="' + (sug.rpm || r.rpm) + '"></label>' + (t.type === 'drill' ? '' : '<label>Flutes<input type="number" step="1" min="1" data-st value="' + Math.max(1, sug.teeth || 1) + '"></label>') + '</div>' +
     '<p class="sugrng" style="margin:4px 0 0">' + (() => { const l = msLim(); return 'Your spindle: ' + (l.rpmMin > 0 ? fmt(l.rpmMin) : '0') + '–' + (l.rpmMax > 0 ? fmt(l.rpmMax) : 'any') + ' RPM'; })() + ', set in <button type="button" class="linkbtn" data-goms>Settings</button>.</p>' +
     '<div class="sugres">' + row('Spindle', r.rpm, 'RPM', t.rpm).replace('<b>', sug.rpm && Math.round(sug.rpm) !== r.rpm ? '<b class="lim">' : '<b>') + (t.type === 'drill' ? row('Drilling feed', r.plunge, 'mm/min', t.plunge) :
-      row('Feed', r.feed, 'mm/min', t.feed) + (r.slotFeed ? row('Full-width feed', r.slotFeed, 'mm/min', t.slotFeed) : '') + row('Clearing overlap', r.overlap, '%', t.overlap ?? 40) + row('Plunge', r.plunge, 'mm/min', t.plunge)) +
+      row('Feed', r.feed, 'mm/min', t.feed) + (r.slotFeed ? row('Full-width feed', r.slotFeed, 'mm/min', t.slotFeed) : '') + row('Clearing overlap', r.overlap, '%', t.overlap ?? 40) + row('Plunge', r.plunge, 'mm/min', t.plunge) +
+      row('Lead-in feed', r.liFeed, 'mm/min', t.liFeed) + row('Lead-out feed', r.loFeed, 'mm/min', t.loFeed) + row('Transition feed', r.tFeed, 'mm/min', t.tFeed) +
+      (r.rampFeed ? row('Ramp feed', r.rampFeed, 'mm/min', t.rampFeed) + row('Ramp angle', r.rampAngle, '°', t.rampAngle) + row('Ramp spindle speed', r.rampRpm, 'RPM', t.rampRpm) : '')) +
       row('Fast plunge down to', r.slowZ, 'mm', t.slowZ) + row('Fast plunge feed', r.slowFeed, r.slowFeed === 0 ? '(rapid)' : 'mm/min', t.slowFeed) + (r.step ? row('Depth per pass / pitch', r.step, 'mm', t.step) : '') + '</div>' +
     '<p class="note" style="margin:6px 0 0">' + esc(r.how) + '. Change the RPM and the feed follows, so the cutter still takes the same chip ' + (t.type === 'drill' ? 'per turn.' : 'per tooth.') + (r.notes.length ? ' Note: ' + esc([...new Set(r.notes)].join('; ')) + '.' : '') + ' Starting values: listen to the cut and adjust.</p>' +
     '<div class="btnrow"><button class="btn pri" type="button" data-sapply>Apply</button><button class="btn" type="button" data-scancel>Cancel</button></div></div>';
@@ -20840,6 +21375,7 @@ $('libList').addEventListener('click', e => {
     if (r.step) t.step = r.step;
     if (r.slotFeed) t.slotFeed = r.slotFeed;
     if (r.overlap !== undefined) t.overlap = r.overlap;
+    for (const k of ['liFeed', 'loFeed', 'tFeed', 'rampFeed', 'rampAngle', 'rampRpm']) if (r[k] !== undefined) t[k] = r[k]; // the new feeds too
     t.slowZ = r.slowZ; t.slowFeed = r.slowFeed;
     sug = null; saveLib(); libCheck(); libSync(t, old); libChanged(); renderLib();
   }
@@ -21001,7 +21537,8 @@ function libSync(t, old) {
   const fix = (sel, ids, proc) => {
     if ($(sel).value !== t.id) return;
     for (const [id, k] of ids) if (t[k] !== undefined) $(id).value = t[k];
-    for (const [id, k] of proc) if (t[k] !== undefined && +$(id).value === +old[k]) $(id).value = t[k];
+    for (const [id, k] of proc) if (t[k] !== undefined && (+$(id).value === +old[k] || ($(id).value === '' && (old[k] === undefined || old[k] === '')))) $(id).value = t[k]; // also a value the tool did not have before (an empty field)
+    for (const [id, k] of proc) if ((t[k] === undefined || t[k] === '') && old[k] !== undefined && old[k] !== '' && +$(id).value === +old[k]) $(id).value = ''; // cleared in Tools: cleared here too
   };
   if ($('maskLib').value === t.id) $('maskType').value = t.type === 'v' ? 'v' : 'flat';
   fix('maskLib', MASK_ID, MASK_PROC); fix('cutLib', CUT_ID, CUT_PROC);
@@ -21018,19 +21555,80 @@ document.addEventListener('input', e => {
   document.querySelectorAll('[data-adaptinc="' + q + '"]').forEach(c => { if (c !== el) c.value = a.inc; });
   if (!key.startsWith('lib:')) { updateCalc.adaptKey = null; save(); updateCalc(); recompute(); }
 });
+// one change in a tool's card (Tools): linked values follow (surface speed ↔ RPM, feed per tooth ↔ feed, per revolution ↔ plunge)
+const LIB_TXT = ['name', 'holder', 'vendor', 'link'], LIB_OPT = ['overall', 'lbh', 'shoulder', 'rampRpm', 'liFeed', 'loFeed', 'tFeed', 'rampFeed', 'rampAngle', 'slotFeed', 'shaftD', 'flute', 'step', 'overlap', 'teeth', 'slowZ', 'slowFeed', 'angle'];
+function libEdit(t, k, el) {
+  if (LIB_TXT.includes(k)) { t[k] = el.value; return true; }
+  const v = parseFloat(el.value), r1 = (x) => Math.round(x * 10) / 10;
+  const fz0 = +libFz(t) || 0, fpr0 = +libFpr(t) || 0;
+  const keepPer = () => { if (fz0 > 0 && t.type !== 'drill') t.feed = r1(t.rpm * libTeeth(t) * fz0); if (fpr0 > 0) t.plunge = r1(t.rpm * fpr0); }; // a new speed keeps the chip per tooth (as Fusion does)
+  if (k === 'vc' || k === 'fz' || k === 'fpr') {
+    if (!(v > 0)) return false;
+    if (k === 'vc') { if (!(+t.dia > 0)) return false; t.rpm = Math.round(v * 1000 / (Math.PI * +t.dia)); keepPer(); }
+    else if (k === 'fz') { if (!(+t.rpm > 0)) return false; t.feed = r1(t.rpm * libTeeth(t) * v); }
+    else { if (!(+t.rpm > 0)) return false; t.plunge = r1(t.rpm * v); }
+    return true;
+  }
+  if (el.value === '') { if (LIB_OPT.includes(k)) { delete t[k]; return true; } return false; }
+  if (!isFinite(v)) return false;
+  t[k] = k === 'toolNo' || k === 'teeth' ? Math.round(v) : v;
+  if (k === 'rpm' && v > 0) keepPer();
+  if (k === 'teeth' && fz0 > 0 && +t.rpm > 0) t.feed = r1(t.rpm * libTeeth(t) * fz0);
+  return true;
+}
+// after a change: the linked numbers, the stepover and the drawing in the open card (not the field you type in)
+function libCardRefresh(t, card, el) {
+  if (!card) return;
+  const vals = { rpm: t.rpm, feed: t.feed, plunge: t.plunge, vc: libVc(t), fz: libFz(t), fpr: libFpr(t) };
+  card.querySelectorAll('input[data-k]').forEach(i => { if (i !== el && i.dataset.k in vals) i.value = vals[i.dataset.k] ?? ''; });
+  const so = card.querySelector('[data-so]'); if (so) { const D = +t.dia || 0, ov = t.overlap ?? 40; so.textContent = D > 0 && ov !== '' ? 'stepover ' + fmt(+(D * (1 - Math.min(90, Math.max(0, +ov)) / 100)).toFixed(3)) + ' mm' : ''; }
+  const S = libShape(t), lb = card.querySelector('input[data-k=lbh]'); if (lb) lb.placeholder = fmt(+S.holderAt.toFixed(2));
+  const svg = libSvg(t); card.querySelectorAll('.lsvgw').forEach(w => { w.innerHTML = svg; });
+}
+$('libList').addEventListener('change', e => { // Zoom to the tool: every drawing, and kept for next time
+  if (!e.target.matches('[data-libzoom]')) return;
+  libZoom = e.target.checked; try { localStorage.setItem('pcbcam.libZoom', libZoom ? '1' : '0'); } catch (x) {}
+  $('libList').querySelectorAll('[data-card]').forEach(card => { const t = libGet(card.dataset.card); if (t) { const svg = libSvg(t); card.querySelectorAll('.lsvgw').forEach(w => { w.innerHTML = svg; }); } });
+});
 $('libList').addEventListener('input', e => {
   const el = e.target, t = libGet(el.dataset.id), k = el.dataset.k; if (!t || !k) return;
   const old = Object.assign({}, t);
-  if (k === 'name' || k === 'holder') t[k] = el.value; else { const v = parseFloat(el.value); if (!isFinite(v)) return; t[k] = k === 'toolNo' || k === 'teeth' ? Math.round(v) : v; }
+  if (!libEdit(t, k, el)) return;
+  libCardRefresh(t, el.closest('.lt'), el);
   const card = el.closest('.lt'); card.querySelector('.lth b').textContent = 'T' + t.toolNo; card.querySelector('.lth span').textContent = libTitleOf(t); card.title = libDesc(t, true);
   saveLib(); libCheck(); libSync(t, old); libChanged();
 });
+// the shaft table (Tools → Shaft): add, pick and delete segments; each change shows in the drawing at once
+const libToolOf = (id) => (libDraft && libDraft.id === id ? libDraft : libGet(id));
+function libShaftDone(t, rerender) {
+  if (!(libDraft && libDraft.id === t.id)) { saveLib(); libChanged(); }
+  if (rerender) { renderLib(); return; }
+  const card = document.querySelector('#libList [data-card="' + CSS.escape(t.id) + '"]'); if (card) libCardRefresh(t, card, null);
+  try { libDirtyUi(); } catch (e) {}
+}
+$('libList').addEventListener('input', e => {
+  const el = e.target; if (!el.dataset.shid || el.dataset.seg === undefined) return;
+  e.stopImmediatePropagation();
+  const t = libToolOf(el.dataset.shid); if (!t) return;
+  const q = (t.shaft = Array.isArray(t.shaft) ? t.shaft.map(x => Object.assign({}, x)) : [])[+el.dataset.seg]; if (!q) return;
+  const v = parseFloat(el.value); if (el.value === '') delete q[el.dataset.sk]; else if (isFinite(v) && v >= 0) q[el.dataset.sk] = v; else return;
+  libShaftDone(t, false);
+}, true);
+$('libList').addEventListener('click', e => {
+  const a = e.target.closest('[data-segadd]'), d = e.target.closest('[data-segdel]'), row = e.target.closest('tr[data-segrow]');
+  if (a) { const t = libToolOf(a.dataset.segadd); if (!t) return; const segs = Array.isArray(t.shaft) ? t.shaft.slice() : [], last = segs[segs.length - 1], dd = last ? (last.du || last.dl) : (+t.shaftD || SHAFT_D);
+    segs.push({ h: 5, dl: dd, du: dd }); t.shaft = segs; libSegSel[t.id] = segs.length - 1; libShaftDone(t, true); return; }
+  if (d) { const t = libToolOf(d.dataset.segdel); if (!t || !Array.isArray(t.shaft) || !t.shaft.length) return; const i = libSegSel[t.id] !== undefined && libSegSel[t.id] < t.shaft.length ? libSegSel[t.id] : t.shaft.length - 1;
+    t.shaft = t.shaft.filter((x, k) => k !== i); if (!t.shaft.length) delete t.shaft; delete libSegSel[t.id]; libShaftDone(t, true); return; }
+  if (row && !e.target.closest('input')) { libSegSel[row.dataset.shid] = +row.dataset.segrow; row.parentElement.querySelectorAll('tr').forEach(r => r.classList.toggle('on', r === row)); }
+});
+$('libList').addEventListener('focusin', e => { const el = e.target; if (!el.dataset || el.dataset.seg === undefined) return; libSegSel[el.dataset.shid] = +el.dataset.seg; const row = el.closest('tr'); if (row) row.parentElement.querySelectorAll('tr').forEach(r => r.classList.toggle('on', r === row)); });
 // ---------- Editing a tool: changes show at once, but they are kept only when you press Save.
 // Closing the tool, opening another one, or leaving the Tools tab with changes asks: Save or Cancel.
 // A new tool (+ V-bit…) or a copy (Duplicate) is a draft: it joins your tools on Save.
 let libDraft = null, libSnap = null;
-const LIB_FL = { name: 'Name', dia: 'Diameter (mm)', angle: 'Angle (°)', flute: 'Flute length (mm)', teeth: 'Flutes (number)', toolNo: 'Tool number', rpm: 'Spindle (RPM)', feed: 'Feed (mm/min)', slotFeed: 'Full-width feed (mm/min)', overlap: 'Clearing overlap (%)', plunge: 'Plunge (mm/min)', slowZ: 'Fast plunge down to (mm)', slowFeed: 'Fast plunge feed (mm/min)', step: 'Depth per pass (mm)', shaftD: 'Shaft diameter (mm)', shaftL: 'Shaft length (mm)', holder: 'Holder' };
-const libV = (v) => v === undefined || v === null || v === '' || (typeof v === 'number' && !isFinite(v)) ? '' : String(v);
+const LIB_FL = { vendor: 'Vendor', link: 'Product link', overall: 'Overall length (mm)', lbh: 'Length below holder (mm)', shoulder: 'Shoulder length (mm)', shaft: 'Shaft segments', rampRpm: 'Ramp spindle speed (RPM)', liFeed: 'Lead-in feedrate (mm/min)', loFeed: 'Lead-out feedrate (mm/min)', tFeed: 'Transition feedrate (mm/min)', rampFeed: 'Ramp feedrate (mm/min)', rampAngle: 'Ramp angle (°)', name: 'Name', dia: 'Diameter (mm)', angle: 'Angle (°)', flute: 'Flute length (mm)', teeth: 'Flutes (number)', toolNo: 'Tool number', rpm: 'Spindle (RPM)', feed: 'Feed (mm/min)', slotFeed: 'Full-width feed (mm/min)', overlap: 'Clearing overlap (%)', plunge: 'Plunge (mm/min)', slowZ: 'Fast plunge down to (mm)', slowFeed: 'Fast plunge feed (mm/min)', step: 'Depth per pass (mm)', shaftD: 'Shaft diameter (mm)', shaftL: 'Shaft length (mm)', holder: 'Holder' };
+const libV = (v) => v === undefined || v === null || v === '' || (typeof v === 'number' && !isFinite(v)) || (Array.isArray(v) && !v.length) ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
 function libOpenTool() { return libDraft && openCard === libDraft.id ? libDraft : libGet(openCard); }
 // the snapshot of the open tool, taken when it opens
 function libSnapSync() { const t = libGet(openCard); if (!t) { libSnap = null; return; } if (!libSnap || libSnap.id !== t.id) libSnap = JSON.parse(JSON.stringify(t)); }
@@ -21109,7 +21707,8 @@ $('libList').addEventListener('input', e => {
   const el = e.target; if (!libDraft || el.dataset.id !== libDraft.id) return;
   e.stopImmediatePropagation(); e.stopPropagation();
   const k = el.dataset.k; if (!k) return;
-  libDraft[k] = k === 'name' || k === 'holder' ? el.value : el.value === '' ? undefined : (k === 'toolNo' || k === 'teeth' ? Math.round(+el.value) : +el.value);
+  if (!libEdit(libDraft, k, el)) { if (el.value === '' && !LIB_TXT.includes(k)) libDraft[k] = undefined; }
+  libCardRefresh(libDraft, el.closest('.lt'), el);
   const card = el.closest('.lt'); if (card) { card.querySelector('.lth b').textContent = 'T' + (libDraft.toolNo || '?'); if (+libDraft.dia > 0) card.querySelector('.ltt').textContent = libTitleOf(libDraft); }
 }, true);
 // after every change in the open tool: show or hide Save / Cancel
