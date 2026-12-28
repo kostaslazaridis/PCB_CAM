@@ -22,6 +22,7 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--em);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#placeToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,12px);background:#222;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:9999}#placeToast.on{opacity:.92;transform:translate(-50%,0)}
 </style>
 <script>try{const l=JSON.parse(localStorage.getItem('pcbcam-look')||'{}'),r=document.documentElement;if(l.theme==='light'||l.theme==='dark')r.dataset.theme=l.theme;const pal=/^(green|blue|violet|graphite)$/.test(l.palette)?l.palette:'graphite';if(pal!=='green')r.dataset.palette=pal;const ic=document.getElementById('favicon');if(ic)ic.href=ic.href.replace('%2300a86b','%23'+{green:'00a86b',blue:'2f6fde',violet:'7c4ddb',graphite:'4f6475'}[pal]);}catch(e){}</script>
 </head>
@@ -17834,6 +17835,7 @@ function refProblems(r) {
 }
 function setRefOff(x, y) {
   const bp = (job && job.boardPos) || lastBP; if (!bp) return;
+  if (!placeBusy) placeMark(); // Ctrl+Z puts the red circle back
   $('refOff').value = x === null ? '' : (x - bp.x0).toFixed(2) + ',' + (y - bp.y0).toFixed(2);
   $('refAuto').disabled = !$('refOff').value; // Pick it for me: ready as soon as the point was moved
   save(); recompute(); updateLiveGrid(); try { draw(); } catch (e) {}
@@ -19214,6 +19216,52 @@ function boardBox() {
 function rotDial() { const B = boardBox(); if (!B) return null; const s = view.s; return { B, sx: view.tx + B.cx * s, sy: view.ty - B.cy * s, r: Math.max(70, Math.hypot(B.x1 - B.x0, B.y1 - B.y0) / 2 * s + 18) }; }
 // the board's corner moved by d on the stock (drag or turn): X0 Y0 and the reference point stay put,
 // so their offsets from the board change the other way. bp: the board's lower-left corner before (machine mm)
+// ---------- Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y): the board's moves and turns on the stock and the two-sided pin holes' moves,
+// one step each. Only these: values typed in the menus keep the fields' own undo
+const PLACE_K = ['stockX', 'stockY', 'boardRot', 'originX', 'originY', 'origin', 'refOff', 'maskRefOff', 'tsPX', 'tsPY', 'tsCenter', 'tsSpace', 'tabPts'];
+var PH = { u: [], r: [] }, placeBusy = false, placeTT = 0;
+function placeSnap() { const o = {}; PLACE_K.forEach(k => { const e = $(k); if (e) o[k] = e.value; }); return o; }
+function placeMark(was) { if (!PH) return; PH.u.push(was || placeSnap()); if (PH.u.length > 100) PH.u.shift(); PH.r = []; }
+function placeApply(o) {
+  placeBusy = true;
+  try {
+    PLACE_K.forEach(k => { const e = $(k); if (e && o[k] !== undefined) e.value = o[k]; });
+    try { $('rotTxt').textContent = boardRotDeg() + '°'; } catch (e) {}
+    try { syncOrigin(); } catch (e) {}
+    try { tsUpdate(); } catch (e) {}
+    try { $('refAuto').disabled = !$('refOff').value; updateLiveGrid(); } catch (e) {}
+    try { maskSetSum(); } catch (e) {}
+    save(); updateCalc(); recompute(); recompute('still');
+  } finally { placeBusy = false; }
+}
+function placeGo(back) {
+  const from = back ? PH.u : PH.r, to = back ? PH.r : PH.u;
+  if (!from.length) { placeToast(back ? 'Nothing to undo' : 'Nothing to redo'); return; }
+  to.push(placeSnap()); placeApply(from.pop());
+  placeToast(back ? 'Moved back' : 'Moved again');
+}
+function placeToast(t) {
+  let el = $('placeToast');
+  if (!el) { el = document.createElement('div'); el.id = 'placeToast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = t; el.classList.add('on'); clearTimeout(placeTT); placeTT = setTimeout(() => el.classList.remove('on'), 1300);
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  // by the key's place, not its letter: with a Greek (or other) keyboard layout the Z key gives ζ
+  const k = e.code === 'KeyZ' ? 'z' : e.code === 'KeyY' ? 'y' : (e.key || '').toLowerCase(); if (k !== 'z' && k !== 'y') return;
+  const el = e.target; if (el && (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && /^(text|number|search|email|url|tel|password)$/i.test(el.type || 'text')))) return; // typing: the field's own undo
+  if (document.querySelector('dialog[open]')) return;
+  e.preventDefault(); placeGo(k === 'z' && !e.shiftKey);
+});
+// a press on the board view leaves the menu field that had the keyboard (the view takes the press, so the browser would not)
+cv.tabIndex = -1; cv.style.outline = 'none';
+cv.addEventListener('pointerdown', () => { const a = document.activeElement; if (a && a !== document.body && a !== cv && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(a.tagName)) a.blur(); try { if (document.activeElement !== cv) cv.focus({ preventScroll: true }); } catch (e) {} }, true); // and the keyboard comes to this page (in a frame too)
+{ let was = null; const f = $('tsSpace');
+  f.addEventListener('focus', () => { was = placeSnap(); });
+  f.addEventListener('change', () => { if (was && was.tsSpace !== f.value) { placeMark(was); was = placeSnap(); } }); }
+window.pcbcamPlace = { // tests: where the board's middle is on the screen, and turning it
+  mid: () => { const B = boardBox(); if (!B) return null; const r = cv.getBoundingClientRect(); return [r.left + view.tx + B.cx * view.s, r.top + view.ty - B.cy * view.s]; },
+  rot: (d) => commitRot(d), n: () => [PH.u.length, PH.r.length] };
 function keepOnStock(d, bp) {
   if (!bp) return;
   const mode = $('originMode').value;
@@ -19229,6 +19277,7 @@ function keepOnStock(d, bp) {
 function commitRot(newDeg) {
   const old = boardRotDeg(); newDeg = ((newDeg % 360) + 360) % 360;
   const delta = ((newDeg - old) % 360 + 360) % 360; if (!delta) { try { draw(); } catch (e) {} return; }
+  if (!placeBusy) placeMark(); // Ctrl+Z turns it back
   const B = boardBox(), bp = lastBP;
   // with a stock the board turns about its middle: the box corner moves, the stock offset follows
   if (B && bp && $('stockOn').checked) {
@@ -19381,7 +19430,7 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', e => {
   if (!dragMRef) return;
   const p = dragMRef.p, bp = (job && job.boardPos) || lastBP; dragMRef = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
-  if (bp) { $('maskRefOff').value = (p.x - bp.x0).toFixed(2) + ',' + (p.y - bp.y0).toFixed(2); save(); setStale(true); maskSetSum(); }
+  if (bp) { placeMark(); $('maskRefOff').value = (p.x - bp.x0).toFixed(2) + ',' + (p.y - bp.y0).toFixed(2); save(); setStale(true); maskSetSum(); } // Ctrl+Z puts the blue circle back
   try { draw(); } catch (err) {}
 }, true);
 // ---------- Rules check → ruler: drag on the board to measure; the ends snap to copper, the outline and holes
@@ -19770,6 +19819,7 @@ cv.addEventListener('pointermove', e => {
 const pinUp = (e) => {
   if (!pinDrag) return; const { dx, dy } = pinDrag; pinDrag = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
   if (!dx && !dy) { draw(); return; }
+  placeMark(); // Ctrl+Z puts the pin holes back
   // stored as Side 1 sees it: on Side 2 the move across the pink line is the other way
   const ab = $('tsPins').value !== 'lr', s2 = editSide === 2;
   $('tsPX').value = +((parseFloat($('tsPX').value) || 0) + (s2 && ab ? -dx : dx)).toFixed(2);
@@ -19787,7 +19837,7 @@ function spaceHit(e) {
 }
 cv.addEventListener('pointerdown', e => {
   if (e.button !== 0) return; const k = spaceHit(e); if (k < 0) return;
-  spaceDrag = { x: e.clientX, y: e.clientY, k, sp0: pinsPos().sp }; cv.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); e.preventDefault();
+  spaceDrag = { x: e.clientX, y: e.clientY, k, sp0: pinsPos().sp, was: placeSnap() }; cv.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); e.preventDefault();
 }, true);
 cv.addEventListener('pointermove', e => {
   if (!spaceDrag) { if (spaceHit(e) >= 0) { cv.style.cursor = $('tsPins').value === 'lr' ? 'ew-resize' : 'ns-resize'; e.stopImmediatePropagation(); } return; }
@@ -19796,7 +19846,8 @@ cv.addEventListener('pointermove', e => {
   $('tsSpace').value = Math.max(1, Math.round((spaceDrag.sp0 + 2 * out) * 2) / 2); tsUpdate(); draw();
 }, true);
 const spaceUp = (e) => {
-  if (!spaceDrag) return; spaceDrag = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
+  if (!spaceDrag) return; const was = spaceDrag.was; spaceDrag = null; e.stopImmediatePropagation(); cv.style.cursor = 'grab';
+  if (was && was.tsSpace !== $('tsSpace').value) placeMark(was); // Ctrl+Z: the distance it had
   $('tsSpace').dispatchEvent(new Event('input', { bubbles: true })); tsUpdate(); save(); setStale(true); recompute('still');
 };
 cv.addEventListener('pointerup', spaceUp, true); cv.addEventListener('pointercancel', spaceUp, true);
@@ -19844,6 +19895,7 @@ cv.addEventListener('pointerup', () => {
   if (dragStock && !dragStock.held) {
     const d = dragStock; dragStock = null; cv.style.cursor = 'move';
     if (d.dx || d.dy) {
+      placeMark(); // Ctrl+Z brings it back
       dragStock = Object.assign(d, { held: true, seq: runSeq }); holdUntilBuilt(); // stays where it was dropped until the new picture is ready
       const mir = side === 'bottom' ? -1 : 1;
       // after the new job is built, keep the stock where it is on screen so the board stays where it was dropped
